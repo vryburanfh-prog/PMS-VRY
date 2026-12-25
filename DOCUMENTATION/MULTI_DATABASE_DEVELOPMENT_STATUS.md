@@ -1046,3 +1046,10 @@ The field-level mapping now covers all 30 V8 source tables, exact source primary
 ## 100. MDB05 cross-review — legacy Roles resolver clarification — 2026-12-25
 
 A potential inconsistency in the accepted MDB01 ownership matrix was rechecked against current source. resolvePhase12TabName_('roles') returns DB_CONFIG.TABS.ROLE_PERMISSIONS / Role_Permissions. apiGetRoleAccessAdminData() therefore reads the active Role_Permissions application tab, not the workbook-only legacy Roles tab. The MDB01 matrix's earlier wording was ambiguous and has been corrected with a superseding Section 15 clarification. This supports the accepted MDB02/MDB04 exclusion of workbook-only Roles from active manifests. No source change or test was made.
+
+
+## 101. MDB05 conservative exception disposition design — 2026-12-25
+
+The static sample exception ledger now includes recommended, non-executed dispositions. If the sample is confirmed authoritative: retain/quarantine both duplicate Audit_ID pairs until a unique legacy identity policy is approved; retain/quarantine fourteen Approved cross-project Progress_Updates rows from active roll-up; migrate LOG-0019 unchanged as valid Activity-only history; retain/quarantine rejected Module-only LOG-0020; retain/quarantine the date-typed Approval_ID pending proof; migrate three published decks only after trusted token/deck binding and hash-only central index creation; migrate seven Weekly_Reports unchanged. This is design guidance only. The workbook remains unconfirmed as the authoritative source and no data movement occurred.
+
+The reconciliation plan now uses a migration-only Source_Row_Identity and multiplicity-aware accounting to avoid losing duplicate-key rows. No schema, source or test code was changed; no tests or live operations were performed.
