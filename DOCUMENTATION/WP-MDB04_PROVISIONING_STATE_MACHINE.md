@@ -305,3 +305,17 @@ No existing-project migration, legacy workbook splitting, presentation-token mig
 ## 13. Verification boundary
 
 WP-MDB04 is design-only. Source and test files may be inspected but are not modified or executed in this package. No spreadsheet, Drive file, permission, Script Property, trigger, email, live API or deployment is changed. Runtime Drive ownership/ACL behavior and actual Apps Script failure semantics remain Not Tested until the explicitly approved non-production runtime gate.
+
+## 14. Existing API entry-point and record-flow map — 2026-12-25
+
+The design preserves the existing Project Register public API entry points; MDB04 does not add a new user-facing API surface.
+
+| Existing entry point | Target responsibility | Database boundary and required behavior |
+|---|---|---|
+| `apiCreateProject(payload)` | Existing Project Register → Save Project submission; route new-project requests into private provisioning logic after authentication, Projects.create authorization, payload validation and Request_Key checks. | CENTRAL reservation first; then one server-created PROJECT workbook. Payload contains business fields + Request_Key only; reject caller Project_ID, Project_Database_ID or Spreadsheet_ID. |
+| `apiGetProjectRegisterData(filters)` | Existing Project Register read model; include derived provisioning state and last completed step for visible/pending projects after reload. | CENTRAL-only read of Projects, Project_Database_Registry and Database_Operation_Journal. No PROJECT workbook open, Drive create, repair, retry or status mutation. Partial reservations must be surfaced from journal evidence. |
+| `apiUpdateProject(projectId, updates, reason)` | Existing-project metadata edit. | CENTRAL-only metadata update; must never enter provisioning, create/replace a workbook or change the registry binding. |
+
+Current source review confirms these public entry points exist. The current `apiCreateProjectLocked_()` still performs sequential Project → creator assignment → Audit_Logs writes and does not provision a project workbook; the target orchestrator is not implemented in MDB04. During MDB07, preserve the existing client-facing save and Project Register response-confirmation contracts while adding the approved Request_Key/status fields and typed CENTRAL lifecycle handling. Any response-shape change must be covered by the Project Register confirmation regression.
+
+The entry-point map is a design contract, not implementation evidence. No source files were changed or tests run.
