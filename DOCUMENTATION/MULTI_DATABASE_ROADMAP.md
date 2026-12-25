@@ -517,3 +517,10 @@ The owner has confirmed the Version12.23.2026 workbook is the downloaded referen
 The owner selected a target-only APR-#### replacement for the date-typed Approval_ID, subject to full-snapshot next-unused allocation. The Client Presentation feature is retired from future active source/target design; the Client role/PPCS access remains. Target V9/CENTRAL V2/PROJECT V2 counts and hashes are documented. PPC_HEALTH_V1 is owner-authorized as a proposal, but thresholds/baseline/applicability/freshness gates need acceptance before implementation. Controlled source write-freeze and verified retention-copy are the selected future extraction strategy; no live operation is authorized/performed.
 
 At this checkpoint the branch was verified at `9869aea488d2635ec394ff3abe6311aeb0b5fe45`; subsequent tracking-only commits update the exact handoff and scope. WP-MDB05 remains In Progress — Design Only. No tests or source edits, live Sheets/Drive operations, migration, merge, deployment or cutover occurred.
+
+## Owner policy approval checkpoint — PPC_HEALTH_V1 — 2026-12-25
+
+The owner approved PPC_HEALTH_V1 as the starting PMO Project_Health policy, including 5%/10% default schedule-slippage and cost-overrun tolerances. The approval closes the MDB05 owner-policy decision (MDB05-O10) and establishes the complete derivation standard as the approved design contract. Project-specific formally approved tolerances take precedence; incomplete or stale mandatory evidence cannot produce On Track.
+
+This approval does not authorize implementation or live operations. MDB05 remains In Progress — Design Only until its complete evidence-based exit audit and owner acceptance. Source implementation remains under its later approved gate; live snapshot verification, freeze/backup, migration, runtime validation, merge, deployment and cutover remain separately authorized actions.
+
