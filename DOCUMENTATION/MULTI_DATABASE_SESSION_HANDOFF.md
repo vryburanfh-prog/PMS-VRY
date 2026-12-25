@@ -857,3 +857,33 @@ Next: obtain explicit owner acceptance of the entire MDB05 migration design. Aft
 Initial evidence confirms that current portfolio APIs use one active workbook, so they are not evidence of an implemented multi-DB aggregator. The target must authorize the visible project set centrally before opening PROJECT DBs, independently enforce each source module permission, verify every registry binding, preserve same-project references, and label partial/stale/unavailable sources. Do not merge Team_Workload people by Employee_Name; global Employee_ID uniqueness is still unproven. Digest/snapshot composition should reuse an already-authorized request context rather than re-enter public APIs and repeat full reads.
 
 Keep the scope to current-report parity, existing data and security/failure behavior. No new KPI or module. Exact fan-out caps/cache TTL/performance thresholds remain unmeasured. No tests, runtime, live Sheets/Drive, performance or quota measurements, source changes, snapshots, emails, merge, deployment or cutover occurred.
+
+
+## 29. WP-MDB06 continuation — UI and authorization contract reconciled — 2026-12-25
+
+Current package: **WP-MDB06 Portfolio Aggregation & Security Design — In Progress / Design Only**.
+
+Completed in this checkpoint:
+1. Verified the branch was unchanged from the previous recorded MDB06 HEAD before starting this work.
+2. Re-read MDB06 scope, matrix, decision/risk register, development status and accepted MDB03 endpoint authorization contract.
+3. Inspected current branch `SOURCE_CODE/index.html` and mapped direct UI consumers for the portfolio/reporting/snapshot/digest APIs. Exact calls and target rules are in matrix Section 12.
+4. Added MDB06 decisions D13–D17 and risks R06-13–R06-17 for browser-supplied Project_ID, role/module gates, summary freshness and mixed report composition.
+5. Clarified MDB03 historical V1 schema counts are superseded by accepted MDB05 V9/V2 contracts.
+
+Binding controls:
+- CENTRAL derives project visibility and permissions before any PROJECT database is opened.
+- Project_ID from the browser is only a requested scope. It cannot select a database or prove authorization.
+- All roles, including Administrator, pass current registry verification and successful provisioning journal checks.
+- Page, module and action permissions remain independent; no new role grants.
+- PORTFOLIO snapshots/escalations/digest configuration remain central; project records remain local according to the accepted record-scope contracts.
+- Summary freshness is provenance/watermark-bound; no invented age threshold, TTL, or fan-out cap.
+- Employee_ID uniqueness remains unproven; never merge by Employee_Name.
+
+Next bounded tasks:
+1. Reconcile nested internal API/service call graphs and scheduled digest job descriptors.
+2. Finalize same-request read snapshot/watermark and partial-result response envelope.
+3. Complete regression cases and trace every case to the relevant API/source boundary.
+4. Keep numeric fan-out/performance limits unassigned until a separately authorized non-production measurement.
+5. Update all MDB06 records and prepare exit audit only after every criterion is evidenced; obtain explicit owner acceptance.
+
+No source/test/schema/workflow edits, tests, live Sheets/Drive reads, runtime/browser checks, triggers, email, snapshot capture, performance measurements, merge, deployment, migration or cutover occurred.
