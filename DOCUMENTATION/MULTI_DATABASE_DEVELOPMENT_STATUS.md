@@ -830,3 +830,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Snapshot same-key replay is a positive control; new capture currently ensures tab, appends/audits and refreshes via nested public getter. Target no ensure-on-read and local/central snapshot provenance.
 - Project Controls save confirms F19 pre-authorization lookup; getter/delete authorize before lookup. Preserve validation and uncertain outcomes.
 - Existing tests cover selected sanitization, idempotency, governance and validation, not target context/registry/journal. No new finding; tests run 0; no source/test/live actions.
+
+
+## 79. Preliminary MDB03 exit-gate checkpoint — 2026-12-25
+
+- Gates 1, 3, 4 and 8 are evidenced PASS: 81-name source/matrix reconciliation, 17-file storage inventory, MDB02 ownership alignment, and V8/zero-cost/branch governance.
+- Gates 2, 5, 6, 7 and 9 remain PARTIAL pending final semantic endpoint sign-off, design-decision register, explicit uncertain/untraced disposition, complete test mapping and final tracking-document synchronization.
+- Gate 10 is PENDING explicit owner acceptance. MDB03 remains In Progress — Design Only; do not begin MDB04.
+- Current register: 29 findings (4 Critical, 14 High, 11 Medium). Existing tests: 35; tests run during MDB03: 0. No source/test/live changes.
