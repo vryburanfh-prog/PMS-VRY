@@ -314,3 +314,8 @@ Security.gs static recheck confirms login schema creation before credential vali
 ## WP-MDB03 checkpoint — project and user lifecycle review
 
 Section 57 rechecked Project create/update/archive, Client project selection and user create/reset/delete. Preserve permission-before-read, project field allowlist, WBS approval for weighting changes, active-child archive blocker, audit-backed restore status, exact delete confirmation and last-trusted-Administrator protection. Project creation still lacks idempotent provisioning/registry/journal (F07); user-admin mutation stages are in-memory with best-effort audit rather than durable journaling (F06/F13); selector registry gate remains F29. No new finding; no source/test/live operations.
+
+
+## WP-MDB03 checkpoint — lifecycle, PMO and presentation service review
+
+Section 58 rechecked schema validation/audit/repair, integrity verification, Project Controls, snapshots, digest scheduler/ledger and Client Presentation. Preserve V8-only scope, backup/read-back/PARTIAL_UNKNOWN safeguards, digest request-key and UNKNOWN/no-blind-resend behavior, snapshot same-key replay and sanitized public deck response. Existing findings F08/F09/F11/F16/F17/F19/F20/F21/F22/F23/F24 remain the governing gaps. No new finding; no source/test/live operations.
