@@ -856,3 +856,11 @@ Section 73 of the scope audit now maps every one of the 81 allowlisted API names
 - Gate 7 is now PASS for documentation/mapping only; tests run remain 0.
 - Gate 6 is PASS as an explicit disposition requirement: all known defects/special routes are captured in F01–F29 and Sections 62–73.
 - Gate 2 remains PARTIAL pending final semantic sign-off for each endpoint and nested helper/failure path. Gates 5 and 9 remain PARTIAL; Gate 10 awaits explicit user acceptance.
+
+
+## 82. Technical decision register prepared — 2026-12-25
+
+- Scope-audit Section 75 converts the seven technical choices into recommended defaults DR-01–DR-07.
+- One owner policy decision remains: DR-08, preserve existing 32-hex published presentation links through controlled hash migration or revoke/reissue.
+- Employee_ID global uniqueness is evidence-gated; no Employee_Name fallback. V7 migration endpoint is to be retired/disabled under V8-only governance; WBS depth endpoint remains a fixed no-op compatibility route until callers are confirmed absent.
+- Gate 2 is now PASS for source-level semantic evidence across all 81 allowlisted routes and special routes; defects remain open under F01–F29. Gates 1,3,4,6,7,8 PASS; Gates 5,9 PARTIAL; Gate 10 PENDING.
