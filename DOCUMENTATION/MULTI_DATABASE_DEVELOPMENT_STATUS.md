@@ -686,3 +686,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Direct storage/platform surfaces remain: SpreadsheetApp in Code.gs/Database/Schema/Presentation/Digest ledger; DriveApp in Code/Database/Schema Repair; CacheService in Database; LockService in Code/Security/Database/Schema Repair/Digest ledger; PropertiesService in Code/Security/Database/Schema Repair/Presentation; ScriptApp in Code/Presentation/Digest Triggers.
 - Findings already cover the design consequences: explicit central/project resolver, DB-aware cache, script-wide lock/property/trigger coordination, no read-side schema mutation and role-specific lifecycle manifests.
 - No new finding added. The inventory scan is not full semantic closure of all nested calls. No source/test changes; tests run 0; no live operations.
+
+
+## 63. Authentication and registry-gate helper recheck — 2026-12-25
+
+- Re-read Security.gs dispatcher, login, user-context, assignment, permission and audit helpers.
+- Confirmed login routes call ensureHybridAuthTables_ before validating credentials, so unauthenticated login can create/extend auth tabs/headers; target login must be read-only CENTRAL.
+- Confirmed session persistence precedes LOGIN audit for password and Google login; audit failure can leave a valid session despite an error response. Target journal/reconciliation must cover this uncertain outcome.
+- Confirmed Administrator fast returns bypass current module/Project_ID/assignment checks in generic helpers. This does not meet MDB02: every role must pass the unique ACTIVE/current registry, exact binding, manifest and successful provisioning-journal gate; project-scoped service contracts require Project_ID independently.
+- Assignment-store exceptions are logged and converted to an empty list, reinforcing F15.
+- F04 remains Critical; no new finding. No source/test changes; tests run 0; no live operations.
