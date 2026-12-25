@@ -110,3 +110,13 @@ The latest design cross-review is recorded in `WP-MDB04_SCOPE_AND_EXIT_AUDIT.md`
 4. Complete the WP-MDB04 exit audit and present it for explicit owner acceptance.
 
 Do not edit source/tests or execute tests in MDB04. Do not create spreadsheets or change Drive permissions, Script Properties, triggers, email, deployments, production data, migration, merge, cutover or production state. Keep MDB05–MDB08 and PG-01 gated until their own authorization.
+
+
+
+## 2026-12-25 initializer/verifier continuation addendum
+
+The MDB04 design now includes a cross-component sequence diagram, central/project write-order map, explicit blank-workbook precondition, independent read-only verifier and 17-step failure-injection coverage map. The corrected event order is metadata write/flush/read-back → PROJECT_METADATA_WRITTEN → complete manifest/metadata read-back → PROJECT_MANIFEST_INITIALIZED.
+
+**Next action:** perform the final cross-artifact consistency pass across the five WP-MDB04 documents. Confirm every state transition, journal step, verifier predicate, failure-injection case and recovery action agrees; remove any duplicate or contradictory wording. Explicitly distinguish what source/document review can establish from what only MDB08 runtime rehearsal can prove. Then prepare the final WP-MDB04 exit audit for owner review.
+
+No implementation, source/test edits or test execution in MDB04. No live Sheets/Drive, permissions, Script Properties, triggers, email, migration, merge, deployment, cutover or production operations.
