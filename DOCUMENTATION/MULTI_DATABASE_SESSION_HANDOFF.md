@@ -822,3 +822,12 @@ PPC_HEALTH_V1 is proposed and owner review remains required for 5%/10% threshold
 The final review added explicit data-coverage limits for PPC_HEALTH_V1 (baseline snapshots, quality inspection evidence, resource availability, and PV/EV/AC limitations), kept historical Audit_Logs presentation actions for audit lineage, and reconciled the Approval_ID replacement-key rule in the field mapping, migration matrix, sample ledger and identity rules.
 
 This checkpoint is documentation-only. No source/test/manifest code, tests, live Sheets/Drive operations, write freeze, backup, data movement, migration rehearsal, merge, deployment or cutover occurred. WP-MDB05 remains In Progress — Design Only; package exit audit not started.
+
+## 26. Owner-approved PPC_HEALTH_V1 policy — 2026-12-25
+
+The owner approved PPC_HEALTH_V1 as the starting PMO Project_Health policy, including the 5%/10% schedule-slippage and cost-overrun default bands. This supersedes earlier handoff sections stating that the health thresholds or policy parameters remain pending. Read `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md` Section 12 for the binding policy.
+
+Implementation rules to carry forward: five documented dimensions; worst-dimension severity (RED/hard stop → Critical; else AMBER → At Risk; On Track only when every mandatory/applicable dimension is current GREEN); stricter formally approved project/contract tolerances override the PMO defaults; use an approved, internally consistent baseline; require same verified project source and summary watermark/as-of basis; missing/stale/inconsistent mandatory evidence must fail closed. Do not infer quality inspection, resource capacity or EVM inputs that the schema does not provide.
+
+MDB05-O10 is closed at design/owner-policy level. MDB05 itself remains In Progress — Design Only and still needs its evidence-based exit audit. No source implementation, tests, live read/freeze/backup, migration or deployment was authorized by this policy decision.
+
