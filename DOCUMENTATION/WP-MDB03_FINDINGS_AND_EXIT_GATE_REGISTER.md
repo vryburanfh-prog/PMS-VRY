@@ -216,3 +216,8 @@ Section 71 confirms presentation scope options authorize before a helper that ma
 ## 10. Preliminary exit-gate assessment — Section 72
 
 Section 72 of the scope audit records the preliminary gate result: Gates 1, 3, 4 and 8 PASS; Gates 2, 5, 6, 7 and 9 PARTIAL; Gate 10 PENDING owner acceptance. The 81-name reconciliation and 17-file storage inventory are complete, but name-level coverage is not semantic call-graph closure. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Section 12.4 design choices and final per-endpoint/test disposition remain open. WP-MDB03 is not closed and MDB04 must not begin.
+
+
+### Audit-baseline reconciliation — Section 72
+
+The initial “remaining audit tasks” list in scope-audit Section 15 is superseded by Sections 16–72. All 17 .gs and both HTML files are inventoried; 81 names are reconciled; source/service traces and selective test mapping extend through Section 71. Final semantic sign-off, seven Section 12.4 design choices, test mapping and owner acceptance remain open. WP-MDB03 remains In Progress — Design Only.
