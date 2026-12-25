@@ -127,3 +127,8 @@ Review the new finding in WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md
 ## Source-backed progress projection checkpoint
 
 Read Section 10 of WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md and Section 9 of WP-MDB05_DECISION_AND_RISK_REGISTER.md. The existing read-only WBS projection algorithm is now specified for CENTRAL Overall_Planned_Progress / Overall_Actual_Progress. Verify the weight/method and childless-node rules against MDB01/MDB02 contracts. Keep Project_Health separate from calculated progress; resolve existing-project metadata preservation versus MDB04 new-project initial state without reopening MDB04 unnecessarily. Preserve the five summary provenance fields. Runtime parity and source watermark remain untested and are deferred to separately authorized later gates. Do not run recalculateProjectProgressEngine_ against any source workbook.
+
+
+## Project_Health mapping checkpoint
+
+The source-backed review resolved the Project_Health question: preserve existing values exactly as separately stored metadata; do not derive from progress. Keep MDB04's accepted blank initial state for newly provisioned projects. See WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md Section 10 and the decision/risk register. Do not reopen this mapping without contrary source evidence or an approved change.
