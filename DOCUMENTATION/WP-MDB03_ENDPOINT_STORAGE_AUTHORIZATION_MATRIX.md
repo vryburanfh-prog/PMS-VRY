@@ -282,3 +282,8 @@ Existing suites cover selected presentation sanitization/generation, snapshot sc
 | 10. Owner acceptance | PENDING |
 
 WP-MDB03 remains open. Do not begin MDB04 until gates 2, 5, 6, 7 and 9 are closed and the user explicitly accepts WP-MDB03 exit.
+
+
+## 29. Section 15 audit-baseline reconciliation
+
+The old initial-checkpoint task list in audit Section 15 is superseded by Sections 16–72. All 17 .gs and both HTML files are inventoried; 81 allowlisted names are reconciled; endpoint/service traces and relevant test mappings extend through Section 71. Remaining exit work is explicit in Section 72: final semantic sign-off, Section 12.4 decisions, untraced/test disposition, tracking-document consistency and owner acceptance. WP-MDB03 remains open.
