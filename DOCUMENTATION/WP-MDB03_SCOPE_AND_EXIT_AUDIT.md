@@ -1134,3 +1134,36 @@ The register is not a closure declaration. The 81-name matrix is complete by lit
 - Both must be added to the pre-authorization lookup regression suite. The Project Controls getter and delete path, escalation upsert, snapshot capture, and presentation read/generate paths check permissions before their principal data reads; their remaining issues are context routing, implicit ensure side effects, nested wrapper calls and cross-context recovery.
 
 No source or test files were changed; no tests, live Sheets, Drive, trigger, email or external presentation-provider operations were executed.
+
+## 45. Administration, lifecycle, exports and module-report endpoint cross-check
+
+### 45.1 Bootstrap and user administration reads
+
+- `apiGetBootstrapData` obtains the authenticated user context before reading System_Settings and conditionally reads Users, Project_Assignments and Auth_Credentials only when Users_Admin.view is granted. It returns only explicitly approved UI settings and does not serialize the complete settings table. These are all CENTRAL-owned in MDB02. Target bootstrap must resolve one central auth/control context and must not read project-local data before the user has selected and passed registry validation for a project.
+- `apiGetUsersList` checks Users_Admin.view before reading credentials, assignments and users, but calls `ensureHybridAuthTables_` during this read endpoint. This can create or extend auth tables. The endpoint must be read-only; schema provisioning/repair is separate. This is another instance of the central-auth ensure side effect already identified in Sections 36 and 42.
+- `apiGetRoleAccessAdminData` checks Projects.view before reading its role/user data sources and strips password/secret/token/hash-named fields from returned user records. The role resolver is the Phase 12 Role_Permissions mapping, not the excluded legacy workbook-only Roles tab. Keep Role_Permissions central and preserve Roles untouched.
+- User administration create/update/reset/delete/status endpoints remain central-only and their multi-record write/journal requirements are recorded in Section 42.
+
+### 45.2 Readiness and lifecycle endpoints
+
+- `apiGetSystemReadinessStatus` checks privileged management role and Projects.view before reading the active workbook name/ID and validating the canonical schema manifest. It is a CENTRAL control-plane readiness report in the target. It must report central DB identity and registry/manifest health, not a client-selected project workbook. Current result's spreadsheet ID is display/readiness metadata only, never a routing selector.
+- `apiGetDatabaseLifecycleHistory` checks database-transfer Administrator authority and reads a bounded Script Properties history array. This is script-wide, best-effort operational history, not a durable central Database_Operation_Journal. Preserve it only as supplemental diagnostics.
+- V7 migration, Start Fresh, backup, template generation, restore preview/restore and V8 repair endpoints perform Administrator checks before their principal lifecycle operation. Their current target is the single active workbook; they are not multi-database lifecycle APIs. Start Fresh and V8 repair source flags remain enabled and these operations must not be invoked during MDB03. The V7 migration endpoint is incompatible with the accepted V8-only target and must be retired/excluded in the implementation design.
+- Restore preview/restore takes a caller-supplied source spreadsheet ID as an explicit restore-source parameter. It is not a project database resolver or a project context selector. Destination remains the active workbook in current source. Keep source/destination typed and separate in future lifecycle contracts.
+- Backup makes a Drive copy and verifies the copy; current verification is structural and must not be described as full content/formula certification. Template generation is currently gated by a schema/field-contract readiness flag. No Drive or lifecycle operation was executed during this review.
+
+### 45.3 Export and report endpoints
+
+- `apiExportScopedDatasetCsv` validates a closed dataset key allowlist and checks dataset-specific export permission (or Projects.view for portfolio scope) before reading the selected data. It writes an export audit after constructing the output. Target retains closed datasets, project filtering after central authorization, and central export audit. All project datasets must be read only from the resolved project DB; portfolio export must use a bounded authorized-project fan-out.
+- `apiExportPhase10ReconciliationReport` checks Procurement_Logistics.view and Financial_Monitoring.view before reading metadata-only discrepancy diagnostics. It is a read-only reconciliation artifact and must not become a repair path. It currently takes a mutation lock; avoid unnecessary lock contention in target.
+- `apiGetProjectModuleReportData` uses a closed module-to-table map, checks module view and export permissions before Project lookup and data reads, and adds WBS view permission for Project Progress. Team Workload filters on Assigned_Project_ID. This is correct authorization-before-read in current source; target reads the local project workbook and writes central export audit. Preserve the special Project Team Member progress ownership filter and Weekly Reports normalization.
+- `apiPreviewDatabaseImportFromGoogleSheet` is a compatibility alias to restore preflight; `apiImportDatabaseFromGoogleSheet` is a compatibility alias to full restore. Neither is a selective row import. Both remain governed by the Admin-only restore source/destination contract.
+
+### 45.4 Remaining API-level cautions
+
+- The readiness API and lifecycle endpoints still rely on active-workbook resolution; no caller-provided project Spreadsheet_ID may be accepted in the target.
+- The user-list read endpoint can create auth schema through ensureHybridAuthTables_.
+- The lifecycle history stored in Script Properties is not a substitute for central durable journal rows.
+- The 81-name matrix remains name-complete, but this section is a domain cross-check rather than a claim that all 81 nested helper call graphs have now been individually proven.
+
+No source/test files changed. No tests, live Sheets, Drive copies, lifecycle endpoints, external services, deployments or migrations were run.
