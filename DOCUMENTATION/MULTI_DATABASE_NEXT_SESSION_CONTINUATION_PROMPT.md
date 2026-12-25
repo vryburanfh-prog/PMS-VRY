@@ -127,3 +127,9 @@ No implementation, source/test edits or test execution in MDB04. No live Sheets/
 MDB04 now explicitly covers browser disconnect/reload: Project Register must perform a read-only CENTRAL status lookup from registry + journal, including partial reservations when registry state is incomplete. It must return only safe status data, never expose Spreadsheet_ID/Drive markers, and never open PROJECT or trigger a retry. Retries reuse the original Request_Key/fingerprint/Operation_ID. See WP-MDB04 state machine Section 5.3 and failure/recovery matrix Section 10.
 
 Next, finish the final consistency review across all five MDB04 artifacts and verify the owner-approved reload/status behavior, 17-step journal map, initializer/verifier contract, and MDB03 activation/ACL boundary before preparing the exit audit.
+
+## 2026-12-25 API-map and exit-review addendum
+
+The existing API entry-point map is explicit: `apiCreateProject(payload)` for Save Project; `apiGetProjectRegisterData(filters)` for CENTRAL-only status/read-model recovery; `apiUpdateProject(...)` for metadata-only edits. No new public API is required. The initial PROJECT data policy is one metadata row only; no required business/reference seed row is evidenced.
+
+MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 remains pending explicit owner acceptance. Before presenting the exit audit, perform one final consistency pass on the five MDB04 documents, confirm all source/ADR/role-manifest totals and ensure all runtime/ACL assertions remain clearly Not Tested.
