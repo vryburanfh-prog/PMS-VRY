@@ -81,13 +81,13 @@ The reconciliation plan now requires a stable migration-evidence-only Source_Row
 
 The source-level calculation contract for CENTRAL `Projects.Overall_Planned_Progress` and `Overall_Actual_Progress` is now specified in Section 10 of the field-level mapping. It reuses the existing read-only projection/summary functions and their exact project weight, execution measurement, childless Activity/Module, parent validation and rounding semantics. It explicitly excludes stale legacy summary values and requires source database/as-of/watermark/completeness/calculation-version provenance.
 
-This closes the algorithm-definition portion of the newly registered MDB05-O09 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health is a separate stored metadata field in current source, not an output of the progress summary; its existing-project preservation policy must be reconciled with MDB04's new-project initial-state rule before migration execution.
+This closes the progress-algorithm definition portion of MDB05-O09 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health remains a distinct unresolved source/target conflict under MDB05-O10: preserve its legacy value in source-retention evidence only; do not publish it as derived target health until an approved source/derivation contract exists.
 
 | R05-20 | CENTRAL progress summary diverges from source WBS roll-up or silently uses stale/partial data. | Reuse the source-backed read-only projection contract, bind exact PROJECT database and watermark, publish completeness/calculation provenance, and prove parity with fixtures during authorized rehearsal. |
-| R05-21 | Project_Health is incorrectly inferred from progress or overwritten during migration. | Keep it separate from calculated progress; preserve only under an explicit metadata policy and retain MDB04's distinct new-project initial-state behavior. |
+| R05-21 | Legacy Project_Health is incorrectly treated as a verified target-derived value or silently discarded. | Preserve exact legacy value in source-retention evidence; keep target projection unavailable until an owner-approved derivation/source contract satisfies MDB02. |
 
 
-## 10. Project_Health migration disposition — 2026-12-25
+## 10. Project_Health migration disposition — superseded by source/target conflict
 
 Source review confirms `Project_Health` is a separately stored Projects metadata field: the existing project update API accepts it, portfolio views read/filter by it, and the WBS progress summary function does not calculate or return it. Therefore the MDB05 migration mapping preserves each existing project's exact source `Project_Health` value without deriving it from Overall_Planned_Progress or Overall_Actual_Progress. Blank/null distinctions remain preserved. The accepted MDB04 initial blank state for newly provisioned projects is unchanged; subsequent values must come through an authorized business update. This is a data-preservation rule, not a new health-scoring feature.
 
