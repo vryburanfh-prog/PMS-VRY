@@ -193,3 +193,22 @@ The static lifecycle review now covers scheduled digest status/save/worker, dige
 - Dispatch-ledger GET changes stale PENDING state; reconciliation is explicit and can commit before its audit write fails.
 
 **Exit status:** lifecycle inventory is complete at static source-review level. MDB06 remains **In Progress — Design Only** because the target architecture, security, data identity, coverage, watermark, test specifications and owner acceptance gates are not yet closed. T01–T29 are specifications only; no tests were run. F06-01–F06-14 remain open / 0 closed.
+
+
+## 17. Formal internal consistency audit — 2026-12-25
+
+The audit report is `DOCUMENTATION/WP-MDB06_EXIT_GATE_AUDIT.md`.
+
+| Acceptance criterion | Result |
+|---|---|
+| Existing portfolio metrics have source/aggregation rules | PASS — design level |
+| Central authorization precedes PROJECT database resolution/open | PASS — design level |
+| Authorized inaccessible sources remain in coverage as unavailable | PASS — design level |
+| Partial/stale/null/zero semantics use existing accepted statuses | PASS — design level |
+| Fan-out/timeout/quota strategy | PARTIAL — sequential bounded strategy specified; numeric budgets unmeasured and deferred to separately authorized MDB08 non-production validation |
+| Regression coverage | PASS — T01–T29 specified; not executed |
+| Owner acceptance | PENDING |
+
+The cross-document review reconciled the target scheduler with MDB02: one bounded global scheduler, CENTRAL `PMO_Digest_Configurations`, no per-project triggers, and Script Properties restricted to global trigger identity/cursor/lock metadata. T29 was corrected accordingly; F06-14 now describes legacy transition/partial-state risk only.
+
+**Audit decision: HOLD — internal consistency audit complete; owner acceptance pending.** Employee_ID uniqueness remains NOT PROVEN/BLOCKED; Event_Hash writer/reader semantics remain an MDB07 prerequisite; numeric performance limits remain MDB08-only. These are disclosed dependencies, not silently passed execution evidence. F06-01–F06-14 remain open / 0 closed. MDB06 remains In Progress — Design Only. No source/test/schema/workflow edits, tests, live operations, triggers, email, snapshot capture, reconciliation, performance measurement, migration, merge or deployment occurred.
