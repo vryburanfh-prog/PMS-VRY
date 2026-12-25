@@ -633,3 +633,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - No source/test files changed; tests run 0; no live runtime/Sheets/Drive/browser operations.
 
 - Related test mapping for F28: `tests/wp_si07_frontend_api_alignment.test.js` F04 covers measured-progress role enforcement but does not assert authorization-before-first-record-lookup or explicit Project_ID/registry gating. A focused regression test is still required; test not run.
+
+## 57. WBS save/archive/delete ordering cross-check — 2026-12-25
+
+- Reconfirmed F03 with exact source order: Main WBS, Activity and Task save handlers read an existing local record and check ownership before checking the requested Project_ID permission.
+- Archive and permanent-delete handlers have the positive sequence: privileged authorization first, record lookup second, Project_ID ownership third, then child/dependency/progress blockers before mutation.
+- Existing `tests/wbs_leaf_regression.test.js` covers guard rules, deletion blockers, weight approvals and schedule-date validation, but does not establish authorization-before-first-lookup for every save endpoint or registry-gated project resolution.
+- No new finding added; F03 reinforced. F28 remains separate for Gantt quick update.
+- Current register remains 28 findings (4 Critical, 14 High, 10 Medium). No source/test files changed and no tests run.
