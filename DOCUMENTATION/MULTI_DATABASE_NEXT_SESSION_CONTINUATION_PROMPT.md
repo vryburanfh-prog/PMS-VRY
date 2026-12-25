@@ -327,3 +327,8 @@ Next: finish endpoint/UI/background caller reconciliation, reconcile response en
 - Employee_ID global uniqueness is NOT PROVEN/BLOCKED. No authorized complete live multi-database data audit was performed. Never merge cross-project workload by Employee_Name; person-level portfolio utilization stays incomplete/unavailable until proof.
 - MDB02 specifies Event_Hash and a canonicalized immutable outbox envelope but not the exact Event_Hash algorithm/byte serialization. OUTBOX_WM_V1 includes stored Event_Hash in its outer SHA-256 digest; MDB07 must define/pin writer-reader Event_Hash semantics and vectors.
 - Matrix Section 16.4 records this dependency. Do not treat outer watermark digest as proof that each stored Event_Hash is correct.
+
+
+## Latest MDB06 UI RPC checkpoint
+
+Read matrix Section 17 and decision register Section 15. The dashboard uses PMS_SERVER_RUN → apiDispatch → closed PMS_API_ALLOWLIST_ (login/logout explicit exceptions). Static inventory: 77 identifier-referenced APIs + 3 string-dispatched login/logout methods = 80 UI RPC methods. D26 requires a server-defined method schema/typed operation descriptor and server-created scope/context for each method. Client args can narrow filters only, never choose storage or authority. Dispatcher authentication does not replace endpoint page/assignment/module/action/registry/manifest/lifecycle gates.
