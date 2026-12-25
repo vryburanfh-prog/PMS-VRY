@@ -319,3 +319,7 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 44 and WP-MDB03_FINDINGS_AND_EXIT_
 ## MDB03 endpoint trace checkpoint — Section 45
 
 Read Section 45 and the findings register. Administration/lifecycle/export review confirms User List can create/extend auth schema during read; readiness must remain central-only; Script Properties lifecycle history is supplemental, not durable journal; V7 migration endpoint is incompatible with V8-only target; Start Fresh and V8 repair flags are enabled but remain uninvoked; export/report APIs use closed allowlists and export permissions. Continue with final reconciliation of the 81 allowlist names against declarations, dispatcher wrappers, exact permission order and all remaining untraced helpers. Record gaps rather than assume coverage. No source/test/live changes; tests run 0.
+
+## MDB03 findings register count correction — 2026-12-25
+
+The findings register contains 25 findings: 4 Critical, 13 High, 8 Medium. F19–F25 are documented. Continue final exact reconciliation of all 81 API allowlist entries to source declarations, dispatcher wrappers and authorization/storage call paths; do not assume complete nested-call verification from matrix coverage. No source/test/live changes; tests run 0.
