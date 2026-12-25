@@ -89,3 +89,7 @@ F26 applies to three Code.gs cross-project rollups: `apiGetTeamWorkloadData`, `a
 ## 9. Additional read-path evidence — Section 53
 
 Positive permission ordering to preserve: `apiGetProjectReferenceNames` checks authentication, assignment and composite source permissions before reading; `apiGetProjectEmployeeDirectory` checks Team_Workload.view before reading; `apiGetProjectOverviewData` checks Projects.view and composite permissions before the first Project lookup; `apiGetGanttAndBaselines` checks Gantt_Chart.view before Project lookup; and module/CSV export paths validate module or dataset export permissions before project-scoped reads. All still require the accepted ACTIVE/current registry gate and typed PROJECT context before local storage access. Portfolio CSV currently reads all WBS rows before filtering eligible projects, reinforcing F03. No new finding added.
+
+## 10. Regression-test mapping update
+
+Section 54 of WP-MDB03_SCOPE_AND_EXIT_AUDIT.md maps seven exact existing test suites to current endpoint findings and distinguishes related coverage from missing assertions. It also identifies the additional existing suites relevant to users, presentation, digest, snapshots, schema/lifecycle, weekly reports and Phase 10. MDB07 must add registry-before-read, no active-workbook fallback, same-ID cross-project isolation, bounded fan-out, read-side-effect, Employee_ID identity, journal/outbox/UNKNOWN, presentation-token and full-content lifecycle tests. Tests remain unexecuted.
