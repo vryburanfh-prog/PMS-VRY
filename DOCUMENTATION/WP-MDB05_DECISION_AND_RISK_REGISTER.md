@@ -86,7 +86,7 @@ The reconciliation plan now requires a stable migration-evidence-only Source_Row
 
 The source-level calculation contract for CENTRAL `Projects.Overall_Planned_Progress` and `Overall_Actual_Progress` is now specified in Section 10 of the field-level mapping. It reuses the existing read-only projection/summary functions and their exact project weight, execution measurement, childless Activity/Module, parent validation and rounding semantics. It explicitly excludes stale legacy summary values and requires source database/as-of/watermark/completeness/calculation-version provenance.
 
-This closes the progress-algorithm definition portion of MDB05-O09 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health remains a distinct unresolved source/target conflict under MDB05-O10: preserve its legacy value in source-retention evidence only; do not publish it as derived target health until an approved source/derivation contract exists.
+This closes the progress-algorithm definition portion of MDB05-O09 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health now has an owner-authorized proposed derivation standard (PPC_HEALTH_V1). MDB05-O10 is limited to owner acceptance of the dimension policy, tolerance bands, baseline/input precedence and freshness/completeness gates; preserve legacy values in source evidence and do not publish them as derived target health until those rules are approved and implemented/tested.
 
 | R05-20 | CENTRAL progress summary diverges from source WBS roll-up or silently uses stale/partial data. | Reuse the source-backed read-only projection contract, bind exact PROJECT database and watermark, publish completeness/calculation provenance, and prove parity with fixtures during authorized rehearsal. |
 | R05-21 | Legacy Project_Health is incorrectly treated as a verified target-derived value or silently discarded. | Preserve exact legacy value in source-retention evidence; keep target projection unavailable until an owner-approved derivation/source contract satisfies MDB02. |
@@ -94,7 +94,7 @@ This closes the progress-algorithm definition portion of MDB05-O09 at design lev
 
 ## 10. Project_Health source/target contract conflict — superseded decision
 
-The earlier recommendation to preserve Project_Health as ordinary target metadata is superseded by accepted MDB02 ADR Section 19.11. Current V8 stores/updates/filters Project_Health but no health derivation function was located. The accepted target requires a derived read-model. Preserve the exact legacy value in verified source-retention evidence only; do not publish it as target-derived health or invent a formula. MDB05-O10 remains open pending an evidence-backed, owner-approved derivation/source contract.
+The earlier recommendation to preserve Project_Health as ordinary target metadata is superseded by accepted MDB02 ADR Section 19.11. Current V8 stores/updates/filters Project_Health but no health derivation function was located. The accepted target requires a derived read-model. Preserve the exact legacy value in verified source-retention evidence only; do not publish it as target-derived health or invent a formula. MDB05-O10 remains open for owner acceptance of the proposed PPC_HEALTH_V1 dimensions/tolerances/baseline/data-freshness rules and later deterministic implementation verification.
 
 
 ## 11. Owner decision checkpoint — 2026-12-25
@@ -125,3 +125,8 @@ Client Presentation: owner-directed complete feature retirement closes MDB05-O05
 Project_Health: owner authorized an algorithm proposal. PPC_HEALTH_V1 exists as a multi-dimensional, evidence-driven RAG standard. It is not yet accepted for implementation; owner review of thresholds, baselines and completeness gates remains MDB05-O10.
 
 Snapshot strategy: owner selected a controlled write-freeze and verified retention-copy approach. This closes strategy selection at design level; live freeze, source read, backup creation, backup verification and data movement remain separately authorized.
+
+
+| R05-22 | Project_Health shows a false GREEN because baselines or mandatory evidence are missing/stale. | Implement PPC_HEALTH_V1 fail-closed completeness gates; On Track only when every mandatory/applicable dimension is current and GREEN; owner must accept baseline and freshness rules. |
+| R05-23 | Proposed generic 5%/10% health tolerances are inappropriate for a specific contract/project. | Treat bands as PMO starting defaults only; approved contract/project tolerances and hard-stop commitments override them; obtain owner policy acceptance before implementation. |
+| R05-24 | Retired Client_Presentation_Export permission rows or APIs remain active after feature retirement. | Exclude those module rows from target Role_Permissions; remove feature APIs/routes/UI/package consumers in MDB07; retain Client role PPCS grants and regression tests. |
