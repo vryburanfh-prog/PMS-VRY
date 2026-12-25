@@ -563,3 +563,6 @@ MDB06 regression checkpoint: test specification T01–T28 is now mapped to autho
 
 
 MDB06 watermark checkpoint: transient OUTBOX_WM_V1 and before/after source-read protocol are specified in matrix Section 16 / decision D25. Uses existing metadata/outbox only; no schema addition. Full scan cost unmeasured and any optimization is MDB08-only with separate authorization. MDB07 must pin canonicalization/hash test vectors. Watermark limitations are explicit.
+
+
+MDB06 evidence gates: Employee_ID global uniqueness remains unproven without a separately authorized complete data audit; portfolio workload cannot merge by name. The exact Event_Hash writer/reader algorithm remains an MDB07 prerequisite; the MDB02 ADR specifies the field and canonicalized envelope but not its byte-level algorithm. OUTBOX_WM_V1's outer SHA-256 does not claim to verify the stored Event_Hash content.
