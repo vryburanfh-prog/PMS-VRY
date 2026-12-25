@@ -304,3 +304,8 @@ Section 54 maps seven exact existing test files and related suites to current fi
 ## WP-MDB03 checkpoint — full source inventory
 
 Section 55 rechecked all 17 Apps Script files and their API/storage surface. Findings and target architecture already account for the identified direct storage/platform services. This does not close semantic call-graph verification for all endpoints. No new finding; no source/test changes; tests run 0.
+
+
+## WP-MDB03 checkpoint — authentication and Administrator registry-gate recheck
+
+Security.gs static recheck confirms login schema creation before credential validation, session-before-audit ordering, assignment-store errors collapsed to empty, and Administrator helper fast returns before normal Project_ID/assignment checks. F04 remains Critical: Administrator may not bypass the target ACTIVE/current registry, exact binding, manifest and successful journal gate; every project-scoped service requires Project_ID. F02/F06/F11/F12/F15 evidence was clarified; no new finding. No source/test changes; tests run 0; no live operations.
