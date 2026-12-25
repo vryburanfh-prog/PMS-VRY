@@ -394,3 +394,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 72 and the matching findings-regis
 ## 69. Audit baseline reconciliation
 
 Scope-audit Section 15's initial inventory tasks are superseded by Sections 16–71. The remaining work is the partial-gate closure in Section 72: semantic sign-off, decision register, test mapping and owner acceptance. No MDB04 start.
+
+
+## 70. 81-endpoint evidence locator
+
+Use scope-audit Section 73 to locate the source evidence for every allowlisted endpoint and special route. Continue semantic sign-off; Gate 2 remains PARTIAL.
