@@ -35,6 +35,7 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-O06 | Source backup and retention verification | Separately authorized backup verification. |
 | MDB05-O07 | Snapshot/freeze versus delta-capture approach | Write-rate and operational-window evidence. |
 | MDB05-O08 | Post-cutover reverse-delta procedure | MDB07 write lineage plus MDB08 rehearsal evidence. |
+| MDB05-O09 | First CENTRAL project progress projection and completeness semantics | Source-backed algorithm is specified in field mapping Section 10; exact provenance enum, read-only aggregation integration and fixture parity remain for MDB07/MDB08 design/verification gates. |
 
 ## 4. Risks
 
@@ -78,7 +79,7 @@ The reconciliation plan now requires a stable migration-evidence-only Source_Row
 
 The source-level calculation contract for CENTRAL `Projects.Overall_Planned_Progress` and `Overall_Actual_Progress` is now specified in Section 10 of the field-level mapping. It reuses the existing read-only projection/summary functions and their exact project weight, execution measurement, childless Activity/Module, parent validation and rounding semantics. It explicitly excludes stale legacy summary values and requires source database/as-of/watermark/completeness/calculation-version provenance.
 
-This closes the algorithm-definition portion of MDB05-O06 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health is a separate stored metadata field in current source, not an output of the progress summary; its existing-project preservation policy must be reconciled with MDB04's new-project initial-state rule before migration execution.
+This closes the algorithm-definition portion of the newly registered MDB05-O09 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health is a separate stored metadata field in current source, not an output of the progress summary; its existing-project preservation policy must be reconciled with MDB04's new-project initial-state rule before migration execution.
 
 | R05-20 | CENTRAL progress summary diverges from source WBS roll-up or silently uses stale/partial data. | Reuse the source-backed read-only projection contract, bind exact PROJECT database and watermark, publish completeness/calculation provenance, and prove parity with fixtures during authorized rehearsal. |
 | R05-21 | Project_Health is incorrectly inferred from progress or overwritten during migration. | Keep it separate from calculated progress; preserve only under an explicit metadata policy and retain MDB04's distinct new-project initial-state behavior. |
