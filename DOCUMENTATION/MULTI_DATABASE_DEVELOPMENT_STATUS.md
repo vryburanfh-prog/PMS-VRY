@@ -528,3 +528,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project Register and Portfolio readers currently preload shared local rows before project visibility filtering. Target must filter authorized Projects centrally before opening only eligible project DBs.
 - Weekly-report delete/void and progress/WBS/workload mutation paths have multi-step local write + central audit requirements and need Operation_ID/outbox/reconciliation.
 - Tests run: 0. No source/test/live changes.
+
+## 45. MDB03 procurement/financial, dashboard, alert and export checkpoint — 2026-12-25
+
+- Audit Section 39 traces project Procurement/Financial reads, writes and recovery; executive dashboard; Alert Thresholds; Schedule Risk; Cross-Module Work; scoped CSV and Phase 10 reconciliation export.
+- Procurement/Financial write/delete endpoints authorize before record lookup and use physical-schema recovery helpers, but remain active-workbook based. Target ownership is PROJECT with central journal/audit and local outbox.
+- apiGetProcurementFinancialData takes a mutation ScriptLock for a read, a contention concern to review in implementation.
+- Dashboard/alert/risk/cross-module readers filter Projects centrally/currently but load shared local tables before filtering rows by visible project IDs. Target must resolve only registry-eligible project DBs after central visibility filtering, with bounded fan-out and completeness provenance.
+- CSV export checks a distinct export permission before read; retain explicit dataset allowlist and central export audit. Reconciliation export is diagnostic/read-only, not repair.
+- Tests run: 0. No source/test/live changes.
