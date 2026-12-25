@@ -334,3 +334,8 @@ Section 60 confirms existing tests do not prove F28 authorization-before-lookup 
 ## WP-MDB03 checkpoint — user administration and identity review
 
 Section 61 confirms User update/status authorization-before-read and last-Administrator/self-deactivation controls should be preserved; auth ensure-on-read and non-durable stage tracking remain. F26/F27 identity aggregation issues are confirmed; module reports retain useful closed permission/export and submitter controls. Existing tests do not prove multi-DB routing, durable journal or Employee_ID-only aggregation. No new finding; no source/test/live operations.
+
+
+## WP-MDB03 checkpoint — WBS-depth, readiness/authentication and restore aliases
+
+Section 62 confirms the WBS-depth endpoint is a compatibility no-op (fixed depth 2) with useful assignment/role-before-read ordering. Readiness and session context remain active-workbook based; assignment-store outage is still conflated with empty assignments (F15). Login retains credential safeguards but creates/extends auth schema before validation and persists session before audit; target is pre-provisioned CENTRAL auth plus durable reconciliation. Import alias is a full restore, not selective import; preserve the existing safety gates and separate source from destination. No new finding; no source/test/live actions.
