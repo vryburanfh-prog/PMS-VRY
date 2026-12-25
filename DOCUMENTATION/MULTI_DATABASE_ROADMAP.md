@@ -374,3 +374,8 @@ Section 68 expands F03 to Module, Activity and Task save handlers: existing loca
 ## WP-MDB03 checkpoint — Progress, workload and reference reads
 
 Section 69 rechecked Progress/Weekly Reports, Team Workload, Employee Directory and Project reference names. Preserve positive permission-before-read, Team Member submitter scope, conditional Weekly Report visibility and Assigned_Project_ID ownership. F03/F26/F27 remain for pre-filter workload reads and name-based identity; F15 remains for assignment-store failure semantics. Continue remaining endpoint and exit-gate review. Design only.
+
+
+## WP-MDB03 checkpoint — digest trigger lifecycle
+
+Section 70 rechecked digest trigger status, replacement configuration and scheduled worker. Preserve current-user visibility scope, fail-closed config, replacement-before-cleanup, trigger UID and idempotent ledger semantics. Target central per-project config, trusted internal job identity and registry-verified bounded fan-out. No trigger/email action. Continue exit-gate reconciliation. Design only.
