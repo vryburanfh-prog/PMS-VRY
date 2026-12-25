@@ -440,3 +440,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 75. DR-01–DR-07 are recommended 
 ## MDB03 continuation — authoritative current status
 
 Use WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 75–76 as the decision/gate authority. Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 awaits owner acceptance of DR-01–DR-08; Gate 10 awaits explicit WP-MDB03 exit acceptance. Findings 29; tests run 0. Do not start MDB04 or perform source/test/live operations.
+
+
+## MDB03 continuation — owner decisions accepted
+
+The user accepted DR-01–DR-07 and DR-08 Option A. Gate 5 is PASS. Gate 10 remains pending formal WP-MDB03 exit acceptance. Continue with exit-evidence reconciliation only; do not start MDB04, source/test implementation, or live operations without separate approval.
