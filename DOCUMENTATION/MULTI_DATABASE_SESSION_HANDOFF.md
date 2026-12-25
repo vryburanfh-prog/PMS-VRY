@@ -782,3 +782,19 @@ The central summary completeness contract is aligned to MDB02 ADR Section 19.11:
 ## 22. MDB05 final cross-artifact correction — summary enum and health contract
 
 Use exact MDB02 Summary_Completeness_Status values: CURRENT, STALE, PARTIAL, UNAVAILABLE, INCOMPATIBLE_SCHEMA. Progress_Data_Quality is separate. The old recommendation to migrate Project_Health as ordinary metadata is superseded: MDB02 requires derived target health, but V8 has no located derivation function. MDB05-O10 remains a blocker; preserve legacy health only in source-retention evidence and do not publish it as a verified target value.
+
+
+## 23. MDB05 owner decision and target contract supersession — 2026-12-25
+
+Read these new controlling documents first:
+- `DOCUMENTATION/WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md`
+- `DOCUMENTATION/WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md`
+- `DOCUMENTATION/WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md`
+
+Current direction: Version12.23.2026.xlsx is owner-confirmed as the downloaded sample/reference, not yet proven as exact live execution snapshot. Duplicate Audit_ID and cross-project progress exceptions are owner-attributed to manual delete/edit activity; do not assign backend defects or change backend source on that basis. Preserve affected records unchanged and independently confirm exact execution snapshot before migration. Approval_ID date anomaly receives a deterministic target replacement APR-#### after full snapshot scan; APR-0001 is only a candidate.
+
+Client Presentation is fully removed from the future active application/target architecture. Retire both presentation tables, APIs/routes/UI/public page, permission module and feature-only config/test dependencies in the later source implementation package. Keep the Client role and its PPCS read-only access. Three legacy decks stay in restricted source retention only; no token hash/publication index.
+
+New active target contracts: V9 29/456, CENTRAL V2 15/222, PROJECT V2 21/373; exact hashes in the owner decision/retirement docs. These V2 contracts supersede only Client Presentation portions of accepted V1 manifests.
+
+PPC_HEALTH_V1 is an owner-authorized proposal, not approved implementation policy. Obtain owner approval of dimensions, 5%/10% defaults, baseline precedence and data completeness/freshness rules before code. Source freeze + verified backup/retention was selected as future snapshot approach, but live operations require separate written execution authorization. No code/tests/live operations/data movement/merge/deployment/cutover were done. MDB05 remains In Progress — Design Only.
