@@ -370,3 +370,7 @@ Audit Section 42 confirms auth/session/role/assignment data is active-workbook b
 ## 38. MDB03 consolidated risk and exit-gate register — 2026-12-25
 
 Created WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md: 18 findings (4 Critical, 9 High, 5 Medium), acceptance evidence, downstream WP dependencies and ten formal exit gates. Critical architecture blockers are active-workbook resolution, auth/schema mutation, authorization-before-lookup and registry enforcement. Matrix covers 81 allowlist names, but exact nested call-graph verification remains open. Continue the endpoint source cross-check; do not close MDB03 or start implementation. Design-only; tests run 0.
+
+## 39. MDB03 endpoint trace — Project Controls, escalations, snapshots, presentations and digest ledger
+
+Section 44 adds exact traces. Two additional pre-authorization lookup defects are confirmed: Project Controls save finds the existing record and checks ownership before module permission; digest reconciliation ensures/reads the ledger and looks up Request_Key before Administrator permission. Digest ledger listing changes stale PENDING to UNKNOWN during a read. Escalation upsert authorizes before lookup and compensates parent/link writes; snapshot capture has request-key idempotency but nested public API calls; presentation scope-options may create its tab during read; public deck token remains 32-hex/raw/active-workbook. No source/test/live operations; tests run 0.
