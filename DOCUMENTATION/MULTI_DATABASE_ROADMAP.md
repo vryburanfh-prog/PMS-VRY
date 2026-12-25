@@ -404,3 +404,8 @@ Use scope-audit Section 73 to locate the source evidence for every allowlisted e
 ## WP-MDB03 checkpoint — decision register ready
 
 Section 75 consolidates DR-01–DR-07 technical defaults and DR-08 legacy presentation link continuity choice. Gate 2 is PASS for source-level semantic review; Gates 1,3,4,6,7,8 PASS; Gates 5,9 PARTIAL; Gate 10 pending. Owner review is next; no MDB04 start.
+
+
+## WP-MDB03 authoritative current status
+
+Scope-audit Section 76 supersedes earlier interim gate notes: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending DR-01–DR-08 owner acceptance; Gate 10 PENDING explicit WP-MDB03 exit acceptance. No MDB04 start, implementation or live operations.
