@@ -75,3 +75,34 @@ No new user decision is requested at this opening checkpoint. The existing decis
 ## 7. Evidence boundary
 
 Static source/document review only. No source/test edits, tests, Apps Script runtime, live Sheets/Drive reads, fan-out/performance measurements, triggers, digest email, snapshot capture, deployment, merge or production operation occurred.
+
+
+## 8. Reconciliation decisions — 2026-12-25
+
+| ID | Decision | Rationale / control | Status |
+|---|---|---|---|
+| MDB06-D13 | Treat browser-supplied Project_ID only as a requested business scope, never as a database selector or authorization proof. | Static UI call-site review confirms multiple APIs receive selectedProjectId; server must re-derive assignment/portfolio authority and registry binding before local lookup/open. | Selected design baseline |
+| MDB06-D14 | Preserve existing CENTRAL role/page/module/action policy; do not invent a role-name shortcut or blanket portfolio grant. | Role_Permissions and active Project_Assignments remain authoritative. Administrator, Project Director and assigned users all pass registry/lifecycle gates; module/action permissions remain independent. | Selected design baseline |
+| MDB06-D15 | Use central project summary only when provenance matches the trusted project registry and source contract. | Validate source DB identity, manifest, watermark, as-of and calculation version; presence in Projects does not prove freshness. | Selected design baseline |
+| MDB06-D16 | Portfolio snapshot and project snapshot remain separate record scopes with one authoritative owner. | PORTFOLIO snapshot records are CENTRAL; project snapshots remain local; no duplicate or inferred ownership. | Binding inherited contract |
+| MDB06-D17 | Digest preview, dispatch, ledger read, schedule status and schedule save remain distinct operations. | Preview is read-only; dispatch is an explicit external side effect; ledger reads do not reconcile; schedule changes are explicit central mutations. | Selected design baseline |
+
+### 8.1 New/clarified risks
+
+| ID | Risk / limitation | Control / evidence still required |
+|---|---|---|
+| R06-13 | Browser-selected project scope is mistaken for authorization, permitting IDOR-style cross-project access. | Negative tests must prove unauthorized Project_ID causes no registry detail disclosure and no PROJECT open/read. |
+| R06-14 | A global portfolio role or Administrator shortcut bypasses module gates or project registry verification. | Test Administrator and portfolio-authorized management role against each source permission and invalid registry state. |
+| R06-15 | Portfolio digest/snapshot composes reports with inconsistent permissions or repeated source snapshots. | Internal service composition must carry the same authorized context, module allowlist, source watermark and coverage envelope. |
+| R06-16 | CENTRAL summary is treated as current although its project DB binding or source watermark changed. | Verify summary provenance against current registry/manifest and the agreed source watermark; fail closed on mismatch. |
+| R06-17 | UI caller assumptions or fallback paths omit a required scope/permission gate. | Reconcile all direct and nested API callers, UI controls and scheduled job descriptors before MDB06 exit. |
+
+## 9. Evidence checkpoint — UI consumers and inherited contract reconciliation
+
+Static source inspection of `SOURCE_CODE/index.html` found direct consumers for Portfolio, Project Register, Executive Dashboard, Alerts, Schedule Risk, Cross-Module Work, Procurement/Financial, Escalations, Snapshots, Snapshot Capture, Digest Preview/Dispatch, Dispatch Ledger and Digest Schedule status/save. Exact call signatures and target scope rules are recorded in Section 12 of the portfolio metric/source matrix.
+
+The accepted MDB03 endpoint authorization matrix confirms the target routing contract: central identity and assignment checks precede project resolution; registry ACTIVE/current verification and successful provisioning journal are mandatory even for Administrator; project-local record identity includes Project_ID; portfolio operations filter the authorized central project set before bounded fan-out; and portfolio-only records remain separately authorized.
+
+Historical MDB03 V1 counts (CENTRAL 16/236; PROJECT 22/386) are superseded by the accepted MDB05 V9/V2 target manifests. MDB06 uses V9 (29 tabs/456 headers), CENTRAL V2 (15/222) and PROJECT V2 (21/373) with the approved hashes already recorded in the MDB05 owner/retirement records.
+
+No source/test/schema/workflow changes, tests, live data operations, runtime checks or performance measurements were performed. Employee_ID proof and measured fan-out limits remain open.
