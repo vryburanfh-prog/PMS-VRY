@@ -227,3 +227,15 @@ Existing tests cover selected project create/update/archive and progress project
 | `apiUpdateLeafActivityProgress` | Activity execution state | Privileged WBS edit/assignment occurs before execution-state/local lookup | Preserve positive ordering; add registry gate and typed PROJECT context |
 
 `wbs_leaf_regression.test.js` covers selected role/assignment, hierarchy, dependency, reparent and partial-failure contracts but not authorization/registry before the first local lookup in the three save handlers. `progress_wbs_permission.test.js` covers a different Progress read path. F03 remains open.
+
+
+## 25. Progress, workload and reference-read matrix — Section 69
+
+| Endpoint | Current authorization/read behavior | Target |
+|---|---|---|
+| `apiGetProgressAndWeeklyReports` | Progress.view + WBS_Schedule source permission before reads; Weekly Reports only when role permission allows; Team Member logs submitter-scoped | Verified PROJECT context; preserve independent source permissions, submitter scope and explicit unavailable state |
+| `apiGetTeamWorkloadData` | Team_Workload.view before read, but loads all Projects and all workload rows before visible-project filtering; Employee_Name fallback | CENTRAL visibility first, bounded verified DB reads, stable Employee_ID only, completeness provenance |
+| `apiGetProjectEmployeeDirectory` | Team_Workload.view before project-assigned workload read; deduplicates by display name | Keep permission-before-read; use stable Employee_ID identity and report missing/ambiguous IDs |
+| `apiGetProjectReferenceNames` | Auth + assignment + WBS_Schedule/Team_Workload composite permissions before reads | Preserve positive ordering; add registry/current verification and typed PROJECT context |
+
+Existing progress, workload and assignment tests cover selected permission, validation, UI and canonical assignment behavior, not the target registry/context/fan-out/identity contracts. Tests not run.
