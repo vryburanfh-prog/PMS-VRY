@@ -1184,3 +1184,8 @@ No application source, tests, executable schema manifests, workflows, live Sheet
 - Historical MDB03 V1 target counts are superseded by accepted MDB05 V9 / CENTRAL V2 / PROJECT V2 contracts.
 - Remaining: nested internal/background call graph; Employee_ID global uniqueness proof; measured non-production fan-out/latency/row-volume; complete regression specification.
 - Evidence: static branch source/document review only. No tests, source/schema/workflow changes, live Sheets/Drive operations, runtime/browser checks, triggers, email, snapshot capture or performance measurements.
+
+
+## 116. WP-MDB06 nested service call-graph checkpoint — 2026-12-25
+
+Static source review confirmed nested public API composition across digest, snapshots and escalations; dispatch ledger GET mutates stale PENDING entries to UNKNOWN; scheduled digest uses legacy Script Properties and an Administrator-shaped audit context; and digest text can collapse unavailable values into zero. Findings F06-07–F06-11 are recorded with controls in the MDB06 matrix and risk register. Finding count is now 11 open / 0 closed. No source/test changes, tests, live operations, trigger/email/snapshot execution or performance measurement occurred.
