@@ -435,3 +435,8 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 74 for F01–F29 test evidence and
 ## MDB03 continuation — owner decision register
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 75. DR-01–DR-07 are recommended technical defaults; DR-08 requires owner choice on preserving versus revoking/reissuing existing 32-hex published presentation links. Gate 2 is PASS for source-level semantic review; Gates 5/9 PARTIAL; Gate 10 pending. Do not implement or start MDB04 until explicit acceptance and remaining gates close.
+
+
+## MDB03 continuation — authoritative current status
+
+Use WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Sections 75–76 as the decision/gate authority. Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 awaits owner acceptance of DR-01–DR-08; Gate 10 awaits explicit WP-MDB03 exit acceptance. Findings 29; tests run 0. Do not start MDB04 or perform source/test/live operations.
