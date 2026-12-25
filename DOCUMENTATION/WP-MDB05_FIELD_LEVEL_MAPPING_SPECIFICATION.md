@@ -3,7 +3,7 @@
 **Status:** Design baseline — In Progress  
 **Authority:** Accepted MDB02 ownership allocation and ADR Sections 18–20; accepted MDB04 role manifests and key/reference contract.  
 **Legacy source sample:** V8, 30 tabs / 469 ordered header positions.  
-**Owner-directed active target:** V9 source schema 29 tabs / 456 headers; CENTRAL V2 15 tabs / 222 headers; PROJECT V2 21 tabs / 373 headers. The legacy V8 Client_Presentations tab is a known archive-only source tab.
+**Owner-directed active target design:** V9 schema 29 tabs / 456 headers; CENTRAL V2 15 tabs / 222 headers; PROJECT V2 21 tabs / 373 headers. The legacy V8 Client_Presentations tab is a known archive-only source tab.
 
 ## 1. Default field mapping rule
 
@@ -43,7 +43,7 @@ A source field absent from the target is never silently discarded. It must be as
 | Repository_Links | PROJECT / Repository_Links | Project_ID equals one canonical project. | Repository_ID | Exact 1:1; preserve URL and access classification. Optional WBS references must resolve locally. |
 | Weekly_Reports | PROJECT / Weekly_Reports | Project_ID equals one canonical project. | Report_ID | Exact 1:1; preserve every report version and void/correction fields. Corrects_Report_ID must resolve within same project and preserve chronology; never collapse to latest report. |
 | Team_Workload | PROJECT / Team_Workload | Assigned_Project_ID equals one canonical Projects.Project_ID. | Assignment_ID | Exact 1:1; ownership is Assigned_Project_ID, not Project_ID. Validate optional WBS references within that assigned project. Do not merge identities by display name. |
-| Approvals | PROJECT / Approvals | Project_ID equals one canonical project. | Approval_ID | Exact 1:1 only after key type/format is valid. Validate Related_Main_WBS_ID and Related_Sub_WBS_ID within same project. Do not stringify a date-formatted key without owner-approved evidence. |
+| Approvals | PROJECT / Approvals | Project_ID equals one canonical project. | Approval_ID | Preserve all valid identifiers exactly. For the single owner-confirmed sample date-typed primary key, assign a deterministic replacement APR-#### only in the migration target using Section 13; preserve the original typed date in source retention. Validate Related_Main_WBS_ID and Related_Sub_WBS_ID within the same project. Do not stringify the date or mutate source. |
 | Procurement_Logistics | PROJECT / Procurement_Logistics | Project_ID equals one canonical project. | Procurement_ID | Exact 1:1; preserve quantities, currency, costs, vendor and status history; do not recalculate financial values. Validate optional WBS references locally. |
 | Financial_Monitoring | PROJECT / Financial_Monitoring | Project_ID equals one canonical project. | Financial_ID | Exact 1:1; preserve amount, currency, period and history; do not recalculate or round during transfer. |
 | Client_Presentations (legacy V8) | SOURCE_ONLY_RETAINED | All original legacy rows retained in restricted source-retention artifact; no active target selector. | Deck_ID (source) | Owner-directed feature retirement. Do not migrate deck payload/metadata, raw Share_Token or token hashes to CENTRAL or PROJECT V2. No new publication index and no legacy token transition. Existing public links cease resolving after later source decommission deployment. |
@@ -82,7 +82,7 @@ No transformation is approved by default. Before execution, profile and fixture-
 
 1. Audit_Logs duplicate Audit_ID policy: preserve every row; determine whether the conflicting duplicate-key groups remain source-only retained or can be represented under an owner-approved legacy identity policy without rewriting historical Audit_ID.
 2. Progress_Updates cross-project and invalid-scope historical rows: preserve original records and decide whether to keep them outside active target tables in the verified source archive/exception package until disposition.
-3. Approvals.Approval_ID: sample has a date-typed value where the target primary-key contract expects a stable identifier; obtain evidence/owner disposition before any coercion or migration.
+3. Approvals.Approval_ID: owner has authorized a migration-only replacement APR-#### key for the sample date-typed primary key; the full execution snapshot must determine the next unused collision-free key. See Section 13.
 4. PMO_Snapshots: apply the source-contract selector Project_ID=PORTFOLIO for CENTRAL and a canonical real Project_ID for PROJECT; the sample has zero rows, so row-level behavior remains untested. Blank/unknown values are quarantined.
 5. Projects summary fields: calculate Overall_Planned_Progress and Overall_Actual_Progress from the verified WBS projection; treat Project_Health according to the accepted MDB02 derived-read-model rule, with the unresolved source/target contract recorded in Section 11.
 6. Client_Presentations: owner has directed complete feature retirement. Preserve the legacy source tab/rows only in verified source retention; no target mapping, token hashing or publication index.
