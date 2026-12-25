@@ -384,3 +384,8 @@ Section 70 rechecked digest trigger status, replacement configuration and schedu
 ## WP-MDB03 checkpoint — presentation, escalation, snapshots and Project Controls
 
 Section 71 rechecked Client Presentation, escalation, snapshot and Project Controls paths. Preserve public deck sanitizer, scope/authority rules, snapshot same-key replay, escalation links, field/WBS validation and uncertain outcomes. Resolve raw token/active workbook, ensure-on-read, nested public wrappers, F19 save ordering and durable journal/outbox. No new finding; continue formal exit review. Design only.
+
+
+## WP-MDB03 checkpoint — preliminary exit-gate assessment
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 72 and the matching findings-register checklist. Do not treat 81-name coverage as full semantic closure. Gates 1, 3, 4 and 8 currently PASS; 2, 5, 6, 7 and 9 remain PARTIAL; 10 awaits explicit user acceptance. Next: finish per-endpoint semantic sign-off, close test mapping, prepare the seven-decision register from Section 12.4, synchronize all tracking docs and re-assess all gates. No MDB04 start or source/test/live operations.
