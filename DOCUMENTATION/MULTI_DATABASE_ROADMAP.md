@@ -29,8 +29,8 @@ Each WP has a dedicated scope-control file. That file is binding for its scope, 
 |---|---|---|---|---|
 | MDB01 | Current-State Database Dependency Audit | Inventory current spreadsheet access, persistence, ownership, scoping, API consumers, tests and operational paths. No code changes. | Source-to-database inventory, table ownership candidates, dependency map, uncertainty register, audit conclusion. | User accepts baseline before MDB02. |
 | MDB02 | Target Architecture & Data Ownership Design | Define central/project data boundaries, registry, identity/access model, lifecycle, references, audit, schema versioning and failure semantics. | Architecture decision record, table allocation matrix, sequence/data-flow diagrams, risk and decision log. | Explicit user approval of target architecture. |
-| MDB03 | Database Context / Access Layer Design | Define server-side project resolution, trusted context propagation, access boundary and transition strategy from implicit active spreadsheet. | API/function contract, complete call-site migration map, authorization/failure matrices, threat cases, regression specification and compatibility plan. | In Progress — Design Only; owner acceptance required at exit before coding. |
-| MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, initialization contract and test cases. | Design approval before provisioning implementation. |
+| MDB03 | Database Context / Access Layer Design | Define server-side project resolution, trusted context propagation, access boundary and transition strategy from implicit active spreadsheet. | API/function contract, complete call-site migration map, authorization/failure matrices, threat cases, regression specification and compatibility plan. | Closed / Accepted — owner accepted all ten exit gates. |
+| MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, role manifest/initializer contract, activation predicate and test cases. | In Progress — Design Only; explicit owner acceptance required before MDB07 implementation. |
 | MDB05 | Existing Data Migration Design | Plan extraction, transformation, identity preservation, reconciliation, rollback and source retention for existing projects. | Per-table mapping, migration manifest, control totals, reconciliation rules, rollback/recovery rehearsal plan. | Separate explicit migration approval. |
 | MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | Design approval before aggregation implementation. |
 | MDB07 | Controlled Implementation & Regression | Implement only approved MDB02–MDB06 designs in small, traceable increments; source/mock tests only until runtime gate. | Change log, commit/test evidence, regression matrix, security/isolation evidence, updated docs. | Per-change approval where scope or contract changes; no merge/deploy. |
@@ -45,7 +45,7 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 ## 5. Work-package sequence and dependency rules
 
 1. MDB01 and MDB02 are Closed / Accepted (owner acceptance recorded 2026-12-24); MDB03 is In Progress — Design Only.
-2. MDB02 is accepted. MDB03/MDB04/MDB06 remain separate design packages; each requires its own exit audit and owner acceptance before implementation.
+2. MDB02 and MDB03 are Closed / Accepted. MDB04 and MDB06 remain separate design packages; each requires its own exit audit and owner acceptance before implementation.
 3. MDB05 may be designed in parallel after the data ownership baseline exists, but it cannot execute without separate migration authorization.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
 5. MDB07 must not begin a feature or schema change whose architecture decision is unresolved.
@@ -424,3 +424,12 @@ All seven tracking documents were re-fetched after update and contain the owner 
 ## WP-MDB03 formal closure — 2026-12-25
 
 WP-MDB03 is Closed / Accepted — Design Complete by explicit user acceptance. Scope-audit Section 79 is authoritative; Gates 1–10 PASS. DR-01–DR-07 and DR-08 Option A are accepted. Findings F01–F29 remain implementation/remediation requirements for later governed work; tests run 0; no source/test/live changes or runtime verification. WP-MDB04 is next planned and not started.
+
+
+## Authoritative checkpoint — WP-MDB03 closed; WP-MDB04 started — 2026-12-25
+
+WP-MDB03 is formally Closed / Accepted by explicit owner confirmation. Its ten exit gates passed; DR-01–DR-07 and DR-08 Option A are binding. F01–F29 remain open for controlled downstream remediation and do not invalidate acceptance of the design package.
+
+WP-MDB04 — Provisioning & Initialization Design — is In Progress — Design Only. Its initial design artifacts are the scope audit, provisioning state machine, role manifest/initializer specification, failure/recovery/test matrix and decision/risk register. The package is bounded to new-project Save Project provisioning and initialization. Existing-project migration remains MDB05; portfolio aggregation/security remains MDB06; implementation remains MDB07; runtime/rehearsal remains MDB08; PG-01 remains mandatory.
+
+No source/test files changed and no tests were run. No spreadsheet/Drive/permission/Script Property/trigger/email/deployment/live operation occurred. Exact role manifest hashes and semantic key/reference rules remain open design evidence; actual Drive ownership/ACL behavior is Not Tested. No live project workbook may be created in MDB04.
