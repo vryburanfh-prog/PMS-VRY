@@ -389,3 +389,8 @@ Section 71 rechecked Client Presentation, escalation, snapshot and Project Contr
 ## WP-MDB03 checkpoint — preliminary exit-gate assessment
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 72 and the matching findings-register checklist. Do not treat 81-name coverage as full semantic closure. Gates 1, 3, 4 and 8 currently PASS; 2, 5, 6, 7 and 9 remain PARTIAL; 10 awaits explicit user acceptance. Next: finish per-endpoint semantic sign-off, close test mapping, prepare the seven-decision register from Section 12.4, synchronize all tracking docs and re-assess all gates. No MDB04 start or source/test/live operations.
+
+
+## 69. Audit baseline reconciliation
+
+Scope-audit Section 15's initial inventory tasks are superseded by Sections 16–71. The remaining work is the partial-gate closure in Section 72: semantic sign-off, decision register, test mapping and owner acceptance. No MDB04 start.
