@@ -215,3 +215,15 @@ Existing tests cover schedule-risk schema/date/source behavior, digest request-k
 | `apiGetClientProjectOptions` | Client assignment and business filters; no unique ACTIVE/current registry and successful journal gate | Apply F29 registry lifecycle/verification gate before selectable project is returned |
 
 Existing tests cover selected project create/update/archive and progress projection behaviors, not idempotent DB provisioning or central-first multi-DB filtering. Tests not run.
+
+
+## 24. WBS save and leaf-progress authorization matrix — Section 68
+
+| Endpoint | Current first local lookup | Permission ordering | Target |
+|---|---|---|---|
+| `apiSaveMainWbs` | Existing Module by Main_WBS_ID | Lookup + ownership check occur before privileged WBS create/edit guard (F03) | Project/action authorization + registry gate before Module lookup |
+| `apiSaveSubWbs` | Existing Activity by Sub_WBS_ID | Lookup + ownership check occur before privileged WBS create/edit guard (F03) | Same; preserve weight/reparent approval, parent/child and compensation controls |
+| `apiSaveActivity` | Existing Task by Activity_ID | Lookup + ownership check occur before schedule-activity permission helper (F03) | Same; preserve dependency, schedule, measurement and parent-chain validation |
+| `apiUpdateLeafActivityProgress` | Activity execution state | Privileged WBS edit/assignment occurs before execution-state/local lookup | Preserve positive ordering; add registry gate and typed PROJECT context |
+
+`wbs_leaf_regression.test.js` covers selected role/assignment, hierarchy, dependency, reparent and partial-failure contracts but not authorization/registry before the first local lookup in the three save handlers. `progress_wbs_permission.test.js` covers a different Progress read path. F03 remains open.
