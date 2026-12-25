@@ -149,3 +149,8 @@ Owner-directed Client Presentation retirement supersedes the MDB04 V1 manifest f
 The owner's sample confirmation, exception explanation, Approval_ID replacement instruction and write-freeze selection are recorded in the owner decision record. Duplicate Audit_ID and cross-project Progress_Updates causes are owner-reported, not independently proven; they are not assigned as backend defects. Preserve affected rows and validate exact live snapshot before any target load. Approval_ID replacement must use a deterministic Source_Row_Identity mapping and a full-snapshot next-unused APR-#### scan; APR-0001 is a sample candidate only.
 
 PPC_HEALTH_V1 is a proposed integrated health model, not approved implementation policy. The 5%/10% bands are proposed starting tolerances, not universal industry thresholds. Owner acceptance is still required before code. No source/test changes, tests, backup, live source freeze, Drive/Sheets access or data movement have been performed.
+
+
+## 18. Project_Health proposal review gate — 2026-12-25
+
+The owner has directed the introduction of an industry-aligned Project_Health algorithm. The proposed PPC_HEALTH_V1 multidimensional RAG standard is now documented separately. It resolves the design direction for the MDB02 derived read-model but is not yet an approved implementation rule. The 5%/10% tolerance bands are PMO starting proposals, not universal standards. Owner approval is required for the dimensions, schedule/cost thresholds, baseline precedence, project applicability, hard-stop conditions, freshness and minimum evidence coverage before implementation. No calculation code or live project-health values have been changed/generated.
