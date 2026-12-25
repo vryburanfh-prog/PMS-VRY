@@ -1041,3 +1041,8 @@ The field-level mapping now covers all 30 V8 source tables, exact source primary
 - Three published Client_Presentations rows contain 32-hex legacy Share_Token values; tokens were not printed. A verified hash-only central publication index is required to preserve accepted legacy link behavior.
 
 **Mapping remains Partial:** PMO_Snapshots legacy portfolio discriminator, duplicate Audit_ID representation, progress exception disposition, Approval_ID type mapping, first central Projects projection and source snapshot freshness remain open. No live Sheets source was inspected, no data was changed or moved, and no tests or rehearsal were run.
+
+
+## 100. MDB05 cross-review — legacy Roles resolver clarification — 2026-12-25
+
+A potential inconsistency in the accepted MDB01 ownership matrix was rechecked against current source. resolvePhase12TabName_('roles') returns DB_CONFIG.TABS.ROLE_PERMISSIONS / Role_Permissions. apiGetRoleAccessAdminData() therefore reads the active Role_Permissions application tab, not the workbook-only legacy Roles tab. The MDB01 matrix's earlier wording was ambiguous and has been corrected with a superseding Section 15 clarification. This supports the accepted MDB02/MDB04 exclusion of workbook-only Roles from active manifests. No source change or test was made.
