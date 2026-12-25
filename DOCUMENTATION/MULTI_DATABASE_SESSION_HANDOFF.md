@@ -374,3 +374,7 @@ Created WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md: 18 findings (4 Critical, 9 
 ## 39. MDB03 endpoint trace — Project Controls, escalations, snapshots, presentations and digest ledger
 
 Section 44 adds exact traces. Two additional pre-authorization lookup defects are confirmed: Project Controls save finds the existing record and checks ownership before module permission; digest reconciliation ensures/reads the ledger and looks up Request_Key before Administrator permission. Digest ledger listing changes stale PENDING to UNKNOWN during a read. Escalation upsert authorizes before lookup and compensates parent/link writes; snapshot capture has request-key idempotency but nested public API calls; presentation scope-options may create its tab during read; public deck token remains 32-hex/raw/active-workbook. No source/test/live operations; tests run 0.
+
+## 40. MDB03 administration/lifecycle/export trace
+
+Section 45 traces Bootstrap, User List, role access, readiness, lifecycle, CSV and module report endpoints. User List still calls ensureHybridAuthTables_ during a read. Readiness is central-only; spreadsheet ID is display metadata. Lifecycle history is Script Properties, not durable journal; V7 endpoint conflicts with V8-only target; Start Fresh and V8 repair flags are enabled and must remain uninvoked. Export/report APIs enforce closed allowlists and export permissions before data reads. No source/test/live operations; tests run 0.
