@@ -537,3 +537,8 @@ Section 72 records gates 1, 3, 4 and 8 as PASS; gates 2, 5, 6, 7 and 9 as PARTIA
 ## 69. Audit baseline reconciliation
 
 The initial source inventory and broad endpoint review listed in scope-audit Section 15 are now completed through Sections 16–71. The remaining exit work is recorded in Section 72; do not repeat the initial inventory as an open task. WP-MDB03 remains open.
+
+
+## 70. 81-endpoint evidence locator
+
+Scope-audit Section 73 provides a domain-grouped evidence locator for all 81 allowlisted API names and special routes. Use it to continue per-endpoint semantic sign-off; do not infer completion from name-level coverage. Gate 2 remains PARTIAL.
