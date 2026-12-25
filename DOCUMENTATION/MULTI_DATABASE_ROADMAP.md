@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01, WP-MDB02, WP-MDB03 and WP-MDB04 Closed / Accepted; WP-MDB05 Not Started  
+**Programme state:** WP-MDB01–WP-MDB04 Closed / Accepted; WP-MDB05 In Progress — Design Only  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -44,7 +44,7 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 
 ## 5. Work-package sequence and dependency rules
 
-1. MDB01, MDB02, MDB03 and MDB04 are Closed / Accepted; MDB05 is Not Started.
+1. MDB01, MDB02, MDB03 and MDB04 are Closed / Accepted; MDB05 is In Progress — Design Only.
 2. MDB02–MDB04 are Closed / Accepted. MDB05 and MDB06 remain separate design packages; each requires its own exit audit and owner acceptance before implementation.
 3. MDB05 Existing Data Migration Design is the next permitted design-only package after MDB04 closure. It may define mapping, control totals, reconciliation, rollback and rehearsal specifications. It cannot move data, modify source rows or execute migration without separate explicit authorization.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
@@ -452,3 +452,8 @@ The formal audit is `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. Design criteria
 WP-MDB04 is **Closed / Accepted — Design Complete** following explicit owner acceptance. Its exit audit is `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. This closure accepts design deliverables only and does not authorize source/test implementation, test execution, live Sheets/Drive operations, migration, merge, deployment, cutover or production use.
 
 **Next permitted step:** WP-MDB05 — Existing Data Migration Design, design-only. WP-MDB05 remains Not Started until opened as its own bounded package. Any test-copy migration/rehearsal or actual migration requires a separate execution authorization; production migration/cutover remains explicitly gated.
+
+
+## WP-MDB05 opening checkpoint — 2026-12-25
+
+WP-MDB05 is now **In Progress — Design Only**. Initial deliverables: source-to-target migration matrix; identity/reference/history preservation; reconciliation, rollback and rehearsal plan; decision/risk register. The package must remain finite and evidence-led. Actual row counts, per-project volumes, duplicate/orphan references, formula/value transformation behavior and backup integrity remain Not Tested because no live source snapshot or data movement is authorized. No source/test changes, tests, spreadsheet operations, migration rehearsal, production migration, merge or deployment are authorized.
