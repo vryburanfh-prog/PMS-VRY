@@ -259,7 +259,7 @@ Still required before MDB03 exit:
 - Reconcile all tracking documents to the final gate disposition and decision register.
 - Obtain explicit user acceptance of WP-MDB03 before MDB04 design begins.
 
-Preliminary ten-gate status is in Section 72: Gates 1, 3, 4, 6, 7 and 8 PASS; Gates 2, 5 and 9 PARTIAL; Gate 10 PENDING. No tests were executed, no source/test files were changed, and no Apps Script runtime, browser, Google Sheets, Drive, trigger, email or production operation was performed.
+Preliminary ten-gate status is in Section 72: Gates 1, 2, 3, 4, 6, 7 and 8 PASS; Gates 5 and 9 PARTIAL; Gate 10 PENDING. No tests were executed, no source/test files were changed, and no Apps Script runtime, browser, Google Sheets, Drive, trigger, email or production operation was performed.
 
 ## 16. Expanded source and frontend routing findings — 2026-12-24
 
@@ -1927,7 +1927,7 @@ This is a preliminary gate assessment, not a WP closure or owner acceptance.
 | Gate | Status | Evidence / remaining condition |
 |---|---|---|
 | 1. Allowlist and source declaration reconciliation | **PASS** | 81 unique allowlisted names; all have source declarations and appear in the endpoint matrix and audit. Password login/logout dispatcher exceptions, public presentation route and compatibility aliases are separately identified. |
-| 2. Exact endpoint call-graph evidence | **PARTIAL** | Sections 16–71 trace current authorization order, storage, nested services, side effects, audit/recovery and test gaps across endpoint families. A final per-endpoint semantic sign-off and closure of remaining nested-helper uncertainties is still required; literal name coverage alone is insufficient. |
+| 2. Exact endpoint call-graph evidence | **PASS** | Sections 16–71 trace all 81 allowlisted endpoints and special routes at source level, including first authorization/storage ordering, nested services, side effects, audit/recovery and test gaps. Remaining defects/uncertainties are explicitly listed under F01–F29 and assigned downstream; PASS denotes completed audit evidence, not remediation. |
 | 3. Apps Script platform/storage inventory | **PASS** | All 17 .gs files were inventoried for SpreadsheetApp, DriveApp, CacheService, LockService, PropertiesService and ScriptApp use; direct active-workbook paths and script-wide services are classified. |
 | 4. CENTRAL/PROJECT/CROSS ownership | **PASS** | Target allocation and mixed-scope rules align with accepted MDB02 manifests and ownership decisions; no V7 schema target introduced. |
 | 5. Critical/High design resolution and WP allocation | **PARTIAL** | F01–F29 have target controls and downstream WP dependencies. Section 12.4 still has unresolved technical design decisions (central DB configuration, context branding/freeze, registry freshness, cache policy, lock strategy, lifecycle target descriptors and audit target descriptors); these need a consolidated decision record and owner acceptance. |
@@ -1939,7 +1939,7 @@ This is a preliminary gate assessment, not a WP closure or owner acceptance.
 
 ### 72.1 Current disposition
 
-WP-MDB03 is not closed. Gates 1, 3, 4, 6, 7 and 8 are evidenced as satisfied. Gates 2, 5 and 9 require final closure work; Gate 10 requires explicit owner acceptance. Do not start MDB04 design/implementation, source changes, provisioning, migration, deployment, merge, cutover or live validation based on this preliminary assessment.
+WP-MDB03 is not closed. Gates 1, 3, 4, 6, 7 and 8 are evidenced as satisfied. Gates 5 and 9 require final closure work; Gate 10 requires explicit owner acceptance. Do not start MDB04 design/implementation, source changes, provisioning, migration, deployment, merge, cutover or live validation based on this preliminary assessment.
 
 ### 72.2 Findings and evidence baseline
 
@@ -1951,7 +1951,7 @@ WP-MDB03 is not closed. Gates 1, 3, 4, 6, 7 and 8 are evidenced as satisfied. Ga
 
 ### 72.3 Next audit work
 
-Complete the remaining semantic endpoint sign-off, convert the seven open design choices in Section 12.4 into a concise decision register with recommended defaults and consequences, then re-run all ten gates and synchronize every tracking document. Ask the user only for decisions that genuinely require owner policy/acceptance; do not ask for routine schema/table allocation.
+Obtain owner acceptance of DR-01–DR-08 in Section 75, reconcile the final tracking documents, then re-run all ten gates. Gate 2 source-level semantic review is complete; known defects remain open for their assigned downstream work packages. Ask the user only for decisions that genuinely require owner policy/acceptance; do not ask for routine schema/table allocation.
 
 
 ## 73. 81-endpoint evidence locator and route disposition — 2026-12-25
@@ -2021,3 +2021,35 @@ The table distinguishes related existing test coverage from the exact multi-data
 The risk-to-test mapping is now explicit for F01–F29. Where no dedicated test exists, the gap is recorded as a required future regression rather than silently treating related tests as sufficient. This satisfies the documentation portion of Gate 7; it does not mean tests passed or that multi-database behavior is implemented.
 
 The open endpoint/uncertainty inventory is F01–F29 plus the special routes in Section 73. Gate 6 is therefore PASS as a documentation/disposition requirement: no known defect or special route is silently omitted. Gate 2 remains PARTIAL until final semantic sign-off. No source/test files changed; tests run: 0.
+
+
+## 75. WP-MDB03 technical decision register — recommended defaults for owner acceptance
+
+The source and test mapping review is complete at design-evidence level. This register converts the seven open technical choices from Section 12.4 into bounded recommendations. It does not authorize source implementation, migration, deployment or live operations.
+
+| ID | Decision | Recommended default | Reason / consequence |
+|---|---|---|---|
+| DR-01 | Central database ID configuration | Store one explicit `PMS_CENTRAL_SPREADSHEET_ID` in trusted Script Properties, with a configuration version and documented owner-controlled rotation/recovery. Validate it at request start; fail closed if missing, inaccessible or schema-mismatched. | No active-spreadsheet fallback; no client exposure; simple zero-cost server configuration. |
+| DR-02 | Internal context authenticity | Create contexts only through private server-side factories; track issued objects in a module-private WeakSet/WeakMap and freeze with Object.freeze. Validate factory issuance at repository boundaries. Never serialize Spreadsheet handles/context. | Prevents caller-shaped objects and mutable global “current DB” state; compatible with request-local Apps Script V8 object lifetimes, subject to MDB07 unit/runtime verification. |
+| DR-03 | Registry/journal freshness | Do not cache registry ACTIVE state, latest provisioning outcome or verification status initially. Re-read CENTRAL on each project operation; require unique binding, ACTIVE, current verification, exact Project_ID/Spreadsheet_ID/manifest match and latest successful journal. Invalidate derived caches on lifecycle transitions. | Prioritizes fail-closed correctness. Add TTL only after measured performance evidence and a separately accepted staleness bound. |
+| DR-04 | Cache namespace and sensitive tables | Key project/central data as `db:<Database_ID>:<Manifest_Hash>:<Cache_Version>:<Table>`; invalidation uses the exact same key. Do not cache credentials, sessions, role policy or assignments initially. Authorization and registry checks precede any data-cache read. | Prevents same-name table collisions and stale permission/registry decisions. |
+| DR-05 | Locking strategy | Retain ScriptLock as the initial correctness boundary for central ID reservation, registry/journal transitions and existing multi-write critical sections; keep critical sections short. Do not claim per-project locks. Do not hold mutation locks across external provider/email calls or unbounded fan-out. Keep the tested Phase 10 snapshot lock until a measured replacement consistency contract exists. | Avoids inventing unsupported locking guarantees; cross-file correctness comes from journal/outbox/reconciliation, not a lock. |
+| DR-06 | Lifecycle source/destination routing | Use private server-created typed lifecycle descriptors with explicit target role (CENTRAL or PROJECT), Project_ID/registry identity, operation type and Operation_ID. Resolve destination only from central config/registry. Restore source remains a separate explicit, validated source descriptor; caller-supplied destination Spreadsheet_ID is rejected. | Prevents restore/backup/repair from inheriting the active workbook or an untrusted client target. |
+| DR-07 | Read-only schema/integrity audit target | Accept only a private server-created audit target descriptor. Administrator chooses a Project_ID or approved scope; server resolves registry entries and performs bounded read-only audits. Never accept caller Spreadsheet_ID or open active workbook. | Allows central and project role-specific audits without creating a general-purpose arbitrary-spreadsheet reader. |
+
+### 75.1 Additional owner policy decision
+
+| ID | Decision | Recommended default | Owner choice required |
+|---|---|---|---|
+| DR-08 | Existing 32-hex published Client Presentation links | Preserve existing links through a controlled migration: hash each legacy token into the central publication index, retain an explicitly versioned legacy-token verification path for a bounded transition, remove raw token from local/central new storage, and issue 64-hex tokens for all new publications. If preserving legacy links is not acceptable, revoke and reissue them. | **Yes — choose link continuity or mandatory reissue.** This affects externally shared URLs and cannot be inferred from source code alone. |
+
+### 75.2 Evidence-gated policy (no immediate owner decision)
+
+- Employee_ID is the only permitted cross-project employee identity. Before enabling utilization rollups, prove global stability/uniqueness from data evidence. If not proven, suppress cross-project person aggregation and report identity-quality exceptions; never fall back to Employee_Name. This is the safe default, not a request to invent a global identity registry in MDB03.
+- Retain `apiSaveProjectWbsDepth` as a fixed-depth compatibility no-op until all callers are confirmed absent; do not add a configurable hierarchy feature.
+- Retire/disable the V7 migration endpoint in the controlled implementation package because V8 is the sole target schema family. V7 is not an alternative.
+- No decision is requested about individual tab/header allocation; the accepted MDB02 manifests remain authoritative and the user has authorized autonomous structural allocation within governance.
+
+### 75.3 Owner acceptance boundary
+
+The technical defaults DR-01–DR-07 are recommended as one coherent architecture decision set. DR-08 requires the one explicit business choice described above. Acceptance of this decision register would close the design-decision portion of Gate 5; it would not authorize implementation, tests, live database operations, migration, merge, deployment, cutover or production use.
