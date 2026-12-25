@@ -1136,3 +1136,14 @@ Compare from prior design checkpoint 8f95f5cf7b54eb9ed70e4ae3d611760da5201b6b: 7
 The final review added explicit data-coverage limits for PPC_HEALTH_V1 (baseline snapshots, quality inspection evidence, resource availability, and PV/EV/AC limitations), kept historical Audit_Logs presentation actions for audit lineage, and reconciled the Approval_ID replacement-key rule in the field mapping, migration matrix, sample ledger and identity rules.
 
 This checkpoint is documentation-only. No source/test/manifest code, tests, live Sheets/Drive operations, write freeze, backup, data movement, migration rehearsal, merge, deployment or cutover occurred. WP-MDB05 remains In Progress — Design Only; package exit audit not started.
+
+## 112. Owner approval of PPC_HEALTH_V1 — policy gate closed — 2026-12-25
+
+The owner approved PPC_HEALTH_V1 as the starting PMO Project_Health policy, including 5%/10% default schedule-slippage and cost-overrun bands and the full documented controls for dimensions, severity precedence, hard stops, baseline precedence, applicability, source freshness and completeness. MDB05-O10 is closed at the owner-policy/design level. See WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md Section 12 and WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md Section 9.
+
+The approved percentages are PMO starting defaults, not universal industry mandates; stricter formally approved project/contract/funding/milestone/compliance tolerances govern. Missing or stale mandatory evidence cannot produce On Track. Current health must use the same verified project source and watermark/as-of basis as the central summary. Known source-coverage limitations remain binding.
+
+**Current WP status:** WP-MDB05 remains In Progress — Design Only; package exit audit has not passed and is not being closed by this policy decision. Exact live source identity/cut-off, verified source retention backup, full-snapshot exception accounting, transformation fixture evidence and migration rehearsal remain unverified/not authorized.
+
+**Change boundary:** documentation only. No application source, tests, schema, workflow or permissions changed; no tests, live Sheets/Drive reads, freeze, backup, data movement, migration, rehearsal, merge, deployment or cutover were performed.
+
