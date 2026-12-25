@@ -542,3 +542,12 @@ WP-MDB06 — Portfolio Aggregation & Security Design is now **In Progress — De
 - `WP-MDB06_DECISION_AND_RISK_REGISTER.md`
 
 The existing feature/KPI set is the parity baseline; no new portfolio module or KPI is introduced.
+
+
+## MDB06 progress checkpoint — 2026-12-25
+
+MDB06 remains **In Progress — Design Only**. The current checkpoint reconciled direct UI consumers in `SOURCE_CODE/index.html` with the existing portfolio/report/snapshot/digest API inventory and the accepted MDB03 endpoint authorization matrix. Exact UI call signatures and scope rules are recorded in `WP-MDB06_PORTFOLIO_METRIC_SOURCE_AND_AGGREGATION_MATRIX.md` Section 12.
+
+The design now explicitly treats browser-supplied Project_ID as requested business scope only; central role/assignment/page/module/action policy and current registry/provisioning verification remain mandatory before project database access for every role. MDB03 V1 schema counts are historical and superseded by the accepted MDB05 V9/V2 target contracts.
+
+Remaining MDB06 work: nested service/background call-graph reconciliation, same-request source/watermark and partial-result envelope, Employee_ID identity evidence gate, complete security/partial/failure regression specification, and separately authorized non-production performance measurement before any numeric fan-out limits. No source/test/schema/workflow changes, tests, live operations, performance measurements, merge, deployment, migration or cutover occurred.
