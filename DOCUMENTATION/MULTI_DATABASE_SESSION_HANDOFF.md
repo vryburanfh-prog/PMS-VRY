@@ -552,3 +552,8 @@ Read scope-audit Section 74 for F01–F29 to test mapping. Gate 7 is PASS for do
 ## 72. Technical decision register ready for owner review
 
 Read scope-audit Section 75. DR-01–DR-07 are recommended technical defaults; DR-08 asks whether to preserve or revoke/reissue existing 32-hex public presentation links. Gate 2 is PASS for source-level semantic review; Gates 5 and 9 remain PARTIAL, Gate 10 awaits owner acceptance. No implementation/live approval.
+
+
+## 73. Authoritative current handoff status
+
+Scope-audit Section 76 supersedes earlier interim checkpoint statements: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending DR-01–DR-08 owner acceptance; Gate 10 PENDING explicit WP-MDB03 exit acceptance. Findings 29 (4 Critical, 14 High, 11 Medium); tests run 0. Do not begin MDB04.
