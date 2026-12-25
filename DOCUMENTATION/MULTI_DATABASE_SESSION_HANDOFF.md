@@ -531,7 +531,7 @@ Section 71 confirms public presentation remains 32-hex raw-token/active-workbook
 
 ## 68. Preliminary MDB03 exit-gate checkpoint
 
-Section 72 records gates 1, 3, 4 and 8 as PASS; gates 2, 5, 6, 7 and 9 as PARTIAL; gate 10 as PENDING owner acceptance. Continue semantic endpoint closure, final test mapping and the Section 12.4 decision register. Do not start MDB04. Current findings 29 (4 Critical, 14 High, 11 Medium); tests run 0.
+Section 72 records gates 1, 3, 4, 6, 7 and 8 as PASS; gates 2, 5 and 9 as PARTIAL; gate 10 as PENDING owner acceptance. Continue semantic endpoint closure and the Section 12.4 decision register. Do not start MDB04. Current findings 29 (4 Critical, 14 High, 11 Medium); tests run 0.
 
 
 ## 69. Audit baseline reconciliation
