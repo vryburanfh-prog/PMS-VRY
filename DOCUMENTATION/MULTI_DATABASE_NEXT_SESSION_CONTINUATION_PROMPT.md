@@ -133,3 +133,9 @@ Next, finish the final consistency review across all five MDB04 artifacts and ve
 The existing API entry-point map is explicit: `apiCreateProject(payload)` for Save Project; `apiGetProjectRegisterData(filters)` for CENTRAL-only status/read-model recovery; `apiUpdateProject(...)` for metadata-only edits. No new public API is required. The initial PROJECT data policy is one metadata row only; no required business/reference seed row is evidenced.
 
 MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 remains pending explicit owner acceptance. Before presenting the exit audit, perform one final consistency pass on the five MDB04 documents, confirm all source/ADR/role-manifest totals and ensure all runtime/ACL assertions remain clearly Not Tested.
+
+
+
+## 2026-12-25 Project Register read-model qualification
+
+The existing `apiGetProjectRegisterData(filters)` is CENTRAL-first, then may read a PROJECT database only for ACTIVE/currently verified projects after the MDB03 permission/registry gate to preserve the existing WBS progress projection. Pending/failed/unknown provisioning status remains CENTRAL-only and must not open that project workbook. Keep this distinction in the final MDB04 consistency review and MDB07 endpoint contract.
