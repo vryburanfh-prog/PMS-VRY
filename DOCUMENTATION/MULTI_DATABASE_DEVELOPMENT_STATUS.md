@@ -572,3 +572,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Critical findings concern active-workbook routing, central auth/schema side effects, authorization-before-local-lookup/portfolio fan-out, and registry enforcement for Administrators.
 - The endpoint matrix covers all 81 allowlist names, but individual nested call-graph verification remains incomplete.
 - MDB03 remains In Progress — Design Only; no source/test/live operations and tests run 0.
+
+## 50. MDB03 Project Controls / escalation / snapshot / presentation / digest ledger trace — 2026-12-25
+
+- Section 44 confirms Project Controls save looks up record ID and ownership before module permission; add to pre-authorization regression tests. Project Controls getter/delete authorize before their primary record reads.
+- Digest reconciliation ensures/reads the ledger and looks up Request_Key before Administrator permission; add to pre-authorization regression tests. Digest ledger listing mutates stale PENDING to UNKNOWN during a read.
+- Escalation getter authorizes first but loads central Projects/parent/link data and calls Alert Thresholds/Schedule Risk public APIs; upsert authorizes before lookup and has parent/link compensation, but target must split project-local versus portfolio-central records.
+- Snapshot read/capture authorize first and capture has request-key idempotency, but snapshot calculations re-enter multiple public APIs and all source/snapshot reads use active workbook.
+- Presentation scope/generate authorize before data reads; scope-options read may create Client_Presentations tab. Public deck endpoint remains raw 32-hex token/active workbook.
+- Tests run 0; no source/test/live operations. MDB03 remains In Progress — Design Only.
