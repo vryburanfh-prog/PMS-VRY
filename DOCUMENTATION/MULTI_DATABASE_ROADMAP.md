@@ -524,3 +524,10 @@ The owner approved PPC_HEALTH_V1 as the starting PMO Project_Health policy, incl
 
 This approval does not authorize implementation or live operations. MDB05 remains In Progress — Design Only until its complete evidence-based exit audit and owner acceptance. Source implementation remains under its later approved gate; live snapshot verification, freeze/backup, migration, runtime validation, merge, deployment and cutover remain separately authorized actions.
 
+## MDB05 design exit-audit checkpoint — 2026-12-25
+
+The formal exit-gate audit is recorded in `DOCUMENTATION/WP-MDB05_EXIT_GATE_AUDIT.md`, against design baseline `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe` on `pms-multidb/project-isolated-databases`. The audit finds the bounded MDB05 design deliverables and technical design criteria specified, including row-level dispositions, V9/CENTRAL V2/PROJECT V2 contracts, owner-approved PPC_HEALTH_V1, deterministic identity/retry rules, existing-project V2 bootstrap, rollback and rehearsal assertions.
+
+**Decision: BLOCKED pending explicit owner acceptance of the entire MDB05 migration design package.** Individual owner decisions are not whole-package acceptance. Following package acceptance, the next design work package is MDB06 — Portfolio Aggregation & Security Design. MDB07 remains gated on accepted MDB02–MDB06 designs.
+
+No live snapshot, freeze, retention backup, data movement, rehearsal, implementation, tests, merge, deployment or production cutover is authorized or claimed by this checkpoint.

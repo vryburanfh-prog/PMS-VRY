@@ -206,3 +206,13 @@ The owner-confirmed workbook is accepted as a static design sample only. It is n
 The design documents specify per-table and field-level mapping; Source_Row_Identity and exhaustive MIGRATED / SOURCE_ONLY_RETAINED / QUARANTINED dispositions; multiplicity-aware totals/checksums; idempotent batch/retry behavior; existing-project bootstrap without duplicate Projects/Project_ID; write-freeze/retention snapshot protocol; rollback before/after target-only writes; and future rehearsal assertions. Live snapshot/backup/key scans/fixture execution and runtime/rehearsal proof are execution or later-WP gates, not evidence claimed by this design audit.
 
 **Current status:** WP-MDB05 remains In Progress — Design Only. The next review is the formal design exit-gate audit and whole-package owner acceptance. Neither this addendum nor owner acceptance of individual policy/design decisions authorizes any live read, freeze, backup, data movement, source implementation, test execution, rehearsal, merge, deployment or cutover.
+
+## 18. Formal MDB05 design exit-gate audit prepared — 2026-12-25
+
+Formal audit: `DOCUMENTATION/WP-MDB05_EXIT_GATE_AUDIT.md`. Audited design baseline: `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe`.
+
+The audit finds the in-scope design deliverables and measurable design criteria complete at the documentation level. The migration matrix, field-level mappings, identity/history rules, row-level reconciliation equations, idempotency/UNKNOWN handling, existing-project V2 bootstrap, rollback boundaries, freeze/retention protocol, V9/CENTRAL V2/PROJECT V2 supersession and owner-approved PPC_HEALTH_V1 policy are recorded.
+
+**Audit decision: BLOCKED — pending explicit owner acceptance of the complete MDB05 migration design package.** Individual decision approvals do not constitute acceptance of the whole work package. The live source snapshot, backup, freeze, full-snapshot exception/key scans, fixture execution, migration, rehearsal and runtime proof remain unperformed and separately gated; these are not represented as passed evidence.
+
+No source, tests, executable schema manifests, workflows, live Sheets/Drive data, deployment or permissions were changed. No tests, live operations or data movement were performed.

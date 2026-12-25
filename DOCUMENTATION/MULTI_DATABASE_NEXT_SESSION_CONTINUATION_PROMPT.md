@@ -201,3 +201,19 @@ Before further work, read `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md` Secti
 
 Continue WP-MDB05 as Design Only. The policy approval does not authorize source/schema edits, tests, live database reads, write freeze, backup, data movement, migration rehearsal, merge, deployment or cutover. The next work must address remaining MDB05 evidence and exit-gate items without reopening the approved policy or expanding scope.
 
+## Current continuation instruction — MDB05 exit audit pending owner acceptance — 2026-12-25
+
+Read the latest:
+- `WP-MDB05_EXIT_GATE_AUDIT.md`
+- `WP-MDB05_SCOPE_AND_EXIT_AUDIT.md`
+- `WP-MDB05_DECISION_AND_RISK_REGISTER.md`
+- `WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md`
+- `WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md`
+- `WP-MDB05_OWNER_DECISION_AND_DIRECTION_RECORD.md`
+- latest development status, session handoff and roadmap.
+
+The current audited design baseline is `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe`. The formal MDB05 exit audit decision is **BLOCKED pending explicit acceptance of the whole migration design package**. Individual policy decisions (PPC_HEALTH_V1, Client Presentation retirement, Approval_ID replacement rule and source freeze/retention strategy) have already been recorded; do not ask the user to repeat them.
+
+If whole-package acceptance is received, record it as MDB05 design closure only and then begin MDB06 Portfolio Aggregation & Security Design on the same branch. Do not interpret that acceptance as authority for code changes, tests, live Sheets/Drive reads, write freeze, backup, data movement, migration, rehearsal, merge, deployment or cutover.
+
+Retain the zero-cost constraint. Do not introduce new features. Do not change source/tests/workflows or perform live operations under MDB05.

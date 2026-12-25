@@ -1147,3 +1147,14 @@ The approved percentages are PMO starting defaults, not universal industry manda
 
 **Change boundary:** documentation only. No application source, tests, schema, workflow or permissions changed; no tests, live Sheets/Drive reads, freeze, backup, data movement, migration, rehearsal, merge, deployment or cutover were performed.
 
+## 113. MDB05 formal design exit-gate audit prepared — 2026-12-25
+
+**Audited design baseline:** `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe` on `pms-multidb/project-isolated-databases`.  
+**Audit artifact:** `DOCUMENTATION/WP-MDB05_EXIT_GATE_AUDIT.md`.  
+**Audit decision:** **BLOCKED — pending whole-package owner acceptance.**
+
+The audit assesses all design-scope acceptance criteria as specified: per-table/record disposition; source-to-target field mapping; exhaustive row disposition and multiplicity-aware reconciliation equations; identity/reference/history preservation; deterministic Approval_ID replacement rule; existing-project bootstrap on the V9/PROJECT V2 manifest; idempotency/UNKNOWN recovery; rollback boundaries; and future rehearsal assertions. It records the owner-approved PPC_HEALTH_V1 policy and Client Presentation retirement/V2 schema supersession.
+
+The only outstanding MDB05 design closure gate is explicit owner acceptance of the complete migration design package. Individual decisions do not substitute for whole-package acceptance. Exact live source identity/cut-off, verified retention copy, full-snapshot exception and APR key scans, fixture comparison, implementation, tests, migration and runtime/rehearsal proof remain execution or later-WP evidence—not passed MDB05 design evidence.
+
+**Programme status:** MDB05 remains In Progress — Design Only. MDB06 is not started pending MDB05 closure. No source/test/executable manifest/workflow changes, tests, live Sheets/Drive reads, freeze, backup, migration, merge, deployment or cutover occurred.

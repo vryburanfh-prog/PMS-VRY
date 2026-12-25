@@ -831,3 +831,12 @@ Implementation rules to carry forward: five documented dimensions; worst-dimensi
 
 MDB05-O10 is closed at design/owner-policy level. MDB05 itself remains In Progress — Design Only and still needs its evidence-based exit audit. No source implementation, tests, live read/freeze/backup, migration or deployment was authorized by this policy decision.
 
+## 27. MDB05 formal design exit-gate audit — 2026-12-25
+
+Current verified design baseline: `cd576c9ee49bd3ef7c6ccd1a6b1a80f17a94abfe`; audit file: `DOCUMENTATION/WP-MDB05_EXIT_GATE_AUDIT.md`.
+
+**Decision: BLOCKED pending owner acceptance of the complete MDB05 design package.** The design criteria (all-table dispositions, complete mapping, multiplicity-aware reconciliation, ID/reference/history rules, V2 bootstrap, retry/UNKNOWN behavior, rollback boundaries and rehearsal assertions) are documented and audited as design-complete. PPC_HEALTH_V1 and Client Presentation retirement/V9-V2 supersession are incorporated.
+
+Do not confuse design acceptance with execution authorization. No exact live snapshot, freeze, retention backup, migration, target write, test or rehearsal has been executed. Keep source rows unchanged; preserve duplicates and cross-project records; quarantine target-invalid rows at execution; keep Client Presentation source-only retained; use the full-snapshot APR-#### scan when separately authorized.
+
+Next: obtain explicit owner acceptance of the entire MDB05 migration design. After closure, proceed to MDB06 Portfolio Aggregation & Security Design under the roadmap. Keep all work on the multi-database branch, zero-cost, with no source implementation or live operations unless separately authorized.
