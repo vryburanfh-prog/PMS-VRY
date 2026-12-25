@@ -376,3 +376,7 @@ Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 53. Preserve existing permission-b
 ## MDB03 continuation — test mapping checkpoint
 
 Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 54. Seven exact suites were inspected (progress WBS permission, Team Workload validation, scoped CSV, assignment precedence, API dispatcher, WBS leaf regression, Project Controls validation). They cover selected contracts but not registry-before-first-local-read, trusted DB context, no active-workbook fallback or same-ID cross-project isolation. Other related suites cover user admin, presentation, digest, snapshots, schema/lifecycle, weekly reports and Phase 10. MDB07 must add the 14 test families in Section 54. Tests were not run.
+
+## MDB03 continuation — full source inventory checkpoint
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 55. All 17 Apps Script source files were re-fetched and scanned for API declarations and SpreadsheetApp/DriveApp/CacheService/LockService/PropertiesService/ScriptApp references. Existing findings cover the identified routing/cache/global coordination/lifecycle consequences; this scan does not close every nested helper call graph. Continue endpoint-by-endpoint semantic reconciliation and final decision register; no tests/live operations.
