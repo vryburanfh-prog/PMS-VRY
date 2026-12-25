@@ -174,3 +174,8 @@ The source baseline contains `apiCreateProject(payload)`, `apiGetProjectRegister
 - `apiUpdateProject` remains metadata-only and cannot provision or rebind.
 
 The current source implementations are not yet multi-database provisioning implementations. This is a target contract only; no source was changed.
+
+
+### 10.1 Project Register mixed read-model qualification
+
+The `apiGetProjectRegisterData` page is a CENTRAL-first mixed read model because ACTIVE projects still require their existing WBS progress projection. Future tests must assert the ordering: CENTRAL authentication/visibility filter → registry/journal freshness and ACTIVE predicate → WBS permission → typed PROJECT resolution/read. PENDING/FAILED/UNKNOWN/partial reservations return status from CENTRAL only and must not open their project workbook. This qualification does not weaken the no-project-open rule for the provisioning-status branch.
