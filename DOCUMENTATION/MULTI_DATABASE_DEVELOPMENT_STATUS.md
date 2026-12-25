@@ -565,3 +565,10 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project update/archive target requires cross-context coordination; archive child check must query authorized local project DB.
 - Scheduled worker uses one Script Properties config and actor-scoped trigger inventory; it calls wrapped apiBuildUnifiedPmoDigest without a browser token or explicit trusted internal descriptor. Runtime identity remains unverified.
 - Tests run: 0. No source/test/live changes.
+
+## 49. MDB03 severity and exit-gate register checkpoint — 2026-12-25
+
+- Created WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md with 18 findings (4 Critical, 9 High, 5 Medium), source evidence, required acceptance evidence, work-package dependencies and ten exit gates.
+- Critical findings concern active-workbook routing, central auth/schema side effects, authorization-before-local-lookup/portfolio fan-out, and registry enforcement for Administrators.
+- The endpoint matrix covers all 81 allowlist names, but individual nested call-graph verification remains incomplete.
+- MDB03 remains In Progress — Design Only; no source/test/live operations and tests run 0.
