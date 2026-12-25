@@ -741,3 +741,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Employee directory deduplicates by display name (F27); Team Workload rollup reads all workload rows and falls back to Employee_Name (F26). Require globally stable Employee_ID only and bounded authorized fan-out.
 - Project reference endpoint checks assignment and composite permissions before reads; module report checks view+export before read and submitter-scopes progress. Preserve these positive controls; route to verified PROJECT context and central export audit.
 - Existing tests cover selected lock/validation/partial-failure/assignment precedence, not durable recovery, assignment-store outage, identity quality or multi-DB routing. No new finding; no source/test/live changes.
+
+
+## 69. WBS-depth, readiness/session, authentication and restore-alias review — 2026-12-25
+
+- WBS-depth endpoint is a compatibility no-op: it checks Project_ID/assignment/privileged role before Projects lookup, ignores requested depth and returns fixed depth 2. Preserve; no hierarchy feature expansion.
+- Readiness API checks privilege and Projects.view before reads, but still validates the active workbook V8 schema and reports current-user trigger visibility/Script Properties digest state. Spreadsheet_ID is display metadata only, never a routing selector.
+- Session context uses active-workbook auth helpers. Project_Assignments read errors are swallowed into an empty list (F15); target must distinguish unavailable from empty.
+- Password/Google login retain strong credential checks, but ensureHybridAuthTables_ can create/extend auth tabs before validation. Session creation precedes LOGIN audit. Preserve security controls and add CENTRAL-only, read-only schema plus durable audit reconciliation.
+- Import alias is full restore, not selective import; sourceSpreadsheetId is the explicit source while destination remains active workbook. Preserve preflight/backup/journal/read-back/DO NOT RETRY; do not execute in MDB03.
+- No new finding. No source/test files changed; tests run 0; no live Sheets/Drive/runtime/browser actions.
