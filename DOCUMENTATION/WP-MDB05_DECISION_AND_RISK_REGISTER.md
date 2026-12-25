@@ -72,3 +72,13 @@ Added WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md, which binds all 30 source t
 ## 8. Reconciliation control strengthening — 2026-12-25
 
 The reconciliation plan now requires a stable migration-evidence-only Source_Row_Identity for every extracted row, built from source snapshot identity, tab, physical row locator and type-preserving checksum. This preserves multiplicity for duplicate-key groups without rewriting business IDs. Source rows must be exhaustively and mutually exclusively accounted as MIGRATED, SOURCE_ONLY_RETAINED or QUARANTINED. Key-set equality is used only for unique-key rows; duplicate-key groups require multiplicity-aware identity/checksum comparison. This is a design requirement, not an executed reconciliation.
+
+
+## 9. Source-backed projection decision candidate — 2026-12-25
+
+The source-level calculation contract for CENTRAL `Projects.Overall_Planned_Progress` and `Overall_Actual_Progress` is now specified in Section 10 of the field-level mapping. It reuses the existing read-only projection/summary functions and their exact project weight, execution measurement, childless Activity/Module, parent validation and rounding semantics. It explicitly excludes stale legacy summary values and requires source database/as-of/watermark/completeness/calculation-version provenance.
+
+This closes the algorithm-definition portion of MDB05-O06 at design level; it does not prove runtime parity or live source completeness. Deterministic fixture comparison of read-only summary versus persisted recalculation is deferred to separately authorized MDB08 rehearsal. Project_Health is a separate stored metadata field in current source, not an output of the progress summary; its existing-project preservation policy must be reconciled with MDB04's new-project initial-state rule before migration execution.
+
+| R05-20 | CENTRAL progress summary diverges from source WBS roll-up or silently uses stale/partial data. | Reuse the source-backed read-only projection contract, bind exact PROJECT database and watermark, publish completeness/calculation provenance, and prove parity with fixtures during authorized rehearsal. |
+| R05-21 | Project_Health is incorrectly inferred from progress or overwritten during migration. | Keep it separate from calculated progress; preserve only under an explicit metadata policy and retain MDB04's distinct new-project initial-state behavior. |
