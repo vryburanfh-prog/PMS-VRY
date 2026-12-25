@@ -89,3 +89,9 @@ WP-MDB04 remains In Progress — Design Only. No implementation, tests, live ope
 | Browser reload loses the only client-held Request_Key/Operation_ID and the user submits again | Duplicate central Project or project workbook; uncertain operation is obscured | Project Register must perform a read-only CENTRAL status lookup by authenticated actor and visible Project_ID/Operation_ID; surface partial reservations from journal even if registry is incomplete; retries reuse original key/fingerprint/Operation_ID; status reads never create or repair | MDB04/MDB07 |
 
 The status lookup is part of the Save Project workflow, not an additional business feature. It does not expose Spreadsheet_ID or permit a client-selected database target.
+
+## 8. Owner acceptance and closure — 2026-12-25
+
+The owner formally accepted WP-MDB04 as **Complete — Design Complete** and directed closure. The decision satisfies exit criterion MDB04-10. WP-MDB04 is Closed / Accepted. This accepts the design baseline and its documented residual risks; it is not authorization to implement, run tests, create or modify live Sheets/Drive resources, migrate data, merge, deploy, cut over or use in production. Runtime Drive identity/ACL and browser behavior remain Not Tested.
+
+The next permitted package under the roadmap is WP-MDB05 Existing Data Migration Design (design-only). Actual migration/rehearsal execution remains separately gated and is not authorized.
