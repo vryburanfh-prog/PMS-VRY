@@ -364,3 +364,8 @@ Section 66 rechecked Procurement/Financial CRUD and project-module report export
 ## WP-MDB03 checkpoint — project lifecycle and portfolio
 
 Section 67 rechecked project create/update/archive and Overview/Register/Portfolio reads. Preserve field allowlist, WBS approval, rollback/baseline, child archive blocker, audit-backed restore and Overview permission ordering. Project creation remains non-idempotent/non-provisioning (F07); Register/Portfolio prefilter reads remain F03; selector registry gate remains F29. Continue endpoint and exit-gate review. Design only.
+
+
+## WP-MDB03 checkpoint — WBS save ordering
+
+Section 68 expands F03 to Module, Activity and Task save handlers: existing local IDs are looked up before WBS/schedule authorization. Future implementation must authorize explicit Project_ID and verify registry before local lookup, then verify ownership. Preserve hierarchy, weighting, reparent, dependency, measurement and compensation controls. Leaf Activity progress already authorizes before read. Continue remaining exit evidence. Design only.
