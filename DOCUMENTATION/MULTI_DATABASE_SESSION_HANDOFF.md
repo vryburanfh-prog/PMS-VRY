@@ -378,3 +378,7 @@ Section 44 adds exact traces. Two additional pre-authorization lookup defects ar
 ## 40. MDB03 administration/lifecycle/export trace
 
 Section 45 traces Bootstrap, User List, role access, readiness, lifecycle, CSV and module report endpoints. User List still calls ensureHybridAuthTables_ during a read. Readiness is central-only; spreadsheet ID is display metadata. Lifecycle history is Script Properties, not durable journal; V7 endpoint conflicts with V8-only target; Start Fresh and V8 repair flags are enabled and must remain uninvoked. Export/report APIs enforce closed allowlists and export permissions before data reads. No source/test/live operations; tests run 0.
+
+## 41. MDB03 findings register reconciled
+
+Findings register is at 25 total (4 Critical, 13 High, 8 Medium); totals corrected. F19–F25 cover Project Controls/digest pre-auth lookups, digest read-side mutation, nested active-workbook service calls, ensure-tab side effects and User List auth schema creation. Continue remaining endpoint reconciliation and verify documentation/source HEAD; no implementation or live operations.
