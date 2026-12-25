@@ -146,3 +146,8 @@ Section 57 confirms Project creation remains Project → creator assignment → 
 ### F09/F10/F11/F16/F17/F19/F20/F21/F22/F23/F24 clarification — lifecycle and PMO services (2026-12-25)
 
 Section 58 cross-checks schema audit/repair, integrity verification, project controls, snapshots, digest scheduling/dispatch and client presentations. Preserve V8-only repair safeguards, exact confirmation, backup-before-mutation, per-operation read-back, PARTIAL_UNKNOWN behavior, digest request-key reservation and no-blind-resend UNKNOWN semantics, snapshot same-key replay, Project Controls field/WBS validation, and sanitized public presentation output. Remaining gaps are active-workbook/Script Properties routing, role-specific manifests, incomplete integrity certification, read-side effects, nested public wrapper calls, pre-authorization Project Controls save lookup, digest reconciliation lookup before Administrator authorization, trigger worker synthetic identity, and raw 32-hex presentation tokens. These are covered by existing findings; no new finding added. No operations run.
+
+
+### F28 source-path confirmation — Gantt quick update (2026-12-25)
+
+Section 59 re-read `apiQuickUpdateGanttActivityLocked_`: it retrieves the Task by Activity_ID, derives Project_ID from the record and only then calls WBS_Schedule.edit. Parent Module/Activity ownership, archive, measurement-method, evidence and schedule validations happen later and should be preserved. Target must require Project_ID explicitly, authorize centrally and pass the registry gate before opening PROJECT storage or looking up Activity_ID. Test same Activity_ID in two project DBs and assert unauthorized requests perform no local lookup. F28 remains High; no new finding.
