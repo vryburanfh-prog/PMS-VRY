@@ -548,3 +548,19 @@ The central Projects row is created as the canonical portfolio register entry an
 ## 21. Acceptance status supersession — 2026-12-25
 
 The original decision-status line above is updated to reflect the later formal WP-MDB02 closure recorded in DOCUMENTATION/WP-MDB02_SCOPE_AND_EXIT_AUDIT.md and the programme roadmap. The owner accepted the integrated architecture/data-ownership design package on 2026-12-24. This acceptance confirms the selected CENTRAL 16-tab/236-header and PROJECT 22-tab/386-header contracts and the owner-delegated central/project allocation decisions. It does not authorize source implementation, live spreadsheet changes, provisioning, migration execution, permission changes, deployment, merge or production cutover. Later design packages (MDB03–MDB06) refine their own bounded contracts without reopening MDB02 absent new evidence or approved change.
+
+
+## Owner-directed Client Presentation retirement supersession — 2026-12-25
+
+The owner has explicitly directed complete retirement of the Client Presentation / client deck feature because the existing Client role already provides PPCS access. This addendum supersedes the Client_Presentations / Client_Presentation_Publications allocation, hash-index token-transition and public deck-link portions of Sections 18–19, including Section 19.4 and the Client Presentation-specific portions of Sections 19.7 and 19.10. It does not reopen or alter unrelated MDB02 decisions.
+
+**Retired from the future active target:** PROJECT Client_Presentations (13 V8 headers), CENTRAL Client_Presentation_Publications (14 headers), Client_Presentation_Export permission module, public presentation/token endpoints, deck generator/public page and presentation-only UI/configuration. Retire only feature-specific dependencies. Keep the Client system role, its existing read-only PPCS access and all unrelated permissions unchanged.
+
+The owner-directed new target baseline is V9 / CENTRAL V2 / PROJECT V2:
+- Source schema: 29 active source tabs / 456 header positions (V8 minus Client_Presentations).
+- CENTRAL: 15 tabs / 222 headers; contract `PMS_CENTRAL_V2`; SHA-256 `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`.
+- PROJECT: 21 tabs / 373 headers; contract `PMS_PROJECT_V2`; SHA-256 `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`.
+
+The three legacy published deck records in the sample are not migrated, are not hashed and are not indexed. The legacy Client_Presentations source tab remains in the restricted source-retention archive only; preserve it and its token values unchanged, never expose the token values in logs/reports. Once the future source decommission is implemented/deployed, the old public links will stop resolving. This is not a direction to erase archive/backups.
+
+The new V2 manifest hashes were independently recomputed using ordered V9 role payloads and verified by first reproducing the previously accepted V1 hashes. MDB07 must reproduce and pin V2 values in implementation tests. MDB04 V1 acceptance remains historical design evidence and is superseded only for future target manifest use. No source/test/live schema/deployment changes were made by this addendum.
