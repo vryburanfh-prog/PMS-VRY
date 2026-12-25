@@ -84,7 +84,7 @@ No transformation is approved by default. Before execution, profile and fixture-
 2. Progress_Updates cross-project and invalid-scope historical rows: preserve original records and decide whether to keep them outside active target tables in the verified source archive/exception package until disposition.
 3. Approvals.Approval_ID: sample has a date-typed value where the target primary-key contract expects a stable identifier; obtain evidence/owner disposition before any coercion or migration.
 4. PMO_Snapshots: apply the source-contract selector Project_ID=PORTFOLIO for CENTRAL and a canonical real Project_ID for PROJECT; the sample has zero rows, so row-level behavior remains untested. Blank/unknown values are quarantined.
-5. Projects summary fields: calculate Overall_Planned_Progress and Overall_Actual_Progress from the verified WBS projection; preserve existing Project_Health as a separately stored business metadata value, not a calculated progress output.
+5. Projects summary fields: calculate Overall_Planned_Progress and Overall_Actual_Progress from the verified WBS projection; treat Project_Health according to the accepted MDB02 derived-read-model rule, with the unresolved source/target contract recorded in Section 11.
 6. Legacy Client_Presentations token transition: verify each token/deck binding in restricted context and produce a hash-only index; no raw token in reports.
 7. Actual source snapshot freshness and backup identity remain unconfirmed.
 
