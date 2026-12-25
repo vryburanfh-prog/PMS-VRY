@@ -1952,3 +1952,29 @@ WP-MDB03 is not closed. Gates 1, 3, 4 and 8 are evidenced as satisfied. Gates 2,
 ### 72.3 Next audit work
 
 Complete the remaining semantic endpoint sign-off, close test-to-risk mapping gaps, convert the seven open design choices in Section 12.4 into a concise decision register with recommended defaults and consequences, then re-run all ten gates and synchronize every tracking document. Ask the user only for decisions that genuinely require owner policy/acceptance; do not ask for routine schema/table allocation.
+
+
+## 73. 81-endpoint evidence locator and route disposition — 2026-12-25
+
+This locator ties every dispatcher allowlist endpoint to the detailed source evidence in Sections 16–71. It is a navigation index, not a substitute for reading the cited call graph or closing the findings listed there.
+
+| Domain | Allowlisted endpoints | Source evidence |
+|---|---|---|
+| Authentication/user administration (9) | apiGetSessionContext; apiGetBootstrapData; apiGetUsersList; apiGetRoleAccessAdminData; apiCreateUser; apiUpdateUser; apiAdminResetPassword; apiAdminDeleteUser; apiToggleUserStatus | Sections 24, 56, 61, 62 |
+| Project register/lifecycle (7) | apiGetClientProjectOptions; apiGetProjectRegisterData; apiGetProjectOverviewData; apiCreateProject; apiUpdateProject; apiArchiveProject; apiGetPortfolioData | Sections 27, 53, 57, 59, 67 |
+| WBS/schedule (13) | apiGetProjectWbsAndSchedule; apiGetGanttAndBaselines; apiCreateProjectBaseline; apiRecalculateWeightedProgress; apiQuickUpdateGanttActivity; apiSaveMainWbs; apiSaveSubWbs; apiSaveActivity; apiSetWbsRecordArchived; apiDeleteWbsRecord; apiSaveProjectWbsDepth; apiUpdateLeafActivityProgress; apiUpdateChildlessModuleProgress | Sections 30, 38–40, 50–53, 59, 62–64, 68 |
+| Progress/weekly reports (7) | apiGetProgressAndWeeklyReports; apiSaveProgressLog; apiDeleteProgressLog; apiReviewProgressLog; apiSaveWeeklyReport; apiDeleteWeeklyReport; apiVoidWeeklyReport | Sections 38–40, 51, 63, 69 |
+| Team workload (5) | apiGetProjectEmployeeDirectory; apiGetProjectReferenceNames; apiGetTeamWorkloadData; apiSaveTeamWorkloadAssignment; apiDeleteTeamWorkloadAssignment | Sections 38–40, 51–53, 61, 63, 69 |
+| Procurement/financial (6) | apiGetProcurementFinancialData; apiSaveProcurementItem; apiDeleteProcurementItem; apiSaveFinancialItem; apiDeleteFinancialItem; apiExportPhase10ReconciliationReport | Sections 28, 38–40, 58, 65–66 |
+| Portfolio analytics/exports (5) | apiGetExecutiveDashboardData; apiGetAlertThresholdsData; apiGetScheduleRiskData; apiGetCrossModuleWorkData; apiExportScopedDatasetCsv | Sections 27, 38–40, 53, 59, 65 |
+| Project Controls (3) | apiGetProjectControlRegistry; apiSaveProjectControlRecord; apiDeleteProjectControlRecord | Sections 30, 44, 58, 61, 71 |
+| Escalations/snapshots (4) | apiGetEscalationsData; apiUpsertEscalationItem; apiGetSnapshotsAndTemplatesData; apiCapturePmoSnapshot | Sections 28–30, 44, 58, 71 |
+| Digest/trigger lifecycle (6) | apiBuildUnifiedPmoDigest; apiDispatchPmoDigestEmail; apiGetPmoDigestDispatchLedger; apiReconcilePmoDigestDispatch; apiGetDigestTriggerStatus; apiSaveDigestTriggerConfig | Sections 24, 28, 44, 58, 65, 70 |
+| Client Presentation (2) | apiGetPresentationScopeOptions; apiGenerateClientPresentation | Sections 28, 44, 58, 71 |
+| Database lifecycle/readiness (12) | apiGetSystemReadinessStatus; apiAuditDatabaseCompleteness; apiGetDatabaseLifecycleHistory; apiVerifyDatabaseIntegrity; apiCreateDatabaseBackupCopy; apiCreateDatabaseTemplateCopy; apiPreviewDatabaseRestoreFromGoogleSheet; apiRestoreDatabaseFromGoogleSheet; apiImportDatabaseFromGoogleSheet; apiRepairDatabaseSchemaV8; apiMigrateDatabaseSchemaV7; apiStartFreshDatabase | Sections 31, 44, 58, 62 |
+| Project module report export (1) | apiGetProjectModuleReportData | Sections 53, 61, 66 |
+| Google login (1) | apiLoginWithGoogleCredential | Sections 24, 56, 62 |
+
+**Count check:** 81 allowlisted endpoint names across the 14 domain groups. Special routes outside the allowlist remain separately classified: `apiLoginWithPassword` and `apiLogout` are dispatcher exceptions; `apiGetPublishedClientDeckByToken` is a separate public unauthenticated capability route; `apiPreviewDatabaseImportFromGoogleSheet` is a non-allowlisted compatibility alias to full restore. `apiLoginWithGoogleCredential` is allowlisted and receives special login handling.
+
+**Remaining sign-off:** The locator establishes a section reference for every allowlisted name. Gate 2 still requires final reviewer sign-off that each cited section fully covers first authorization, all reads/writes, nested calls, context role, side effects, audit/recovery and relevant test. Known defects remain open under F01–F29; no endpoint is considered production-ready by appearing in this index.
