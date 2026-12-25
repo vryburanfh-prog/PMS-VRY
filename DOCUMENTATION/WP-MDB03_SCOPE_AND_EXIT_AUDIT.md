@@ -1759,3 +1759,35 @@ This batch traced the locked mutation handlers and relevant existing test suites
 
 - No new finding is added. Positive authorization-before-lookup and compensation controls should be preserved; F01/F03/F06/F12/F13/F14/F18 continue to govern active-workbook routing, remaining save-path ordering, durable operation/audit correlation, lock scope and export egress controls.
 - No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser or email operations were performed.
+
+
+## 67. Project lifecycle and overview/register/portfolio read trace — 2026-12-25
+
+### 67.1 Project creation
+
+- `apiCreateProjectLocked_` checks Projects.create before Project_ID allocation/duplicate lookup. Non-default progress policy/roll-up selections additionally require WBS_Schedule.edit. It validates project fields and rejects client progress overrides.
+- Current writes are sequential: Projects row, creator Project_Assignments row, then Audit_Logs. The handler rereads Project and assignment state and reports partial persistence/audit outcomes, but there is no request-key idempotency, registry reservation, database provisioning or central write-ahead Database_Operation_Journal. This confirms F07 and F06/F13; do not mistake the current create handler for the accepted MDB02 Save Project provisioning flow.
+- Target Save Project must use the accepted 17-step MDB02 provisioning contract, create exactly one project workbook, initialize the project V8 manifest, verify exact binding and only then expose ACTIVE/selectable state. No source implementation in MDB03.
+
+### 67.2 Project update and archive/restore
+
+- `apiUpdateProjectLocked_` checks Projects.edit before Project lookup and uses a closed project-field allowlist. Changes to progress method/roll-up policy require WBS_Schedule.approve; it updates central-intended Project metadata, recalculates progress, attempts rollback on roll-up failure, captures a policy baseline and audits uncertain outcomes.
+- This is a cross-domain write today because project metadata and WBS execution rows share the same workbook. Target must split CENTRAL Projects metadata from PROJECT WBS roll-up and central derived summary projection, with one Operation_ID, journal/outbox, provenance and explicit recovery. Preserve field allowlist, approval gate, rollback boundary and baseline capture.
+- `apiArchiveProjectLocked_` checks Projects.edit before Project lookup, blocks archive until Module/Activity/Task children are archived, and restores prior Project_Status from audit history (or requires explicit status for legacy records). It reads local child state before archive. Target must resolve the verified PROJECT context after central authorization and inspect local children before changing central business status/registry lifecycle. Do not conflate Project_Status with database registry state.
+
+### 67.3 Project Overview
+
+- `apiGetProjectOverviewData` checks Projects.view and all required composite source permissions before Project lookup. It then reads Project, WBS, Deliverables, Risks, Issues, Milestones and Weekly Reports; Approvals are read only for Admin or Approvals.view.
+- Preserve permission-before-read, optional Approvals authorization, archived project handling and shared progress projection. Target local sources come from one verified PROJECT context; central Project metadata and derived portfolio summary remain central. Incomplete/unavailable source data must remain explicit, not be coerced to zero.
+
+### 67.4 Project Register and Portfolio
+
+- `apiGetProjectRegisterData` first checks page access, but currently reads all Module/Activity/Task rows before reading/filtering visible Projects and before its per-project WBS_Schedule.view check. This is a direct instance of F03: data access precedes project-specific authorization and visible-project filtering.
+- `apiGetPortfolioData` checks Portfolio.view and composite source permissions first, but reads all Projects, Milestones, Risks, Issues and Deliverables before filtering visible projects; it later reads all Module/Activity/Task rows and indexes them by Project_ID. This reinforces F03 and the target central-first/bounded fan-out requirement.
+- Preserve closed source composition, permission checks, archive filters, project filters, weighted progress projections and current no-zero-on-unavailable semantics. Target must filter eligible Projects and assignments in CENTRAL first, then open only unique ACTIVE/current verified project DBs within a bounded fan-out, report coverage/watermarks/completeness and distinguish unavailable from zero.
+- Client project selector remains F29: it must require the same verified registry and successful provisioning journal gate before displaying an operationally selectable project.
+
+### 67.5 Regression coverage and conclusion
+
+- Existing tests cover project create partial-persistence/audit stages, update progress-method rollback, archive child blockers/restore status, overview/Gantt progress projection and portfolio visibility/weighting. They do not prove request-key idempotent provisioning, registry-before-open, central-first filter-before-local-read, bounded fan-out or cross-database journal/outbox.
+- No new finding is added. F01/F03/F04/F06/F07/F13/F29 remain applicable. No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser operations were performed.
