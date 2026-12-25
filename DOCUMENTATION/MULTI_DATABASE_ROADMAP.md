@@ -234,3 +234,7 @@ Detailed WBS/schedule, progress, weekly-report and Team_Workload trace found sev
 ## WP-MDB03 — procurement/financial and portfolio analytics checkpoint
 
 Traced Procurement/Financial CRUD and recovery, executive dashboard, Alert Thresholds, Schedule Risk, Cross-Module Work and scoped exports. Source records remain PROJECT-owned; portfolio analytics must filter authorized and registry-eligible Projects centrally before bounded database fan-out. Export remains separately authorized and centrally audited. Read-only Procurement/Financial API currently acquires a mutation lock; review lock scope during implementation. No source/test/live changes; MDB03 remains design-only.
+
+## WP-MDB03 — presentation and lifecycle compatibility checkpoint
+
+Completed source tracing for Client Presentation, public published-deck retrieval, module report export and lifecycle compatibility. Target presentation storage is PROJECT payload plus CENTRAL hash-only token index; current public endpoint still uses raw 32-hex tokens and active workbook. Scope-options read may create its tab. Module reports require separate view/export authorization. Legacy lifecycle endpoints remain allowlisted; Start Fresh and V8 repair flags are true, and no lifecycle operation was invoked. Next consolidate the endpoint matrix and formal exit report. MDB03 remains design-only.
