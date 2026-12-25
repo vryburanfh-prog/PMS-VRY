@@ -49,7 +49,7 @@ Schema totals are contracts, not live data counts. Target contracts are CENTRAL 
 | Approvals | PROJECT | Filter by Project_ID; preserve Approval_ID, actor, decision and timestamps. |
 | Procurement_Logistics | PROJECT | Filter by Project_ID; preserve Procurement_ID and vendor/status/financial history; validate optional WBS references. |
 | Financial_Monitoring | PROJECT | Filter by Project_ID; preserve Financial_ID, amounts, currency, period and history; do not recalculate. |
-| PMO_Snapshots | Split | PORTFOLIO snapshots to CENTRAL; project snapshots to matching PROJECT DB. Preserve Snapshot_ID, Request_Key and source watermarks. |
+| PMO_Snapshots | Split | Project_ID=PORTFOLIO → CENTRAL; canonical real Project_ID → matching PROJECT DB; blank/unknown/conflicting scope → quarantine. Preserve Snapshot_ID, Request_Key and source watermarks. |
 | PMO_Digest_Dispatches | CENTRAL | Preserve Request_Key, Dispatch_ID and outcomes. Never resend or replay email as a migration side effect. |
 | Roles (legacy workbook-only) | Source retention only | Excluded from active manifests under accepted consumer review; preserve unchanged in verified source archive. |
 | Import_Export_History (legacy workbook-only) | Source retention only | Excluded from active manifests; preserve unchanged in verified source archive. |
@@ -111,3 +111,8 @@ Static data-integrity exceptions requiring controlled disposition before any mig
 ## 8. Corrected exception classification — 2026-12-25
 
 The detailed offline reinspection supersedes the earlier shorthand description of sample exceptions. Both duplicate Audit_ID groups differ at the stored-value level; no exact duplicate pair was found. One blank Activity_ID row is a valid Activity-level historical scope, while the other is an invalid Module-only historical progress-log scope. A separate Approval_ID native-date key anomaly was also identified. The complete source locators, field-level evidence and conservative dispositions are in WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md and WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md.
+
+
+## 9. PMO_Snapshots scope selector clarification — 2026-12-25
+
+The accepted MDB01 table ownership/reference matrix records PMO_Snapshots scope as Project_ID / PORTFOLIO. Therefore the design selector is explicit: Project_ID exactly PORTFOLIO routes to CENTRAL; a canonical real Project_ID routes to that PROJECT database; blank, unknown or conflicting scope is quarantined. The uploaded sample has zero PMO_Snapshots rows, so this selector is source-contract evidence, not an empirical row-level test. No row was moved.
