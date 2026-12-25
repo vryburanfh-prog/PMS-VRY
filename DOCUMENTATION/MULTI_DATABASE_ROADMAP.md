@@ -574,3 +574,8 @@ MDB06 UI RPC reconciliation: confirmed one dashboard gateway (PMS_SERVER_RUN →
 MDB06 scheduled-job and side-effect lifecycle checkpoint — 2026-12-25
 
 Static source review completed the scheduled digest, snapshot, escalation and dispatch-ledger lifecycle inventory. The detailed classification is in matrix Section 18. Schedule replacement can partially complete; the scheduled worker currently uses legacy Script Properties and a synthetic Administrator-shaped audit context; snapshot history GET can recompute and initialize schema; escalation GET holds a mutation lock; and dispatch-ledger GET mutates stale PENDING rows. Added regression specification T29 and open finding F06-14. MDB06 remains Design Only, 14 open / 0 closed findings, T01–T29 specified but not run. No source/tests/live operations or paid services used.
+
+
+MDB06 internal consistency audit checkpoint — 2026-12-25
+
+Completed the internal consistency audit against accepted MDB02–MDB05 contracts; report: `WP-MDB06_EXIT_GATE_AUDIT.md`. Corrected scheduler regression T29 to the accepted single bounded global scheduler/CENTRAL configuration design (no per-project triggers). Design-level metric mapping, auth-before-open, partial coverage and T01–T29 specification pass; quantitative fan-out remains MDB08-only, Employee_ID uniqueness unproven, and Event_Hash writer/reader canonicalization remains an MDB07 prerequisite. Audit result HOLD pending explicit owner acceptance. MDB06 remains In Progress — Design Only; 14 open / 0 closed findings. No source/tests/live operations or paid services used.
