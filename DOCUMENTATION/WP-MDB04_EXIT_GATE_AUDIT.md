@@ -1,6 +1,6 @@
 # WP-MDB04 — Provisioning & Initialization Design — Exit Gate Audit
 
-**Status:** Prepared for owner review — not yet accepted or closed  
+**Status:** CLOSED / ACCEPTED — Design Complete  
 **Audit date:** 2026-12-25
 
 ## 1. Audit identity
@@ -94,30 +94,37 @@ No new source defect was implemented or closed in MDB04. The 29 MDB03 findings F
 
 ## 8. Exit decision
 
-- [ ] **Close / Accepted**
+- [x] **Close / Accepted — Design Complete**
 - [ ] **Close with accepted residual risks**
 - [ ] **Rework Required**
-- [x] **Blocked** — technical design criteria MDB04-01 through MDB04-09 pass at design/specification level, but explicit owner acceptance (MDB04-10) is pending.
+- [ ] **Blocked**
 - [ ] **On Hold**
 
-**Decision rationale:** The design package is ready for owner review. It cannot be closed without the owner's explicit acceptance. No successor implementation or runtime package is authorized by this audit.
+**Decision rationale:** The owner formally accepted WP-MDB04 as complete — Design Complete on 2026-12-25. MDB04-10 is satisfied. WP-MDB04 is closed and accepted as a design package. This acceptance does not authorize implementation, tests, migration, runtime/live operations, merge, deployment, cutover or production use.
 
 **Evidence that supports the decision:** The five WP-MDB04 design artifacts and applicable tracking updates listed above; audited HEAD `6836771eb898a39f3447a1a06dcd15b7e057152a`.
 
-**Conditions / limitations:** This is design acceptance only if the owner later accepts it. It does not authorize MDB07 source/test implementation, MDB08 runtime operations, MDB05 migration, MDB06 portfolio implementation, live spreadsheet/Drive changes, merge, deployment, cutover or production use.
+**Conditions / limitations:** Design acceptance only. It does not authorize MDB07 source/test implementation, MDB08 runtime operations, MDB05 migration execution, MDB06 portfolio implementation, live spreadsheet/Drive changes, merge, deployment, cutover or production use.
 
 ## 9. Moving-forward conclusion
 
 1. **Established:** The bounded new-project provisioning and initialization design, role-specific schema contracts, safe recovery, status visibility, API/record flow and failure-injection specification.
 2. **Uncertain:** Actual Apps Script/Drive/Sheets behavior, effective identity, ACL inheritance, quotas, browser behavior and implementation correctness.
 3. **Intentionally unchanged:** Application source, tests, schemas, live workbooks, Drive files/permissions, Script Properties, triggers, email, deployment, existing project data, branch merge and production state.
-4. **Is the next WP safe to begin?** No successor WP is started by this audit. Owner direction is required after MDB04 acceptance; implementation and runtime gates remain separate.
-5. **Owner approval required:** Explicitly accept or return the WP-MDB04 design exit audit. Acceptance closes the design package only and does not authorize implementation or live operations.
-6. **Single next permitted action:** Owner review and explicit decision on this WP-MDB04 exit audit.
+4. **Is the next WP safe to begin?** The roadmap permits WP-MDB05 Existing Data Migration Design as a design-only package. It may prepare mappings, control totals, reconciliation, rollback and rehearsal specifications; it cannot execute migration or modify source data.
+5. **Owner approval required:** No further MDB04 approval is outstanding. Actual migration execution, test-copy data movement and production cutover each remain separately gated and require explicit authorization.
+6. **Next permitted step:** Initiate WP-MDB05 design only, subject to its own scope and exit audit. MDB05 remains Not Started until separately opened.
 
 ## 10. Sign-off
 
 - **Prepared by / date:** Repository design review / 2026-12-25
-- **Reviewed by / date:** Pending
-- **Owner decision / date:** Pending
-- **Next WP authorized:** No
+- **Reviewed by / date:** Owner acceptance recorded 2026-12-25
+- **Owner decision / date:** Accepted — Design Complete — 2026-12-25
+- **Next WP authorized:** WP-MDB05 design-only planning may proceed under the roadmap; migration execution is not authorized.
+
+
+## 11. Owner acceptance record — 2026-12-25
+
+> I formally accept WP-MDB04 as complete — Design Complete. Close the design package, update the tracking documents, and report the next authorized step. This does not authorize implementation or live operations.
+
+**Disposition:** Closed / Accepted — Design Complete. The accepted scope is the design package only. No implementation, source/test changes, test execution, live Sheets/Drive operation, migration, merge, deployment, cutover or production use is authorized.
