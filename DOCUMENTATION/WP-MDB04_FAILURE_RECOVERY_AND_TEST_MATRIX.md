@@ -162,7 +162,7 @@ Future MDB07 regressions must prove:
 - A completed/ACTIVE operation is shown from fresh registry + journal evidence after browser reload; the client does not submit Save Project again.
 - A pending or UNKNOWN operation remains non-selectable and displays the correct last completed journal step.
 - A partial central reservation with no registry row is still surfaced from the central operation journal to its authorized creator/Project Register view.
-- Status polling performs no Drive lookup/create, no PROJECT workbook open, no new Request_Key/Project_ID/Operation_ID, no schema repair and no registry mutation.
+- The PENDING/FAILED/UNKNOWN status branch performs no Drive lookup/create and never opens that non-active PROJECT workbook; a separate ACTIVE-project progress read is allowed only after central authorization/filtering and the fresh MDB03 registry/context gate. Status polling creates no new Request_Key/Project_ID/Operation_ID and performs no schema repair or registry mutation.
 - A retry/reconciliation action reuses the original Request_Key, Request_Fingerprint and Operation_ID; changed payload under the same key rejects.
 - The response does not expose Spreadsheet_ID, Drive markers, credentials, tokens or unrestricted journal contents.
 
