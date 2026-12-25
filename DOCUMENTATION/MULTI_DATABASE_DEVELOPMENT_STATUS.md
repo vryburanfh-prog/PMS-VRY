@@ -1218,3 +1218,16 @@ Employee_ID global uniqueness is NOT PROVEN/BLOCKED; no authorized complete live
 ## 121. WP-MDB06 UI RPC gateway checkpoint — 2026-12-25
 
 Inspected the full index.html and Security.gs RPC path. The UI uses PMS_SERVER_RUN → apiDispatch with a closed PMS_API_ALLOWLIST_ and explicit login/logout exceptions. Static inventory: 77 identifier-referenced API methods plus 3 string-dispatched authentication methods (80 distinct UI RPC names), all accepted by the allowlist or explicit exceptions. Direct report consumers across all MDB06 surfaces are mapped. D26 requires server-defined method schemas, typed scope and request context; browser arguments cannot select storage or authority. Gateway authentication does not replace endpoint page/assignment/module/action/registry/manifest/lifecycle checks. Static only; no tests/browser run.
+
+
+## 122. WP-MDB06 scheduled-job and side-effect lifecycle checkpoint — 2026-12-25
+
+Static source review completed the scheduled digest, snapshot, escalation and dispatch-ledger lifecycle classification. The metric matrix Section 18 records entrypoint behavior, side-effect boundaries and MDB07 target controls.
+
+- Scheduled digest status uses a current-user-visible trigger inventory; schedule save can partially complete across trigger creation, Script Properties persistence, old-trigger cleanup and audit. The worker validates trigger identity, builds a digest and dispatches email through the ledger. Its synthetic Administrator-shaped audit context is not an acceptable target principal.
+- Snapshot history GET recomputes nested live metrics and can reach schema initialization/legacy migration; capture is a separate idempotent write with audit/compensation.
+- Escalation GET holds a WBS mutation lock and recursively composes alert/schedule APIs; upsert remains an explicit multi-row write.
+- Dispatch-ledger GET mutates stale PENDING rows to UNKNOWN; explicit reconciliation can commit before its audit write fails.
+- Added MDB06-T29 for scheduled configuration partial-completion and trigger inventory failure cases; opened F06-14 for scheduler partial-commit/reconciliation risk.
+
+**Current state:** MDB06 In Progress — Design Only; 14 open / 0 closed findings; T01–T29 specified, not run. No source/test/schema/workflow changes, test execution, live Sheets/Drive operations, trigger execution, email, snapshot capture, ledger reconciliation, browser/runtime checks, performance measurement, merge, deployment or migration occurred. Zero-cost policy maintained.
