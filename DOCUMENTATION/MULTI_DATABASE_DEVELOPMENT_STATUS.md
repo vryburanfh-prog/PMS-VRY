@@ -1171,3 +1171,16 @@ The only outstanding MDB05 design closure gate is explicit owner acceptance of t
 Initial design findings: CENTRAL-first user-scope filtering before PROJECT DB access; verified registry binding and module-specific permissions; visible partial/stale/unavailable coverage; no Employee_Name identity merge; one authorized context/read set per project request to avoid nested repeated reads. No new metrics/modules.
 
 No application source, tests, executable schema manifests, workflows, live Sheets/Drive, triggers, cache, email, snapshots, permissions, deployment or production state were changed. No tests or performance measurements were run.
+
+
+## 115. WP-MDB06 UI and access-contract reconciliation checkpoint — 2026-12-25
+
+- Status remains **In Progress — Design Only**.
+- Reconciled direct `SOURCE_CODE/index.html` consumers for all major portfolio/report/snapshot/digest APIs and recorded exact caller signatures and request-scope semantics in `WP-MDB06_PORTFOLIO_METRIC_SOURCE_AND_AGGREGATION_MATRIX.md` Section 12.
+- Reconciled accepted MDB03 endpoint authorization matrix: central identity/assignment and page/module/action permissions precede registry resolution; ACTIVE/current verification and successful provisioning journal apply to every actor, including Administrator; no client Spreadsheet_ID; project IDs are scoped composite identities.
+- Clarified that browser-selected Project_ID is only a requested business scope. It is not authorization evidence or a database selector.
+- Reconfirmed role policy source remains CENTRAL Role_Permissions + active Project_Assignments; no new role grants or blanket module access are introduced.
+- Clarified current summary freshness requires trusted source DB identity, manifest, watermark, as-of and calculation-version consistency. No universal age threshold/cache TTL or numeric fan-out cap is invented.
+- Historical MDB03 V1 target counts are superseded by accepted MDB05 V9 / CENTRAL V2 / PROJECT V2 contracts.
+- Remaining: nested internal/background call graph; Employee_ID global uniqueness proof; measured non-production fan-out/latency/row-volume; complete regression specification.
+- Evidence: static branch source/document review only. No tests, source/schema/workflow changes, live Sheets/Drive operations, runtime/browser checks, triggers, email, snapshot capture or performance measurements.
