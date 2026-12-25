@@ -402,3 +402,9 @@ After this handoff documentation update, recheck branch HEAD and all changed fil
 - Six commits were added after prior HEAD `328eef3e459457735a8206ec2bf43f0338cd970a`; compare shows six changed files, all documentation, zero source/test changes.
 - Latest work remains design-only. No tests executed and no live Apps Script, Sheets, Drive, browser, migration, deployment or cutover activity.
 - Continue exact reconciliation of the remaining allowlisted API call graphs and map evidence to existing regression tests. Do not treat the 81-name matrix as proof that every nested service path is fully traced.
+
+## 44. Dispatcher name coverage checkpoint
+
+Current source reconciliation confirms 81 unique dispatcher allowlist names, all 81 represented in the endpoint matrix and all 81 declared across the 17 Apps Script source files. The source scan counted 116 `api*` declarations including internal locked helpers and compatibility aliases. Special password-login/logout and public presentation-token routes were kept distinct from the 81-name allowlist as described in the MDB03 audit.
+
+Do not overstate this result: name-level coverage is complete, but full nested call-graph, authorization ordering, table ownership, audit/recovery and regression-test mapping remain open.
