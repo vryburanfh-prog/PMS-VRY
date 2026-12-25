@@ -169,3 +169,8 @@ Limit: this protocol detects only source changes represented by the accepted out
 - **Event_Hash writer/reader algorithm: NOT FROZEN.** MDB02 defines an immutable canonicalized event envelope and Event_Hash field but does not specify the exact hash algorithm or canonical serialization. MDB06 outer OUTBOX_WM_V1 uses SHA-256 over its own canonical serialization and includes the stored Event_Hash as an input. MDB07 must define the event writer/reader algorithm and test vectors before claiming Event_Hash content verification.
 
 Neither evidence gate authorizes live database access, data repair, schema change or source implementation.
+
+
+## 15. UI RPC gateway contract — 2026-12-25
+
+**MDB06-D26 — Selected design baseline:** retain one closed dashboard RPC gateway and explicit server API allowlist. Every public method is mapped to a server-defined argument/request schema and operation descriptor. Authentication context, typed scope, database binding and module/action allowlist are server-created; browser arguments may narrow filters only and cannot choose authority or storage. The gateway authenticates; each operation still enforces page/project/module/action and registry/manifest/lifecycle authorization before project open. This preserves the existing dashboard RPC architecture without introducing another transport or public API surface.
