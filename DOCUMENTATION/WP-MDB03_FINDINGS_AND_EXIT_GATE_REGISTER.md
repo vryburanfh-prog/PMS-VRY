@@ -215,7 +215,7 @@ Section 71 confirms presentation scope options authorize before a helper that ma
 
 ## 10. Preliminary exit-gate assessment — Section 72
 
-Section 72 of the scope audit records the preliminary gate result: Gates 1, 2, 3, 4, 6, 7 and 8 PASS; Gates 5 and 9 PARTIAL; Gate 10 PENDING owner acceptance. The 81-name reconciliation and 17-file storage inventory are complete, but name-level coverage is not semantic call-graph closure. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Section 12.4 design choices and final per-endpoint/test disposition remain open. WP-MDB03 is not closed and MDB04 must not begin.
+Section 72 of the scope audit records the preliminary gate result: Gates 1, 2, 3, 4, 6, 7 and 8 PASS; Gates 5 and 9 PARTIAL; Gate 10 PENDING owner acceptance. The 81-name reconciliation and 17-file storage inventory are complete, but name-level coverage is not semantic call-graph closure. Current findings remain 29 (4 Critical, 14 High, 11 Medium). DR-01–DR-07 recommended defaults and DR-08 legacy presentation-link continuity choice are recorded in Section 75; owner acceptance remains open. WP-MDB03 is not closed and MDB04 must not begin.
 
 
 ### Audit-baseline reconciliation — Section 72
