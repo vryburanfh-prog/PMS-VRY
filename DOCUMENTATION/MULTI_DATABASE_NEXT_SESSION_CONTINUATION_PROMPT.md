@@ -420,3 +420,8 @@ undefinedundefinedundefinedundefinedundefinedundefinedundefinedundefinedundefine
 ## MDB03 continuation — audit baseline reconciled
 
 The original Section 15 initial-inventory checklist is superseded by Sections 16–72. Do not repeat source inventory or 81-name reconciliation. Continue with final semantic sign-off, Section 12.4 decision register, test mapping and ten-gate closure. WP-MDB03 remains open; no MDB04 start.
+
+
+## WP-MDB03 continuation — endpoint evidence locator
+
+Use WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 73 to locate source evidence for all 81 allowlisted API names and special routes. Continue Gate 2 semantic sign-off; this index does not close endpoint call graphs. F01–F29 and Section 72 gate statuses remain governing.
