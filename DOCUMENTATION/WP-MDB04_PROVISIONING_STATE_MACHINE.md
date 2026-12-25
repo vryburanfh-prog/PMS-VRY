@@ -89,6 +89,19 @@ The pair `Operation_Type + Request_Key` is unique in the central operation journ
 
 The fingerprint is a consistency check, not a substitute for authorization or payload validation.
 
+### 5.3 Browser disconnect, reload and authoritative status lookup
+
+The Project Register must not depend on the original browser instance to retain the only copy of the operation identity. On every Project Register load/refresh, its existing central read model must derive provisioning status from the central Projects, Project_Database_Registry and Database_Operation_Journal records.
+
+- For a project with a registry row, derive the displayed provisioning state from the exact registry binding and the latest journal outcome for its Provisioning_Operation_ID / Operation_ID.
+- For a partial reservation where the Project row or creator assignment exists but the registry row is missing/uncertain, locate the operation from the central journal using the authenticated actor and Operation_Type/Request_Key or Project_ID evidence. Display Failed / Needs reconciliation; never infer ACTIVE from the Projects row or assignment alone.
+- The initiating creator may view the pending operation because the canonical creator assignment is reserved centrally. Other viewers must already have normal Projects.view / project visibility authority. The status read is CENTRAL-only and must not open a PROJECT workbook.
+- Return only the Project_ID, Operation_ID/reference, derived status, last completed step, safe timestamp and redacted operator message/error code needed for the Project Register. Do not expose Spreadsheet_ID, Drive file markers, raw tokens, credentials or unrestricted journal payloads.
+- Reload/status polling is read-only: it must not create a new Request_Key, allocate another Project_ID, create a Drive file, repair CENTRAL, change registry state or automatically retry a side effect.
+- A retry/reconciliation request must resolve the existing Operation_ID and reuse the original Request_Key/fingerprint. Authorization and current CENTRAL evidence are rechecked; the client cannot select a Spreadsheet_ID or force a state transition.
+
+This is part of the owner-approved Save Project status/recovery workflow, not a new business feature. It ensures a browser disconnect cannot turn an uncertain save into a duplicate project/database.
+
 ## 6. Reservation and locking boundary
 
 1. Resolve and validate the trusted CENTRAL context using accepted DR-01/DR-02 rules.
