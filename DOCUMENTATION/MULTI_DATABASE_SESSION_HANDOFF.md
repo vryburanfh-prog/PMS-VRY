@@ -936,3 +936,10 @@ Additional findings F06-12 and F06-13: snapshot history GET may create/migrate i
 Defined the transient `OUTBOX_WM_V1` representation in matrix Section 16 / decision D25. It combines the verified local metadata identity and manifest with a canonical digest of the complete ordered immutable Project_Event_Outbox mutation envelope. Delivery-only fields are excluded; Mutation_Status is included. Read A before source extraction and B after; CURRENT requires A=B, unchanged registry/manifest, valid records and no unresolved PREPARED/UNKNOWN/RECONCILIATION_REQUIRED events.
 
 The full outbox scan is the correctness baseline; cost remains unmeasured. No hash-chain, cache/checkpoint, schema field, TTL or shortcut selected. MDB07 must define/pin canonicalization and event-hash test vectors. MDB08 may measure full-scan cost in an authorized non-production copy. The watermark cannot detect out-of-band business-row edits or guarantee multi-workbook atomicity.
+
+
+## 34. WP-MDB06 evidence-gate checkpoint — 2026-12-25
+
+Employee_ID global uniqueness remains NOT PROVEN/BLOCKED. No complete live multi-database audit was authorized or performed; no portfolio person-level utilization may merge by Employee_Name or be labelled complete.
+
+The MDB02 Project_Event_Outbox contract includes Event_Hash and canonicalized immutable event content but does not specify exact Event_Hash algorithm/canonical byte serialization. OUTBOX_WM_V1 uses SHA-256 for its outer token and includes the stored Event_Hash; MDB07 must freeze writer/reader Event_Hash semantics and test vectors before claiming content verification. No schema change is needed for this design checkpoint.
