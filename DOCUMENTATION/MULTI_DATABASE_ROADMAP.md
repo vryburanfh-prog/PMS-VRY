@@ -278,3 +278,5 @@ The 81-name dispatcher allowlist was re-parsed and reconciled: 81 unique names, 
 ## WP-MDB03 checkpoint — WBS/lifecycle endpoint review
 
 Section 49 adds a deeper trace of Project lifecycle, WBS/Gantt, baseline and progress handlers. F28 (High) records the pre-authorization Task lookup in Gantt quick update. Positive authorization-before-read ordering in other reviewed handlers is documented for preservation. Current findings: **28 (4 Critical, 14 High, 10 Medium)**. MDB03 remains design-only and open.
+
+F28's related existing test checks measured-progress role enforcement but not authorization-before-lookup / registry gating; add focused regression coverage during controlled implementation.
