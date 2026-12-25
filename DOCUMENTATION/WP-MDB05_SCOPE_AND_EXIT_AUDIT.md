@@ -1,6 +1,6 @@
 # WP-MDB05 — Existing Data Migration Design
 
-**Status:** In Progress — Design Only
+**Status:** Closed / Accepted — Design Complete (owner acceptance 2026-12-25)
 **Start date:** 2026-12-25
 **Current evidence checkpoint:** Owner-confirmed static design sample; V9 / CENTRAL V2 / PROJECT V2 target mapping; owner-directed Client Presentation retirement; deterministic Approval_ID replacement rule; source-backed progress projection; owner-approved PPC_HEALTH_V1; controlled write-freeze and verified-retention-copy protocol. Exact live source identity, backup and execution evidence remain Not Tested / Not Authorized.  
 **Branch:** `pms-multidb/project-isolated-databases`  
@@ -216,3 +216,9 @@ The audit finds the in-scope design deliverables and measurable design criteria 
 **Audit decision: BLOCKED — pending explicit owner acceptance of the complete MDB05 migration design package.** Individual decision approvals do not constitute acceptance of the whole work package. The live source snapshot, backup, freeze, full-snapshot exception/key scans, fixture execution, migration, rehearsal and runtime proof remain unperformed and separately gated; these are not represented as passed evidence.
 
 No source, tests, executable schema manifests, workflows, live Sheets/Drive data, deployment or permissions were changed. No tests, live operations or data movement were performed.
+
+## 19. Owner acceptance and formal closure — 2026-12-25
+
+The owner explicitly accepted the complete WP-MDB05 migration design package after reviewing `WP-MDB05_EXIT_GATE_AUDIT.md`. The exit decision is **CLOSE / ACCEPTED — DESIGN COMPLETE**. This supersedes the earlier pending-acceptance conclusion and any tracker wording that MDB05 remains open solely for whole-package owner approval.
+
+**Closure boundary:** the design package is closed; no live source snapshot, freeze, backup, target workbook creation, data movement, migration, reconciliation execution, test, runtime rehearsal, merge, deployment or cutover was performed or authorized. Such operations remain subject to separate explicit approval. The next work package is MDB06 — Portfolio Aggregation & Security Design, design-only.
