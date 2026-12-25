@@ -4,10 +4,10 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Last updated:** 2026-12-24  
+**Last updated:** 2026-12-25  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
-**Current overall status:** <b>WP-MDB01 CLOSED / ACCEPTED — WP-MDB02 CLOSED / ACCEPTED — WP-MDB03 IN PROGRESS (DESIGN ONLY)</b>
+**Current overall status:** <b>WP-MDB01 CLOSED / ACCEPTED — WP-MDB02 CLOSED / ACCEPTED — WP-MDB03 CLOSED / ACCEPTED — WP-MDB04 IN PROGRESS (DESIGN ONLY)</b>
 
 ## 1. Current checkpoint
 
@@ -32,8 +32,8 @@
 |---|---|---|---|---|
 | MDB01 — Current-State Audit | Closed / Accepted | Full evidence package; formal exit audit accepted by owner 2026-12-24 | Accepted with documented residual findings | No further audit repetition; use as MDB02 baseline |
 | MDB02 — Target Architecture | Closed / Accepted (2026-12-24) | Integrated ADR, role manifests, ownership matrix, data flow, risk register and formal exit audit; explicit owner acceptance | Accepted; tests 0; design-only evidence | Baseline for MDB03/MDB04/MDB06; no implementation authorization |
-| MDB03 — Access Layer Design | In Progress — Design Only | MDB02 accepted; access boundary, typed context, resolver and caller inventory design underway | Not yet audited | Complete API/context contracts, call-site migration map, security and test design; no code changes |
-| MDB04 — Provisioning Design | Not Started | Depends on MDB02 | Not started | Await architecture approval |
+| MDB03 — Access Layer Design | Closed / Accepted | Gates 1–10 passed; DR-01–DR-08 accepted; formal owner closure recorded | Accepted | Use accepted context/resolver design as MDB04 dependency; F01–F29 remain downstream remediation requirements |
+| MDB04 — Provisioning Design | In Progress — Design Only | MDB02/MDB03 accepted; Save Project, role manifest, idempotency and failure-recovery design drafted | In progress | Complete exact manifest/hash and semantic key/reference review, reconcile activation sequence, then exit audit |
 | MDB05 — Migration Design | Not Started | Depends on MDB01/MDB02 | Not started | No migration execution authorized |
 | MDB06 — Aggregation & Security | Not Started | Depends on MDB01/MDB02 | Not started | Await architecture approval |
 | MDB07 — Implementation & Regression | Not Started | Depends on approved designs | Not started | No source implementation authorized |
@@ -884,3 +884,17 @@ All seven tracking documents were re-fetched after update and contain the owner 
 ## 86. WP-MDB03 formally closed — 2026-12-25
 
 The user explicitly accepted WP-MDB03 (Target Architecture & Database Context/Access Layer Design) as complete and authorized closure. Scope-audit Section 79 is authoritative. Gates 1–10 PASS; WP-MDB03 is Closed / Accepted — Design Complete. DR-01–DR-07 and DR-08 Option A remain accepted. Findings F01–F29 remain downstream remediation requirements; tests executed during MDB03: 0. No source/test/live changes, runtime verification, migration, merge, deployment or cutover occurred or is authorized. WP-MDB04 is the next planned package and has not started.
+
+
+## 87. WP-MDB03 formal closure and WP-MDB04 commencement — 2026-12-25
+
+The owner explicitly accepted WP-MDB03 as complete and authorized closure. The final scope audit records Gates 1–10 PASS; DR-01–DR-07 and DR-08 Option A remain accepted. WP-MDB03 is Closed / Accepted — Design Complete. Findings F01–F29 remain downstream remediation requirements. Tests executed during MDB03: 0; no source/test/live changes or Apps Script/Drive/Sheets/browser runtime verification occurred.
+
+WP-MDB04 — Provisioning & Initialization Design — has now started in design-only mode on this branch. Initial source review confirms DatabaseSchema.gs is V8 / 30 tabs / 469 headers; the existing full-schema template builder and active-workbook validator are not suitable for project-role initialization. Existing apiCreateProject still writes central Project/assignment/audit records sequentially and does not provision a project workbook. The target role manifests are CENTRAL 16/236 and PROJECT 22/386. Companion design artifacts:
+- DOCUMENTATION/WP-MDB04_PROVISIONING_STATE_MACHINE.md
+- DOCUMENTATION/WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md
+- DOCUMENTATION/WP-MDB04_FAILURE_RECOVERY_AND_TEST_MATRIX.md
+- DOCUMENTATION/WP-MDB04_DECISION_AND_RISK_REGISTER.md
+- DOCUMENTATION/WP-MDB04_SCOPE_AND_EXIT_AUDIT.md
+
+WP-MDB04 remains In Progress — Design Only. Tests run: 0. Source/test files changed: 0. Live Sheets/Drive/Script Properties/triggers/email/deployment operations: 0. Exact manifest hashes and semantic key/reference policy remain to be frozen; actual Drive ownership/ACL behavior remains Not Tested. No implementation, migration, repair, live database operation, merge, deployment, cutover or production use is authorized.
