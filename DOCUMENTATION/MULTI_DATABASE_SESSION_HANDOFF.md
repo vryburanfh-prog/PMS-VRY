@@ -920,3 +920,12 @@ Completed the logical target contract in matrix Section 14 and decisions D18–D
 Important limitation: Google Sheets offers no multi-workbook read transaction. One read context and before/after watermark checks improve consistency but do not create atomic snapshot isolation.
 
 Next: map every regression case to API/service boundary and expected no-open/read count; finish full nested/background call graph; confirm deterministic watermark encoding; Employee_ID proof; MDB08-only performance measurement. No implementation, tests or live operations.
+
+
+## 32. WP-MDB06 regression traceability checkpoint — 2026-12-25
+
+Added regression specification MDB06-T01–T28 in matrix Section 15. The cases explicitly assert no unauthorized registry/file lookup/open, no open on invalid binding, independent module permissions, same-project composite IDs, one project/table read per request, stable/changed watermark behavior, coverage denominator and no-silent-omission, null versus zero, no false averages, no lazy schema creation, strictly read-only ledger GET, explicit reconciliation, snapshot idempotency, digest UNKNOWN/no-blind-resend, scheduled principal, no secret/file-ID leakage, Employee_ID identity gate and separately authorized fan-out measurement.
+
+Existing test reuse is mapped: snapshot scope/idempotency, digest ledger/integrity, schedule schema and workload server validation. New multi-database context/aggregation tests are required. None were run.
+
+Additional findings F06-12 and F06-13: snapshot history GET may create/migrate its tab/header through a helper; Escalation GET holds a WBS mutation lock. Target reads must not mutate schema or hold mutation locks across fan-out. Finding count: 13 open / 0 closed.
