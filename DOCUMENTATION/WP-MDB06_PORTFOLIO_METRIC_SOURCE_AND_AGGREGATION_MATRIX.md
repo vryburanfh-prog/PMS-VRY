@@ -160,3 +160,58 @@ No tests were executed in this opening checkpoint. All cases remain design/test 
 - Accepted MDB05 progress projection/health policy and V9/V2 schema: `WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md`; `WP-MDB05_PROJECT_HEALTH_DERIVATION_STANDARD.md`; `WP-MDB05_CLIENT_PRESENTATION_RETIREMENT_CHANGE.md`.
 - Google Apps Script quotas: https://developers.google.com/apps-script/guides/services/quotas
 - Google Apps Script best practices: https://developers.google.com/apps-script/guides/support/best-practices
+
+
+## 12. UI consumer and request-surface reconciliation — 2026-12-25
+
+Static inspection of the current branch's `SOURCE_CODE/index.html` (13,060 lines; blob `cecdb62843006960a6da2a582bce1c07ad3f5c1e`) confirms the following direct browser consumers. This is a call-site inventory, not proof that target routing exists.
+
+| UI surface / caller | API call shape observed | Target request-scope rule |
+|---|---|---|
+| Portfolio dashboard loader | `apiGetPortfolioData({includeArchived})` | Portfolio scope is derived entirely from CENTRAL user context and policy. No browser-supplied project list is authoritative. |
+| Project Register loader | `apiGetProjectRegisterData({includeArchived})` | Same central visible-project derivation; archived inclusion remains role-gated. |
+| Executive dashboard | `apiGetExecutiveDashboardData(requestedProjectId)` | Requested Project_ID is only a business-scope selector; authorize centrally before registry lookup and source read. |
+| PMO alert thresholds | `apiGetAlertThresholdsData(requestedProjectId, options)` | Same project gate; retain current max-allocation and budget-warning options; module permissions precede source reads. |
+| Schedule risk scan | `apiGetScheduleRiskData(requestedProjectId, {lookaheadDays})` | Same project gate; preserve lookahead bounds and existing date precedence. |
+| Cross-module work view | `apiGetCrossModuleWorkData(requestedProjectId, {lookaheadDays})` | Same project gate; each source module remains independently permission-gated. |
+| Procurement / financial detail | `apiGetProcurementFinancialData(requestedProjectId)` | Project-scoped detail only; finance and procurement permissions are separate. |
+| Escalations | `apiGetEscalationsData(requestedProjectId)` | Server determines whether requested scope is project or portfolio; route each record by authoritative record scope and linked-project visibility. |
+| Snapshots/templates | `apiGetSnapshotsAndTemplatesData(requestedProjectId)` | Project snapshot history is local; portfolio snapshot history is central and requires portfolio authority. |
+| Snapshot capture | `apiCapturePmoSnapshot(payload, requestedProjectId)` | Explicit write action only; project/portfolio capture permission and idempotency key checked before any write. |
+| Digest preview/build | `apiBuildUnifiedPmoDigest(requestedProjectId, digestOptions)` | Read-only preview; same report permissions, project scope and coverage contract as its source reports. |
+| Digest email dispatch | `apiDispatchPmoDigestEmail(to, subject, '', requestedProjectId, digestOptions, requestKey)` | Explicit external side effect; separately authorize dispatch, use central ledger, retain UNKNOWN/no-blind-resend. |
+| Digest dispatch ledger | `apiGetPmoDigestDispatchLedger(requestedProjectId, limit)` | Ledger is central; filter entries by authorized project/portfolio scope. A read must not reconcile or mutate PENDING/UNKNOWN state. |
+| Digest schedule status | `apiGetDigestTriggerStatus(requestedProjectId)` | Read central per-project/PORTFOLIO configuration and global scheduler status; do not expose Script Properties internals. |
+| Digest schedule save | `apiSaveDigestTriggerConfig(payload, requestedProjectId)` | Explicit central configuration mutation; authorize schedule administration and record actor/scope/outcome. |
+
+The UI's selected Project_ID is not a database authority. It is acceptable only as a requested business scope that the server independently authorizes. The browser must never receive or supply a Spreadsheet_ID, Project_Database_ID, raw registry binding, or trusted context object.
+
+### 12.1 Role and permission matrix — target enforcement
+
+| Actor scope | CENTRAL project visibility | PROJECT database access | Module data visibility | Portfolio-only records |
+|---|---|---|---|---|
+| Administrator | Global scope only where existing accepted central role policy grants it | Still requires Project_ID, one ACTIVE/current verified registry binding and successful provisioning journal; Administrator does not bypass lifecycle gates | Existing role/module policy remains authoritative; no blanket implicit module grant is added by MDB06 | Global portfolio governance only through the existing explicit portfolio authority/action gate |
+| Project Director / other portfolio-authorized management role | Global or portfolio scope only where the accepted central role/permission policy explicitly grants it | Each selected project still passes registry/manifest/metadata verification and receives a server-created context | Independent module/action permission checks remain required; no inference from portfolio visibility | Portfolio Escalations, portfolio snapshots and global digest configuration require the specific portfolio authority rule |
+| Assigned project user (including project manager or client user) | Only active Project_ID assignments in CENTRAL, further restricted by page/action permissions | Only the assigned and independently authorized Project_ID; no access to unassigned projects | Only explicitly granted module/action permissions; assignment does not grant WBS, finance, procurement, workload, reports, export or audit by default | No global portfolio parent/link/snapshot visibility; only linked records for assigned projects where the existing contract permits |
+| Client role | Preserve current PPCS read-only access and existing assigned-project scope | Same assigned-project and registry gate as all roles | Preserve current read-only grants; no new presentation/publication permission or retired Client Presentation capability | No global portfolio governance access unless an already accepted explicit permission says otherwise |
+
+This matrix intentionally does not hard-code a new role-to-module grant table. The accepted CENTRAL `Role_Permissions`, active `Project_Assignments`, page gates, module gates and action gates remain the policy source. Any unresolved role-to-page/module row must fail closed rather than infer access from a display role name. All actors, including Administrator, pass registry and lifecycle verification before PROJECT storage access.
+
+### 12.2 Freshness and consistency contract refinement
+
+- The five accepted central summary provenance fields remain the only summary provenance fields: `Summary_Source_Database_ID`, `Summary_As_Of`, `Summary_Source_Watermark`, `Summary_Completeness_Status`, `Summary_Calculation_Version`.
+- A current portfolio response may consume a central summary only when its source database identity, V9/V2 manifest identity, source watermark, as-of value and calculation version match the trusted registry/summary contract. A stored row's presence alone is not evidence of freshness.
+- If the request reads detailed project sources as well as central progress/health summaries, it must not combine values from incompatible source watermarks. Where a consistent common read cannot be established, return the existing STALE/PARTIAL/UNAVAILABLE state and reasons; do not synthesize a new status enum.
+- No universal age threshold or TTL is established here. The source watermark and approved refresh/verification protocol determine whether the projection is current; an age-based threshold requires evidence and a separate approved operational policy.
+- PPC_HEALTH_V1 is inherited as approved policy. Portfolio code must consume the central derived result and its provenance, not independently calculate a second health status from partial report rows.
+
+### 12.3 Historical schema wording reconciliation
+
+Older MDB03 artifacts record the earlier MDB02 V1 target counts (CENTRAL 16 tabs / 236 headers; PROJECT 22 tabs / 386 headers). Those counts are historical design checkpoints and are superseded for MDB05 onward by the accepted V9 / CENTRAL V2 (15 tabs / 222 headers) / PROJECT V2 (21 tabs / 373 headers) contracts and hashes. MDB06 uses only the latter. Do not edit accepted historical MDB03 evidence to rewrite its original baseline; this cross-reference prevents accidental reuse.
+
+### 12.4 Remaining evidence limits
+
+- The UI call-site inventory above is static. It does not establish that every nested internal caller, alternate compatibility caller, or dispatcher route has been reconciled. Continue call-graph review for internal service composition and background jobs.
+- Employee_ID global uniqueness and completeness remain unproven. No cross-project person merge by Employee_Name is permitted.
+- Project fan-out cap, row-volume ceiling, execution-time budget and concurrency target remain unmeasured. Do not set numeric caps or TTLs in this design package.
+- No test, runtime, browser, live Sheets/Drive, trigger, email or performance operation was run.
