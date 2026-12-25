@@ -346,3 +346,9 @@ The findings register is **27 total: 4 Critical, 13 High, 10 Medium (F01–F27)*
 Name-level reconciliation is complete: 81 unique names in `PMS_API_ALLOWLIST_`; 81/81 in the endpoint matrix; 81/81 have declarations across 17 source files; zero missing or duplicate allowlist names. The source scan found 116 `api*` declarations including locked/internal helpers. Password login/logout are dispatcher exceptions, Google login is in the allowlist and specially handled, and public presentation-token retrieval is a separate route.
 
 Continue with deep endpoint call-graph review; this check does not close authorization-order, nested-service, storage, audit/recovery or regression-test coverage. No tests or runtime/live operations.
+
+## MDB03 checkpoint — WBS/lifecycle deep trace (2026-12-25)
+
+Section 49 documents project create/update/archive, overview, WBS/Gantt reads, baseline capture, weighted progress, leaf Activity/childless Module updates and Gantt quick update. Positive authorization-before-read paths are recorded. F28 (High): `apiQuickUpdateGanttActivityLocked_` looks up Task by Activity_ID and derives Project_ID before WBS_Schedule.edit. Future contract must authorize explicit Project_ID and validate registry before local lookup.
+
+Current register: **28 findings — 4 Critical, 14 High, 10 Medium (F01–F28)**. Continue deep endpoint call-graph and regression-test mapping; no source changes, test execution, runtime/live operations or WP-MDB04 start.
