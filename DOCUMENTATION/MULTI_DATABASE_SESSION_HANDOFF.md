@@ -358,3 +358,7 @@ Audit Section 39 traces Procurement/Financial CRUD and recovery, executive dashb
 ## 35. MDB03 presentation and lifecycle compatibility checkpoint — 2026-12-25
 
 Audit Section 40 completes source tracing for Client Presentation, public published-deck retrieval, module report export and lifecycle compatibility endpoints. Scope-options read still has a schema-creation side effect. Public presentation still uses 32-hex raw token lookup in the active workbook; target is a 64-hex hash-only CENTRAL index and project-local payload. Module reports require distinct view and export permission. V7 migration, Start Fresh, backup/template/restore and import aliases remain allowlisted; import is full restore. Start Fresh and V8 repair flags are true. Do not invoke or change them during MDB03. Next consolidate the complete endpoint matrix and formal exit report. No source/test/live changes.
+
+## 36. MDB03 consolidated endpoint matrix checkpoint — 2026-12-25
+
+Created WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md for all 81 allowlisted API names, with target ownership and permission/routing boundaries. Special password-login and public presentation routes are separately documented. Continue formal source cross-check for each endpoint's first authorization, tables, nested calls, mutation/audit/recovery path and regression test; do not treat the matrix as proof that every path has been fully verified. MDB03 remains design-only; tests run 0; no source/test/live changes.
