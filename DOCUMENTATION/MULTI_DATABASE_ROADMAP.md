@@ -246,3 +246,7 @@ Added a consolidated 81-endpoint storage/authorization/routing matrix covering t
 ## WP-MDB03 — authentication and scheduler deep trace checkpoint
 
 Deep source trace confirms login can create/extend auth schema, assignment-store errors are hidden as empty assignments, and user-admin writes are multi-step rather than durable-journal transactions. Project creation remains sequential Project/assignment/audit without provisioning or request-key idempotency. Scheduled digest worker calls a wrapped public digest API without an explicit trusted internal service identity. All are target design requirements; no source changes or runtime tests. MDB03 remains design-only.
+
+## WP-MDB03 — consolidated findings and exit gates
+
+Created the consolidated 18-item severity register (4 Critical, 9 High, 5 Medium) with evidence, acceptance criteria, downstream dependencies and ten formal exit gates. Matrix name coverage is complete for all 81 allowlisted endpoints, but exact nested call-graph verification remains open. MDB03 remains design-only and cannot close before formal evidence review and owner acceptance.
