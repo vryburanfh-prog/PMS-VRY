@@ -2,8 +2,8 @@
 
 **Status:** Design baseline — In Progress  
 **Authority:** Accepted MDB02 ownership allocation and ADR Sections 18–20; accepted MDB04 role manifests and key/reference contract.  
-**Source:** V8 source contract, 30 tabs / 469 ordered header positions.  
-**Target:** CENTRAL 16 tabs / 236 headers; PROJECT 22 tabs / 386 headers.
+**Legacy source sample:** V8, 30 tabs / 469 ordered header positions.  
+**Owner-directed active target:** V9 source schema 29 tabs / 456 headers; CENTRAL V2 15 tabs / 222 headers; PROJECT V2 21 tabs / 373 headers. The legacy V8 Client_Presentations tab is a known archive-only source tab.
 
 ## 1. Default field mapping rule
 
@@ -46,7 +46,7 @@ A source field absent from the target is never silently discarded. It must be as
 | Approvals | PROJECT / Approvals | Project_ID equals one canonical project. | Approval_ID | Exact 1:1 only after key type/format is valid. Validate Related_Main_WBS_ID and Related_Sub_WBS_ID within same project. Do not stringify a date-formatted key without owner-approved evidence. |
 | Procurement_Logistics | PROJECT / Procurement_Logistics | Project_ID equals one canonical project. | Procurement_ID | Exact 1:1; preserve quantities, currency, costs, vendor and status history; do not recalculate financial values. Validate optional WBS references locally. |
 | Financial_Monitoring | PROJECT / Financial_Monitoring | Project_ID equals one canonical project. | Financial_ID | Exact 1:1; preserve amount, currency, period and history; do not recalculate or round during transfer. |
-| Client_Presentations | PROJECT / Client_Presentations | Project_ID equals one canonical project. | Deck_ID | Preserve local deck payload and all source fields. Existing 32-hex Share_Token values are restricted legacy migration inputs only. Create central publication hash index only after token/deck/project verification; never copy plaintext token to CENTRAL, logs or exception reports. Keep legacy links governed by accepted MDB02 DR-08 transition. |
+| Client_Presentations (legacy V8) | SOURCE_ONLY_RETAINED | All original legacy rows retained in restricted source-retention artifact; no active target selector. | Deck_ID (source) | Owner-directed feature retirement. Do not migrate deck payload/metadata, raw Share_Token or token hashes to CENTRAL or PROJECT V2. No new publication index and no legacy token transition. Existing public links cease resolving after later source decommission deployment. |
 
 ## 3. Source-only retention
 
@@ -85,7 +85,7 @@ No transformation is approved by default. Before execution, profile and fixture-
 3. Approvals.Approval_ID: sample has a date-typed value where the target primary-key contract expects a stable identifier; obtain evidence/owner disposition before any coercion or migration.
 4. PMO_Snapshots: apply the source-contract selector Project_ID=PORTFOLIO for CENTRAL and a canonical real Project_ID for PROJECT; the sample has zero rows, so row-level behavior remains untested. Blank/unknown values are quarantined.
 5. Projects summary fields: calculate Overall_Planned_Progress and Overall_Actual_Progress from the verified WBS projection; treat Project_Health according to the accepted MDB02 derived-read-model rule, with the unresolved source/target contract recorded in Section 11.
-6. Legacy Client_Presentations token transition: verify each token/deck binding in restricted context and produce a hash-only index; no raw token in reports.
+6. Client_Presentations: owner has directed complete feature retirement. Preserve the legacy source tab/rows only in verified source retention; no target mapping, token hashing or publication index.
 7. Actual source snapshot freshness and backup identity remain unconfirmed.
 
 ## 7. Stop rule
@@ -147,3 +147,8 @@ The read-only projection function and persisted recalculation engine must be com
 **Safe migration disposition pending resolution:** preserve the original legacy Project_Health value exactly in the verified source-retention artifact and migration evidence; do not copy it into target CENTRAL as a verified derived value, do not infer a replacement, and do not silently discard it. Target Project_Health remains unavailable until a separate approved derivation contract and source input are defined. The progress percentage projection in Section 10 remains independently specified.
 
 This conflict must be resolved through an evidence-backed design decision before MDB05 can claim complete Projects-field mapping or before any Project_Health value is published in CENTRAL. No source code or data was changed.
+
+
+## 12. Owner-directed retirement and source archive rule — 2026-12-25
+
+The previous Client_Presentations PROJECT mapping and central token-index transition are superseded by the owner direction. No Client Presentation payload, Deck_ID, Share_Token or token hash is mapped into active target V2. Each legacy source row receives SOURCE_ONLY_RETAINED, with its exact source-row identity/checksum captured in the restricted retention manifest. The old V8 tab is recognized as an explicitly excluded legacy source table, not treated as an unexplained/unexpected tab. The Client role and its PPCS access are not part of this feature retirement.
