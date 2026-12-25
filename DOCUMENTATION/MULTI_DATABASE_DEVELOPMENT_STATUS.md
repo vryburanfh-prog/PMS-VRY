@@ -864,3 +864,8 @@ Section 73 of the scope audit now maps every one of the 81 allowlisted API names
 - One owner policy decision remains: DR-08, preserve existing 32-hex published presentation links through controlled hash migration or revoke/reissue.
 - Employee_ID global uniqueness is evidence-gated; no Employee_Name fallback. V7 migration endpoint is to be retired/disabled under V8-only governance; WBS depth endpoint remains a fixed no-op compatibility route until callers are confirmed absent.
 - Gate 2 is now PASS for source-level semantic evidence across all 81 allowlisted routes and special routes; defects remain open under F01–F29. Gates 1,3,4,6,7,8 PASS; Gates 5,9 PARTIAL; Gate 10 PENDING.
+
+
+## 83. Authoritative current MDB03 status — 2026-12-25
+
+Scope-audit Section 76 supersedes earlier interim gate summaries: Gates 1,2,3,4,6,7,8,9 PASS; Gate 5 PARTIAL pending owner acceptance of DR-01–DR-08; Gate 10 PENDING explicit WP-MDB03 exit acceptance. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Tests run 0. No source/test/live operations; MDB04 not started.
