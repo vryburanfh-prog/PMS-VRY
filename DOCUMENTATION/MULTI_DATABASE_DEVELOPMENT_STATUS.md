@@ -779,3 +779,11 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Unified digest calls public dashboard/alert/risk APIs and repeats active-workbook reads; target internal service composition with one typed context. Preserve server-side digest rebuild, request-key idempotency and UNKNOWN/no-blind-resend.
 - Phase 10 read shares the CRUD mutation lock for a tested consistent snapshot; do not remove without a measured replacement consistency contract.
 - Existing schedule-risk, digest-ledger and Phase 10 tests cover selected current behavior, not multi-DB registry/fan-out/provenance. No new finding; tests run 0; no source/test/live actions.
+
+
+## 73. Phase 10 CRUD and module-report review — 2026-12-25
+
+- Procurement/Financial save and delete paths authorize before identity lookup, use schema-aware physical adapters, enforce same-project/WBS scope and preserve audit compensation; deletes retain row values/formulas for recovery.
+- Project module report export uses a closed module map, distinct view/export permissions before reads, Progress source permission and Assigned_Project_ID for Team Workload.
+- Preserve these controls; move storage to verified PROJECT context and central audit/journal/outbox. Phase 10 lock remains an intentional tested snapshot consistency contract.
+- Existing tests cover selected schema, permissions, CRUD compensation and formula restoration, not multi-DB registry/context/journal. No new finding; tests run 0; no source/test/live actions.
