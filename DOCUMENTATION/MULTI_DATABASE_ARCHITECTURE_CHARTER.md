@@ -190,3 +190,12 @@ After WP-MDB01 through WP-MDB08 have individually passed their exit gates, the p
 PG-01 is a mandatory programme-level gate, not a ninth WP. WP-MDB08 covers controlled test-environment runtime checks, migration rehearsal, rollback evidence and cutover-readiness assessment. PG-01 then validates the integrated solution under actual Apps Script, Google Sheets and browser conditions using an explicitly approved validation environment and protocol.
 
 The programme must not be declared operationally complete until PG-01 has an evidence-backed exit decision accepted by the user. PG-01 does not authorize production migration, deployment, production data/schema/permission changes, source-database retirement or merge. Each such action requires separate explicit owner authorization. Live validation itself must also have an approved target and scope; no production mutation is implied.
+
+
+## Current programme checkpoint — 2026-12-25
+
+WP-MDB01, WP-MDB02 and WP-MDB03 are Closed / Accepted. The owner explicitly accepted WP-MDB03 formal exit; Gates 1–10 passed and DR-01–DR-07 plus DR-08 Option A are binding.
+
+WP-MDB04 — Provisioning & Initialization Design — has started in design-only mode on `pms-multidb/project-isolated-databases`. Its scope is new-project Save Project provisioning, exact PROJECT-role initialization, verification, activation, idempotency and failure recovery. No source/test changes or test execution are authorized in MDB04. No live spreadsheet/Drive/permission/Script Property/trigger/email/deployment operation, migration, merge, cutover or production use is authorized.
+
+The active target remains V8-derived CENTRAL 16 tabs / 236 headers and PROJECT 22 tabs / 386 headers. The existing full V8 template builder must not be reused as the project initializer. Existing-project migration remains MDB05; portfolio aggregation/security remains MDB06; controlled implementation remains MDB07; runtime/rehearsal remains MDB08; PG-01 remains the mandatory final integrated live-validation gate.
