@@ -292,3 +292,7 @@ Section 51 documents pre-authorization record lookups in Progress Log save, Week
 ## WP-MDB03 checkpoint — cross-module employee identity review
 
 The full Code.gs scan found three `Employee_ID || Employee_Name` cross-project aggregation keys: Team Workload, Executive Dashboard and Alert Thresholds. F26 evidence was expanded to all three. The target remains globally stable Employee_ID only, with missing/unstable identity reported rather than merged. No new finding; no source/test changes or tests run.
+
+## WP-MDB03 checkpoint — read-path and export authorization review
+
+Section 53 documents positive permission-before-read controls in Project Reference Names, Employee Directory, Project Overview, Gantt/Baselines and module/CSV export endpoints. These do not yet supply the accepted registry ACTIVE/current verification gate or typed PROJECT context. Employee Directory confirms F27; portfolio CSV read-before-filter reinforces F03. No new finding; no source/test changes; tests run 0.
