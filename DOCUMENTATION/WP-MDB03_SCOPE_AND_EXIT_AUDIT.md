@@ -1310,3 +1310,36 @@ A targeted source scan searched the full current `SOURCE_CODE/Code.gs` for cross
 - This scan found exactly three `empId || empName` occurrences in Code.gs. It does not prove other source files or external consumers have no similar logic; those remain subject to final full-source and consumer review.
 
 No additional finding is added; F26 evidence is expanded. No source/test changes, tests run 0, and no live operations.
+## 53. Project reference, employee directory, overview, Gantt and export read-path trace — 2026-12-25
+
+This batch traced selected read endpoints and their first authorization/record access sequence in the current Code.gs source. It distinguishes existing positive permission ordering from the missing multi-database registry/context boundary.
+
+### 53.1 Project reference names and employee directory
+
+- `apiGetProjectReferenceNames(Project_ID)` validates nonblank Project_ID, authenticates, calls `assertProjectAssignment_`, then checks composite WBS_Schedule and Team_Workload source permissions before reading Module/Activity/Task, Team_Workload and Projects rows. Its authorization-before-read order is positive and must be preserved. It still reads all datasets through the active-workbook generic helper; target must pass the ACTIVE/current registry gate and use one verified PROJECT context. The Project name is CENTRAL-owned; WBS and workload reference rows are PROJECT-owned.
+- `apiGetProjectEmployeeDirectory(Project_ID)` calls `assertPermission_('Team_Workload','view',Project_ID)` before reading workload rows, which is positive. It then groups by lower-cased Employee_Name and retains the first Employee_ID, confirming F27's row-order-dependent identity collapse. Target identity key must be Employee_ID; rows without a stable ID should be separately reported, not name-deduplicated.
+- These paths do not create new findings: F01 covers missing trusted database context/registry resolution; F27 covers display-name deduplication.
+
+### 53.2 Project overview
+
+- `apiGetProjectOverviewData(Project_ID)` checks Projects.view and composite source permissions (WBS_Schedule, Deliverables, Risks, Issues, Milestones, Weekly_Reports) before the first Project lookup. Approval rows are read only for Administrator or a user with Approvals.view. This is positive permission-first behavior.
+- After authorization, it reads Project metadata plus Module/Activity/Task, Deliverables, Risks, Issues, Milestones, Weekly_Reports and conditionally Approvals. Target split: Projects and policy from CENTRAL; all execution/control datasets from the verified PROJECT database; audit and operation evidence centrally. Preserve conditional Approvals access and data redaction.
+- It calculates progress and current ISO reporting week in application code. The static review does not assess correctness of every calculation or live timezone behavior.
+
+### 53.3 Gantt and WBS read endpoints
+
+- `apiGetGanttAndBaselines(Project_ID)` checks Gantt_Chart.view before Project lookup, then reads Project, Module/Activity/Task, Schedule_Dependencies and Project_Baselines. This is positive permission ordering, but all reads still use active-workbook storage. Target requires central Project metadata and one registry-verified PROJECT context for the local hierarchy, dependencies and baselines.
+- `apiGetProjectWbsAndSchedule` similarly uses project/module permissions before reading WBS/schedule sources; its full path remains subject to the same trusted resolver, strict local manifest and read-only dependency-integrity rules.
+- Existing orphan-task and dependency-integrity diagnostics are read-only and must remain observational; no automatic repair is authorized by these read APIs.
+
+### 53.4 Export paths
+
+- `apiGetProjectModuleReportData(Project_ID,moduleKey)` validates a closed module map, checks module view and export permissions before reading Project and module data. Project Progress additionally requires WBS_Schedule.view. Team Member progress rows are restricted to the submitting user. Procurement/Financial module reads take the Phase 10 mutation lock. Target must preserve closed map, export authorization, row scoping and central export audit while sourcing project records only from verified PROJECT context.
+- `apiExportScopedDatasetCsv(datasetKey,Project_ID)` validates a closed dataset key and checks dataset export permission before project-scoped reads. Portfolio mode checks Projects.view and WBS_Schedule.view (or Administrator), then reads all shared Module/Activity/Task rows before filtering eligible projects. This reinforces F03's filter-before-fan-out defect. Export audit occurs after CSV serialization; audit failure returns an uncertain result and withholds verified success. Preserve this no-false-success behavior and make audit provenance central.
+- Export operations are data egress; central audit must capture actor, scope, dataset, outcome and Operation_ID without duplicating sensitive export payloads.
+
+### 53.5 Regression-test mapping and limits
+
+Existing WBS/Gantt tests are related to authorization and hierarchy integrity, and export tests may cover allowlists/permissions, but this batch did not confirm exact tests asserting (a) each endpoint's first local read follows assignment + module authorization + registry verification, (b) no active-workbook fallback, or (c) central export audit with cross-database provenance. Treat those as explicit required tests in MDB07. No test files were executed.
+
+Source reviewed: `SOURCE_CODE/Code.gs` — `apiGetSessionContext`, `apiGetBootstrapData`, `apiGetProjectReferenceNames`, `apiGetProjectEmployeeDirectory`, `apiGetProjectOverviewData`, `apiGetProjectWbsAndSchedule`, `apiGetGanttAndBaselines`, `apiGetProjectModuleReportData`, `apiExportScopedDatasetCsv`. No source/test changes; no tests or live operations.
