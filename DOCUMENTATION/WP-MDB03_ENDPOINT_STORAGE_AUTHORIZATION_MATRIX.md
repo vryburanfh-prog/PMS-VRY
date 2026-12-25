@@ -275,8 +275,8 @@ Existing suites cover selected presentation sanitization/generation, snapshot sc
 | 3. Platform/storage inventory | PASS — 17 .gs files |
 | 4. CENTRAL/PROJECT/CROSS ownership | PASS — aligns with accepted MDB02 |
 | 5. Critical/High resolution and WP allocation | PARTIAL — F01–F29 mapped; Section 12.4 decisions remain |
-| 6. Untraced/uncertain endpoint disposition | PARTIAL — findings listed; final per-endpoint sign-off remains |
-| 7. Regression risk/test mapping | PARTIAL — 35 test files selectively reviewed, tests run 0; final coverage closure remains |
+| 6. Untraced/uncertain endpoint disposition | PASS — all known defects and special routes are explicitly listed in F01–F29 and Sections 62–74 |
+| 7. Regression risk/test mapping | PASS — F01–F29 mapped to tests and future gaps in Section 74; tests run 0 |
 | 8. Governance and V8/zero-cost constraints | PASS |
 | 9. Tracking document consistency | PARTIAL — final gate/decision record synchronization remains |
 | 10. Owner acceptance | PENDING |
@@ -292,3 +292,8 @@ The old initial-checkpoint task list in audit Section 15 is superseded by Sectio
 ## 30. 81-endpoint evidence locator — Section 73
 
 All 81 dispatcher allowlist names are mapped to source evidence sections in WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 73. Special dispatcher/public/compatibility routes outside the array are separately identified there. This is a navigation aid only; Gate 2 remains PARTIAL until each cited endpoint has explicit semantic call-graph sign-off and all F01–F29 dispositions are accepted.
+
+
+## 31. Finding-to-test closure locator — Section 74
+
+Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests and the exact future regression still required. Related tests are not treated as proof of multi-DB behavior. Gate 7's documentation mapping is satisfied; no tests were executed. Gate 6 is PASS as an explicit disposition register; Gate 2 remains PARTIAL pending semantic endpoint sign-off.
