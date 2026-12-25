@@ -96,3 +96,17 @@ Open MDB04 items:
 
 ## Next permitted action
 Continue MDB04 design review from the exact current repository HEAD. Structural manifests and hashes are recorded; focus next on semantic key/reference cross-review, initializer/verifier completeness, Drive ACL evidence boundaries and failure-injection coverage. Do not ask the user to repeat accepted decisions or allocate individual tabs. Do not begin implementation or live operations.
+
+
+
+## 2026-12-25 cross-review continuation addendum
+
+The latest design cross-review is recorded in `WP-MDB04_SCOPE_AND_EXIT_AUDIT.md` Section 11 and `MULTI_DATABASE_DEVELOPMENT_STATUS.md` Section 89. It verified the V8 role-allocation arithmetic, source primary-key alignment, project-local reference boundaries and compatibility of the effective ACTIVE gate with accepted MDB03 DR-01–DR-07. It also corrected the initializer/journal order: `PROJECT_METADATA_WRITTEN` follows metadata flush/read-back and precedes `PROJECT_MANIFEST_INITIALIZED` after full 22-tab/header/metadata read-back.
+
+**Next permitted MDB04 design-only work:**
+1. Complete a detailed read-only initializer/verifier contract review, including exact read-back evidence and handling of unexpected blank/default sheets, formulas, hidden/protected sheets and duplicate/extra tabs.
+2. Map every failure-injection point to the 17-step journal sequence, state transition, retry rule and evidence source; ensure no failure can cause a blind Drive create or destructive cleanup.
+3. Close the Drive ACL/effective-identity evidence boundary: specify what static design can establish versus what only MDB08 non-production runtime rehearsal can prove.
+4. Complete the WP-MDB04 exit audit and present it for explicit owner acceptance.
+
+Do not edit source/tests or execute tests in MDB04. Do not create spreadsheets or change Drive permissions, Script Properties, triggers, email, deployments, production data, migration, merge, cutover or production state. Keep MDB05–MDB08 and PG-01 gated until their own authorization.
