@@ -1736,3 +1736,26 @@ This batch traced the locked mutation handlers and relevant existing test suites
 
 - This batch adds no new finding. F03/F09/F13/F17/F20/F21/F26 continue to cover pre-filter portfolio reads, scheduler/digest context, cross-file uncertainty, nested public wrapper calls, digest reconciliation and employee identity. Preserve positive permission-before-read, source validation, bounded user options, digest server rebuild and no-blind-resend semantics.
 - No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser or email operations were performed.
+
+
+## 66. Procurement/Financial CRUD and project-module report export trace — 2026-12-25
+
+### 66.1 Procurement and Financial writes
+
+- `apiSaveProcurementItem` and `apiSaveFinancialItem` run under the shared Phase 10 mutation lock, require Project_ID, and check the relevant create/edit permission before schema compatibility checks and existing-record identity lookup. Updates verify record ownership and WBS Module scope before persistence.
+- Both paths use the Phase 10 physical-schema adapter, fail closed when required fields cannot be mapped safely, and preserve legacy/canonical compatibility without deleting raw fields. Updates retain prior values and attempt rollback when primary audit fails; create paths recover/inspect insert uncertainty. Preserve these field/identity/compensation controls.
+- `apiDeleteProcurementItem` and `apiDeleteFinancialItem` check delete permission before record lookup, verify Project_ID ownership, capture physical row values and formulas, delete, invalidate cache and audit. Failed row deletion invokes recovery helpers; audit/compensation outcomes are surfaced. Preserve formula-aware recovery and no-cross-project deletion.
+- These paths still resolve active-workbook storage and use script-wide lock/cache. Target project-local typed context and central audit/journal/outbox; physical row indexes and storage adapters remain server-only. Operation_ID must be reserved centrally before writes rather than inferred after the event.
+- `tests/phase10_schema_adapter.test.js` explicitly covers permission-before-identity lookup, project-scoped CRUD, canonical/legacy conflict handling, duplicate identities, create/update/delete compensation, formula restoration and shared lock serialization. This is positive existing coverage, but not proof of multi-DB context, registry verification or durable central journaling.
+
+### 66.2 Project module reports
+
+- `apiGetProjectModuleReportData` uses a closed module-to-table map; rejects unknown module keys before reads; checks module view and export permissions before Project lookup and source-table reads. Project Progress export additionally requires WBS_Schedule.view. Team Workload rows are scoped by Assigned_Project_ID; other module rows use Project_ID.
+- It preserves submitter scoping for Project Team Member Progress exports and performs central audit after report generation. Phase 10 report reads share the Phase 10 lock for a consistent snapshot.
+- Preserve the closed export allowlist, distinct export permission, submitter scoping, Assigned_Project_ID semantics, and audit behavior. Target local PROJECT reads and central export audit, with no client-supplied database selector.
+- Existing report/CSV tests cover selected closed-map, permission and output-sanitization behavior. They do not prove registry-before-open, cross-project same-ID isolation or cross-file export audit reconciliation.
+
+### 66.3 Findings and conclusion
+
+- No new finding is added. Positive authorization-before-lookup and compensation controls should be preserved; F01/F03/F06/F12/F13/F14/F18 continue to govern active-workbook routing, remaining save-path ordering, durable operation/audit correlation, lock scope and export egress controls.
+- No source/test files changed; tests run: 0; no live Sheets/Drive/runtime/browser or email operations were performed.
