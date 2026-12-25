@@ -596,3 +596,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Findings register now contains 25 items: 4 Critical, 13 High and 8 Medium. Count arithmetic was corrected after Sections 44–45.
 - New findings F19–F25 include Project Controls pre-auth lookup, digest reconciliation pre-auth lookup, digest listing mutation during read, nested active-workbook services, ensure-tab read side effects, cross-context audit/recovery gaps and User List auth-schema creation during read.
 - No source/test changes; tests run 0; no live operations. MDB03 remains In Progress — Design Only.
+
+## 53. WP-MDB03 endpoint trace update — 2026-12-25
+
+- Reconciled `apiGetClientProjectOptions`, `apiGetProjectReferenceNames`, `apiGetProjectEmployeeDirectory` and `apiGetTeamWorkloadData` against current `SOURCE_CODE/Code.gs`.
+- Confirmed `apiGetProjectReferenceNames` checks assignment and composite WBS_Schedule / Team_Workload permissions before reading; its future storage must still be split CENTRAL project metadata and verified PROJECT references.
+- Confirmed `apiGetClientProjectOptions` filters Projects by Client assignment but does not yet check the project DB registry's ACTIVE/current verification gate before listing the project as selectable.
+- Confirmed `apiGetTeamWorkloadData` reads all Projects and all Team_Workload rows before filtering visible project IDs, reinforcing F03. It also uses Employee_Name as an aggregation fallback when Employee_ID is absent.
+- Confirmed `apiGetProjectEmployeeDirectory` deduplicates by display name and keeps the first Employee_ID.
+- Added F26 and F27 (both Medium) to the findings register. The workload pre-filter read is recorded as further evidence for F03, not as a duplicate finding.
+- WP-MDB03 remains Design Only. No source/test files changed, no tests run, no live operations performed.
