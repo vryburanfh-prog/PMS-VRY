@@ -146,8 +146,8 @@ PROJECT has 20 V8 source tabs / 349 headers plus Project_Database_Metadata / 10 
 | MDB04-02 | CENTRAL reservation, Project_ID allocation, lock boundary and journal ordering are defined | Partial |
 | MDB04-03 | Drive identity, folder configuration, unique resource marker and access model are defined | Partial; actual ACL behavior Not Tested |
 | MDB04-04 | UNKNOWN create/move outcome and orphan/duplicate reconciliation are safe and deterministic | Partial |
-| MDB04-05 | Exact PROJECT manifest, ordered tabs/headers, requiredness and infrastructure rows are frozen | Partial — hashes/semantic keys pending |
-| MDB04-06 | Initializer and independent read-only verifier contracts are complete | Partial |
+| MDB04-05 | Exact PROJECT manifest, ordered tabs/headers, requiredness and infrastructure rows are frozen | Pass — canonical order/counts and structural SHA-256 recorded; implementation must independently reproduce |
+| MDB04-06 | Semantic primary-key/reference policy, initializer and independent read-only verifier contracts are complete | Partial — key/reference rules documented; implementation-level verifier details and cross-review remain |
 | MDB04-07 | ACTIVE predicate is unambiguous and fail-closed | Partial — requires cross-review against MDB03 implementation descriptor |
 | MDB04-08 | Failure injection and regression suite cover every step and retry path | Partial — tests specified, not run |
 | MDB04-09 | Scope, security, zero-cost and no-production constraints pass | Pass at design checkpoint |
@@ -188,3 +188,16 @@ A criterion cannot pass solely because a document exists. The final exit audit m
 - Exit audit: not started; this file is the live scope and evidence log.
 - Owner design acceptance: pending.
 - Next permitted action: complete manifest/hash and key/reference review, cross-review state transitions and activation predicate, then assemble MDB04 exit audit for owner acceptance. Do not start MDB05/MDB06/MDB07 implementation or perform live operations by inference.
+
+
+## 12. Canonical manifest checkpoint — 2026-12-25
+
+The canonical ordered role manifests are now defined in `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md`. The source V8 header array baseline was re-fetched at blob SHA `a754afc5e355cfe349435f63f6d9601c57669826`. The manifest definitions contain CENTRAL 16 tabs / 236 headers and PROJECT 22 tabs / 386 headers, with every role-owned tab required.
+
+Recorded SHA-256 values:
+- CENTRAL / `PMS_CENTRAL_V1`: `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8`
+- PROJECT / `PMS_PROJECT_V1`: `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6`
+
+The canonical payload includes schema family, role, contract version and the exact ordered tab/header arrays with required=true. The SHA-256 routine was checked against the standard `abc` vector. These values are design evidence; MDB07 must independently reproduce them from source constants and pin them in regression tests. They are not evidence of an implemented or live workbook.
+
+The primary-key and project-local reference contract has been added to the manifest specification using the accepted V8 primary-key map and WP-MDB01 reference inventory. MDB04-05 is now Pass at design level. MDB04-06 remains Partial pending full semantic cross-review and detailed verifier/initializer sequence review. No source/test/live operations occurred.
