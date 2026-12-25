@@ -641,3 +641,14 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Existing `tests/wbs_leaf_regression.test.js` covers guard rules, deletion blockers, weight approvals and schedule-date validation, but does not establish authorization-before-first-lookup for every save endpoint or registry-gated project resolution.
 - No new finding added; F03 reinforced. F28 remains separate for Gantt quick update.
 - Current register remains 28 findings (4 Critical, 14 High, 10 Medium). No source/test files changed and no tests run.
+
+## 58. Progress/report/workload and procurement/financial endpoint trace — 2026-12-25
+
+- Section 51 of WP-MDB03 traces Progress Log, Weekly Report, Team Workload and Procurement/Financial endpoint ordering.
+- F03 is reinforced by pre-authorization record lookups in Progress Log save, Weekly Report save and Team Workload assignment save; these are not duplicate findings.
+- Positive ordering to preserve: Progress Log delete/review; Weekly Report delete/void; Team Workload delete; Procurement/Financial save/delete; Procurement/Financial reads and reconciliation export check permissions before the first local record/data lookup.
+- Progress approval and later schedule application are separate persistence stages; target must preserve approved evidence and reconcile failed application.
+- Procurement/Financial read and reconciliation export currently take a mutation ScriptLock despite being read-only; reinforces F14 lock-contention concern.
+- Added F29 (Medium): Client project selector does not require ACTIVE/current registry verification and successful provisioning journal before presenting a project as operationally selectable.
+- Current register: **29 findings — 4 Critical, 14 High, 11 Medium (F01–F29)**.
+- No source/test files changed; tests run 0; no live Apps Script, Sheets, Drive, browser, trigger, migration, deployment or merge operations.
