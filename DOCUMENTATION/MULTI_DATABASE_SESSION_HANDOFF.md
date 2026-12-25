@@ -738,3 +738,10 @@ Next work remains MDB05 design-only: finish field-level exception dispositions a
 The static sample ledger now recommends conservative handling if the workbook is confirmed authoritative: source-retain/quarantine duplicate Audit_ID rows, fourteen Approved cross-project progress logs, the invalid Module-only rejected log and the date-typed Approval_ID; migrate the valid Activity-only rejected log unchanged; migrate Weekly_Reports unchanged; migrate legacy presentations only after trusted token/deck verification and hash-only central index creation. These are recommendations, not approvals or execution.
 
 The reconciliation design now requires a stable migration-only Source_Row_Identity for every row, mutually exclusive/exhaustive dispositions, and multiplicity-aware comparison for duplicate-key source rows. Do not rely on key-set equality alone. Continue with cross-artifact reconciliation and exit-criteria assessment. No tests, source edits, live operations or data movement.
+
+
+## 15. MDB05 PMO scope and JSON profile — 2026-12-25
+
+The PMO_Snapshots selector is now grounded in the accepted MDB01 scope field: Project_ID=PORTFOLIO goes to CENTRAL; a canonical real Project_ID goes to its PROJECT DB; blank/unknown/conflicting values are quarantined. The sample has zero snapshot rows, so no empirical partition test is possible.
+
+Sample JSON syntax checks passed for all populated Client_Presentations Selected_WBS_JSON / Deck_JSON values and all populated Audit_Logs Previous_Value / Updated_Value values. Both Project_Baselines Snapshot_JSON cells are blank. This is syntax-only evidence; no semantic transformation fixtures or live behavior were tested. Data validation: three rules across Projects and Schedule_Dependencies. Continue the remaining exception dispositions and mapping/exit review; no source/test/live operations.
