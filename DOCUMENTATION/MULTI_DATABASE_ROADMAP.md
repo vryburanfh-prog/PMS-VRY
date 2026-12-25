@@ -339,3 +339,8 @@ Section 61 confirms User update/status authorization-before-read and last-Admini
 ## WP-MDB03 checkpoint — WBS-depth, readiness/authentication and restore aliases
 
 Section 62 confirms the WBS-depth endpoint is a compatibility no-op (fixed depth 2) with useful assignment/role-before-read ordering. Readiness and session context remain active-workbook based; assignment-store outage is still conflated with empty assignments (F15). Login retains credential safeguards but creates/extends auth schema before validation and persists session before audit; target is pre-provisioned CENTRAL auth plus durable reconciliation. Import alias is a full restore, not selective import; preserve the existing safety gates and separate source from destination. No new finding; no source/test/live actions.
+
+
+## WP-MDB03 checkpoint — WBS and module mutation ordering
+
+Section 63 rechecked WBS archive/delete, Progress Log review/delete, Weekly Report delete/void and Team Workload delete. Preserve positive permission-before-lookup controls, hierarchy/history/dependency blockers, immutable reviewed evidence, report retention, Assigned_Project_ID ownership and partial-failure handling. F03 remains open for save-handler pre-authorization lookups; F06/F13 remain for non-durable cross-file mutation tracking. Continue remaining endpoint and exit-gate review. Design only; no source/test/live operations.
