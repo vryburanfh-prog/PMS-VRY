@@ -368,3 +368,7 @@ Current findings: 29 total (4 Critical, 14 High, 11 Medium). Continue remaining 
 ## MDB03 continuation — cross-module employee identity review
 
 F26 now covers all three Code.gs cross-project rollups that fall back from Employee_ID to Employee_Name: Team Workload, Executive Dashboard and Alert Thresholds. Preserve the accepted globally stable Employee_ID-only rule; do not merge missing-ID records by display name. F27 remains project directory name-deduplication. Continue remaining endpoint call-graph and test-evidence review; design-only, no tests/live operations.
+
+## MDB03 continuation — read-path/export review
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 53. Preserve existing permission-before-read ordering in Project Reference Names, Employee Directory, Project Overview, Gantt/Baselines and module/CSV exports, then add the accepted central registry ACTIVE/current verification and typed PROJECT context before local reads. F27 is confirmed by Employee Directory display-name deduplication; F03 is reinforced by portfolio CSV reading all WBS rows before filtering eligible Projects. Project Overview conditionally reads Approvals only for Administrator/Approvals.view. Export audit failure must not report verified success. No new finding. Continue remaining source files, nested calls and test mapping; design-only.
