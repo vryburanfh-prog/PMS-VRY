@@ -307,3 +307,8 @@ Scope-audit Section 75 records recommended defaults DR-01–DR-07 for central co
 ## 33. Authoritative current exit disposition — Section 76
 
 Current authoritative status (supersedes older interim checkpoint statements): Gates 1, 2, 3, 4, 6, 7, 8 and 9 PASS; Gate 5 PARTIAL pending DR-01–DR-08 owner decisions; Gate 10 PENDING explicit WP-MDB03 exit acceptance. No MDB04 start.
+
+
+## 34. Owner acceptance recorded — Section 77
+
+On 2026-12-25 the user accepted DR-01–DR-07 and DR-08 Option A (controlled preservation/hash migration of legacy presentation links; 64-character tokens for new publications). Gate 5 is PASS. Gate 10 remains pending formal WP-MDB03 exit acceptance. Design approval only; no implementation or live operations.
