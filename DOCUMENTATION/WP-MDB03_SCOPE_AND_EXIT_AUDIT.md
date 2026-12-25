@@ -1532,3 +1532,32 @@ The later validation is meaningful and must be preserved, but it cannot undo the
 Preserve Gantt's measurement-method restrictions (quantity/binary values are derived/approval-controlled), privileged manual progress correction with documented reason/evidence, and parent-chain/archive checks. Preserve permission-before-read behavior in the ordinary Gantt and WBS read endpoints. Add future tests that specifically assert F28 rejects an unauthorized or mismatched Project_ID before any Task/Module/Activity lookup, and that same Activity_ID in two project DBs cannot cross-read or mutate. Add portfolio tests for central filter-before-fan-out, registry gate, bounded concurrency and explicit incomplete-source reporting. Existing test inventory does not yet prove these multi-DB properties.
 
 No new finding is added. F03, F28 and F29 remain the governing entries. No source/test files changed; tests run 0; no live operations.
+
+
+## 60. Exact regression-test mapping for Gantt quick update and V8/V7 contract drift — 2026-12-25
+
+The test source was re-read against Sections 58–59 to distinguish existing domain regression coverage from missing multi-database assertions.
+
+### 60.1 Gantt quick update test
+
+- `tests/wbs_leaf_regression.test.js` includes a Gantt quick-update failure test. It stubs `findRecordRowById_` to return the Task and parent records, stubs `assertPermission_` as an unconditional success, and verifies that a later progress-rollup failure is audited while the Task persistence remains visible. This is useful coverage for the partial-failure path, but it does not assert that authorization precedes the first Task lookup. It does not pass an explicit Project_ID to the quick-update API, test mismatched Project_ID, test same Activity_ID in two project DBs, or exercise the registry resolver. Therefore it does not close F28.
+- `tests/progress_wbs_permission.test.js` checks composite Progress/WBS read permission behavior for `apiGetProgressAndWeeklyReports`; it does not cover quick-update first-read ordering or registry verification.
+- `tests/api_dispatch_contract.test.js` checks allowlist/dispatcher behavior and selected operation-level guards. It does not assert every endpoint's first local read, nested public API call graph or typed context binding.
+
+### 60.2 Project Controls and snapshot tests
+
+- `tests/project_controls_server_validation.test.js` covers field allowlists, server-owned Project_ID, validation, WBS parent/project scope and uncertain mutation responses after audit failure. Its save harness supplies an existing-record lookup and permission stub but does not assert that permission/registry authorization precedes the lookup. It does not prove separate-database isolation or durable central journal/outbox semantics.
+- `tests/pmo_snapshot_scope.test.js` covers visibility filtering, portfolio snapshot scope and some ordering around metric calculation. It does not prove central registry validation, typed PROJECT context, bounded multi-database fan-out, no ensure-tab side effect or central journal/outbox reconciliation.
+- `tests/pmo_digest_dispatch_integrity.test.js` covers no-send on source permission failure and selected UNKNOWN/reconciliation behaviors, but not the target central ledger resolver, authorization-before-ledger-lookup, typed trigger service identity or multi-project bounded scheduler.
+- `tests/client_presentation_public_sanitization.test.js` currently exercises the 32-hex raw-token lookup contract. It must be deliberately replaced with the accepted 64-hex/hash-only central index and project-local payload tests when the later implementation is authorized; do not keep the legacy token test as proof of target security.
+
+### 60.3 V8/V7 test and UI contract drift
+
+- Current `DatabaseSchema.gs` declares schema version 8. The source integrity verifier requires V8 with 30 tabs. However, `tests/api_dispatch_contract.test.js` still asserts `PMS_DATABASE_SCHEMA_VERSION_ = 7`, expects a V7 30-tab/462-header UI message, and expects template creation to remain disabled under the V7 explanation. This is a stale regression assertion relative to the accepted V8-only source/target contract and must be reconciled during controlled test modernization; it is not evidence that V7 is an approved target.
+- This exact test drift reinforces F10 and the need for a single V8 manifest contract across source, UI, test fixtures and lifecycle operations. The target project database manifest is a role-specific subset/extension derived from V8, not a V7 alternative.
+
+### 60.4 Required MDB07 assertions
+
+Add explicit tests that: (a) quick Gantt update requires Project_ID and authorizes/validates registry before any Task lookup; (b) the same Activity_ID in two project DBs cannot cross-read or mutate; (c) Project Controls save rejects unauthorized requests before lookup; (d) Project Controls delete/update plus audit are journal/outbox reconciled; (e) snapshot capture/replay uses verified local context and central idempotency; (f) digest reconciliation authorizes before ledger lookup and uses durable central ledger; (g) trigger worker uses a typed service identity and bounded project fan-out; (h) public deck token lookup uses a 64-hex token hash and local payload; (i) schema source/UI/test fixtures agree on V8 and role-specific manifests. These are future test requirements, not tests executed in MDB03.
+
+No new finding is added. Existing findings F03/F08/F09/F10/F11/F13/F17/F19/F20/F22/F23/F24/F28 remain the governing entries. No source/test files changed and no tests were run.
