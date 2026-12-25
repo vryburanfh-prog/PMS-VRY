@@ -336,3 +336,7 @@ Latest trace covered `apiGetClientProjectOptions`, `apiGetProjectReferenceNames`
 - No source/test files changed; no tests run; no live Sheets/Drive/runtime actions.
 
 Next: continue exact reconciliation of remaining allowlisted endpoints and dispatcher/service call paths; map each to actual tests without executing them; maintain honest coverage limitations. Do not close MDB03 until every exit gate has evidence and the user accepts. Do not begin MDB04 or implementation.
+
+## Current count and branch verification correction — 2026-12-25
+
+The findings register is **27 total: 4 Critical, 13 High, 10 Medium (F01–F27)** after F26/F27. Earlier 25-finding counts are historical checkpoints. The branch compare from prior HEAD `328eef3e459457735a8206ec2bf43f0338cd970a` shows six documentation-only commits, zero source/test changes. Continue endpoint/call-graph reconciliation; do not close MDB03 or begin MDB04/implementation without the required exit evidence and owner acceptance.
