@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01, WP-MDB02 and WP-MDB03 Closed / Accepted; WP-MDB04 In Progress — Design Only  
+**Programme state:** WP-MDB01, WP-MDB02, WP-MDB03 and WP-MDB04 Closed / Accepted; WP-MDB05 Not Started  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -30,7 +30,7 @@ Each WP has a dedicated scope-control file. That file is binding for its scope, 
 | MDB01 | Current-State Database Dependency Audit | Inventory current spreadsheet access, persistence, ownership, scoping, API consumers, tests and operational paths. No code changes. | Source-to-database inventory, table ownership candidates, dependency map, uncertainty register, audit conclusion. | User accepts baseline before MDB02. |
 | MDB02 | Target Architecture & Data Ownership Design | Define central/project data boundaries, registry, identity/access model, lifecycle, references, audit, schema versioning and failure semantics. | Architecture decision record, table allocation matrix, sequence/data-flow diagrams, risk and decision log. | Explicit user approval of target architecture. |
 | MDB03 | Database Context / Access Layer Design | Define server-side project resolution, trusted context propagation, access boundary and transition strategy from implicit active spreadsheet. | API/function contract, complete call-site migration map, authorization/failure matrices, threat cases, regression specification and compatibility plan. | Closed / Accepted — owner accepted all ten exit gates. |
-| MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, role manifest/initializer contract, activation predicate, API/record write-order map and test cases. | In Progress — Design Only; MDB04-01–09 pass at design/specification level; MDB04-10 owner acceptance pending. |
+| MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, role manifest/initializer contract, activation predicate, API/record write-order map and test cases. | Closed / Accepted — Design Complete; owner acceptance recorded 2026-12-25. No implementation/runtime authorization. |
 | MDB05 | Existing Data Migration Design | Plan extraction, transformation, identity preservation, reconciliation, rollback and source retention for existing projects. | Per-table mapping, migration manifest, control totals, reconciliation rules, rollback/recovery rehearsal plan. | Separate explicit migration approval. |
 | MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | Design approval before aggregation implementation. |
 | MDB07 | Controlled Implementation & Regression | Implement only approved MDB02–MDB06 designs in small, traceable increments; source/mock tests only until runtime gate. | Change log, commit/test evidence, regression matrix, security/isolation evidence, updated docs. | Per-change approval where scope or contract changes; no merge/deploy. |
@@ -44,9 +44,9 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 
 ## 5. Work-package sequence and dependency rules
 
-1. MDB01, MDB02 and MDB03 are Closed / Accepted; MDB04 is In Progress — Design Only.
-2. MDB02 and MDB03 are Closed / Accepted. MDB04 and MDB06 remain separate design packages; each requires its own exit audit and owner acceptance before implementation.
-3. MDB05 may be designed in parallel after the data ownership baseline exists, but it cannot execute without separate migration authorization.
+1. MDB01, MDB02, MDB03 and MDB04 are Closed / Accepted; MDB05 is Not Started.
+2. MDB02–MDB04 are Closed / Accepted. MDB05 and MDB06 remain separate design packages; each requires its own exit audit and owner acceptance before implementation.
+3. MDB05 Existing Data Migration Design is the next permitted design-only package after MDB04 closure. It may define mapping, control totals, reconciliation, rollback and rehearsal specifications. It cannot move data, modify source rows or execute migration without separate explicit authorization.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
 5. MDB07 must not begin a feature or schema change whose architecture decision is unresolved.
 6. MDB08 test-copy validation is distinct from production migration and deployment. Those remain separate explicit decisions.
@@ -445,3 +445,10 @@ MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 remains p
 ## 11. WP-MDB04 exit audit prepared — 2026-12-25
 
 The formal audit is `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. Design criteria MDB04-01–09 pass at design/specification level; MDB04-10 awaits explicit owner acceptance. WP-MDB04 remains In Progress — Design Only until accepted. No implementation, migration, runtime operation, merge, deployment or cutover is authorized by audit preparation.
+
+
+## 12. WP-MDB04 closure and forward gate — 2026-12-25
+
+WP-MDB04 is **Closed / Accepted — Design Complete** following explicit owner acceptance. Its exit audit is `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. This closure accepts design deliverables only and does not authorize source/test implementation, test execution, live Sheets/Drive operations, migration, merge, deployment, cutover or production use.
+
+**Next permitted step:** WP-MDB05 — Existing Data Migration Design, design-only. WP-MDB05 remains Not Started until opened as its own bounded package. Any test-copy migration/rehearsal or actual migration requires a separate execution authorization; production migration/cutover remains explicitly gated.
