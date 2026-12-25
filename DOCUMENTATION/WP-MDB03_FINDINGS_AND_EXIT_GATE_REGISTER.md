@@ -215,7 +215,7 @@ Section 71 confirms presentation scope options authorize before a helper that ma
 
 ## 10. Preliminary exit-gate assessment — Section 72
 
-Section 72 of the scope audit records the preliminary gate result: Gates 1, 3, 4 and 8 PASS; Gates 2, 5, 6, 7 and 9 PARTIAL; Gate 10 PENDING owner acceptance. The 81-name reconciliation and 17-file storage inventory are complete, but name-level coverage is not semantic call-graph closure. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Section 12.4 design choices and final per-endpoint/test disposition remain open. WP-MDB03 is not closed and MDB04 must not begin.
+Section 72 of the scope audit records the preliminary gate result: Gates 1, 2, 3, 4, 6, 7 and 8 PASS; Gates 5 and 9 PARTIAL; Gate 10 PENDING owner acceptance. The 81-name reconciliation and 17-file storage inventory are complete, but name-level coverage is not semantic call-graph closure. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Section 12.4 design choices and final per-endpoint/test disposition remain open. WP-MDB03 is not closed and MDB04 must not begin.
 
 
 ### Audit-baseline reconciliation — Section 72
@@ -225,7 +225,7 @@ The initial “remaining audit tasks” list in scope-audit Section 15 is supers
 
 ### 81-endpoint evidence locator — Section 73
 
-Scope-audit Section 73 maps all 81 allowlisted names to the relevant source evidence sections and separately lists password login/logout, public presentation retrieval and the import-preview alias. This closes the navigation index, not semantic call-graph review; Gate 2 remains PARTIAL pending final endpoint sign-off.
+Scope-audit Section 73 maps all 81 allowlisted names to the relevant source evidence sections and separately lists password login/logout, public presentation retrieval and the import-preview alias. This closes the evidence locator; Gate 2 is PASS for source-level semantic audit evidence, while F01–F29 remain open for remediation.
 
 
 ## 11. F01–F29 regression evidence closure — Section 74
