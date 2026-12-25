@@ -89,15 +89,15 @@ This sample is highly uneven: most project-control history belongs to PRJ-BSCS, 
 
 | Exception ID | Source locator | Finding | Severity / disposition |
 |---|---|---|---|
-| MDB05-EX-001 | Audit_Logs rows 9–10, Audit_ID AUD-00008 | Duplicate primary key. The rows match on action/module/record/payload/reason but timestamps differ by one second (10:57:50 and 10:57:51). They are not exact duplicates. | High — preserve both source rows; do not deduplicate or regenerate Audit_ID. Resolve active central-key representation before loading. |
-| MDB05-EX-002 | Audit_Logs rows 34–35, Audit_ID AUD-00032 | Duplicate primary key at the same timestamp. Updated_Value JSON differs in boolean representation (false versus string "FALSE"); exact row values differ. | High — preserve both; do not normalize away the difference. Resolve active central-key representation before loading. |
+| MDB05-EX-001 | Audit_Logs rows 9–10, Audit_ID AUD-00008 | Duplicate primary key. The rows match on action/module/record/payload/reason but timestamps differ by one second (10:57:50 and 10:57:51). They are not exact duplicates. | High — recommended: source-retain/quarantine both rows until an owner-approved legacy identity disposition exists. Do not deduplicate or regenerate Audit_ID; do not load into a target table that requires unique Audit_ID while unresolved. |
+| MDB05-EX-002 | Audit_Logs rows 34–35, Audit_ID AUD-00032 | Duplicate primary key at the same timestamp. Updated_Value JSON differs in boolean representation (false versus string "FALSE"); exact row values differ. | High — recommended: source-retain/quarantine both rows until an owner-approved legacy identity disposition exists. Do not normalize away the difference or load into a unique-Audit_ID target while unresolved. |
 | MDB05-EX-003 | Progress_Updates rows 4–16 and 19; Log_IDs LOG-0003–LOG-0015 and LOG-0018 | Fourteen rows have Project_ID PRJ-BSCS but Activity_ID points to Task records in PRJ-BFHB (13 rows) or PRJ-LFSCS (1 row). The source task's Module/Activity parent chain also conflicts with the progress row's Main_WBS_ID/Sub_WBS_ID. All fourteen sample records have Approval_Status=Approved. | Critical — preserve approved history; never move to another project, rewrite IDs or apply/replay these logs to another project's Task. Keep affected records out of active progress roll-up until owner-approved evidence-backed disposition. |
-| MDB05-EX-004 | Progress_Updates row 20; Log_ID LOG-0019 | Activity_ID is blank; Sub_WBS_ID ACT-075 and Main_WBS_ID MOD-009 belong to PRJ-BSCS. ACT-075 has no Task children in the sample. Current apiSaveProgressLogLocked_ permits Activity-only logs only when the Activity has no active Tasks. Status is Rejected. | Not a defect by itself — preserve as a valid historical Activity-level scope; do not force a Task ID. |
-| MDB05-EX-005 | Progress_Updates row 21; Log_ID LOG-0020 | Both Sub_WBS_ID and Activity_ID are blank; only Main_WBS_ID is set. Status is Rejected. Current progress-log API rejects Module-only progress logs and directs Module-only progress to Update WBS Progress. | Medium — preserve as rejected historical evidence; classify invalid legacy scope; do not convert into a progress log or delete. |
-| MDB05-EX-006 | Approvals row 2; Approval_ID | Primary key cell is a native Excel date value (2001-04-01), not a string identifier. Project_ID is PRJ-BSCS; Related_Main_WBS_ID MOD-001 and Related_Sub_WBS_ID ACT-030 resolve to the same project and parent chain. | High — key type/format incompatibility. Do not stringify or generate a replacement Approval_ID without source evidence and owner-approved mapping. |
-| MDB05-EX-007 | Client_Presentations rows 2–4 | Three PUBLISHED decks in PRJ-BSCS have 32-character hexadecimal Share_Token values. Raw token values are intentionally not reproduced here. | High — restricted token transition. Verify each Deck_ID/Project_ID/token binding in trusted context, derive hash-only central publication index and retain legacy-link behavior under accepted DR-08; never expose raw token in CENTRAL/logs/reports. |
+| MDB05-EX-004 | Progress_Updates row 20; Log_ID LOG-0019 | Activity_ID is blank; Sub_WBS_ID ACT-075 and Main_WBS_ID MOD-009 belong to PRJ-BSCS. ACT-075 has no Task children in the sample. Current apiSaveProgressLogLocked_ permits Activity-only logs only when the Activity has no active Tasks. Status is Rejected. | No blocker by itself — if the source snapshot is confirmed, migrate unchanged as valid historical Activity-level scope; keep Activity_ID blank and do not force a Task ID. |
+| MDB05-EX-005 | Progress_Updates row 21; Log_ID LOG-0020 | Both Sub_WBS_ID and Activity_ID are blank; only Main_WBS_ID is set. Status is Rejected. Current progress-log API rejects Module-only progress logs and directs Module-only progress to Update WBS Progress. | Medium — recommended: source-retain/quarantine from active Progress_Updates as invalid legacy scope; preserve exact rejected row and do not convert into a Task/Activity progress log or delete. |
+| MDB05-EX-006 | Approvals row 2; Approval_ID | Primary key cell is a native Excel date value (2001-04-01), not a string identifier. Project_ID is PRJ-BSCS; Related_Main_WBS_ID MOD-001 and Related_Sub_WBS_ID ACT-030 resolve to the same project and parent chain. | High — recommended: source-retain/quarantine until the intended identifier is proven and the owner approves a reversible mapping. Do not stringify or generate a replacement Approval_ID. |
+| MDB05-EX-007 | Client_Presentations rows 2–4 | Three PUBLISHED decks in PRJ-BSCS have 32-character hexadecimal Share_Token values. Raw token values are intentionally not reproduced here. | High — after trusted binding verification, migrate deck payload locally and create the hash-only central publication index under accepted DR-08. Preserve legacy link behavior; never expose raw token in CENTRAL/logs/reports. |
 | MDB05-EX-008 | PMO_Snapshots | No rows in sample; legacy portfolio-scope discriminator therefore not demonstrated. | Open — do not infer portfolio scope from a blank Project_ID or label. |
-| MDB05-EX-009 | Weekly_Reports rows 2–8 | Seven reports; Corrects_Report_ID is blank for all sample rows. | Informational only — no correction chain in this sample; preserve fields and do not infer that other sources have none. |
+| MDB05-EX-009 | Weekly_Reports rows 2–8 | Seven reports; Corrects_Report_ID is blank for all sample rows. | No blocker — if source snapshot is confirmed, migrate all seven rows unchanged; preserve the empty correction fields and do not infer that other sources have none. |
 
 ## 5. Primary-key and relationship scan
 
@@ -131,3 +131,18 @@ This profile describes one static XLSX file only. It does not establish:
 - That the sample exceptions are present in the live workbook today.
 
 No workbook or source data was modified. No data was moved. No test, migration rehearsal, live Sheets/Drive operation, deployment, merge or cutover was performed.
+
+
+## 8. Recommended sample-only row disposition
+
+Subject to confirmation that this workbook is the authoritative migration snapshot, the conservative row treatment is:
+- Migrate all valid unique-key records unchanged under the field-level mapping.
+- Keep the four Audit_Logs rows in the two duplicate-key groups source-retained/quarantined until an owner-approved unique-identity representation is selected; do not drop one row from either pair.
+- Keep the fourteen approved cross-project Progress_Updates rows source-retained/quarantined; do not let them update or roll up against foreign Tasks.
+- Migrate LOG-0019 unchanged as valid Activity-only historical evidence.
+- Keep LOG-0020 source-retained/quarantined as a rejected Module-only legacy scope; do not convert it.
+- Keep the Approvals row source-retained/quarantined until Approval_ID's intended identifier is proven.
+- Migrate the three Client_Presentations payloads locally only after verifying each legacy token/deck binding and creating the hash-only central index; never write plaintext tokens centrally.
+- Migrate the seven Weekly_Reports rows unchanged; no correction chain exists in this sample.
+
+This is a design recommendation, not a data movement instruction or an owner-approved exception disposition. No source row has been changed or moved.
