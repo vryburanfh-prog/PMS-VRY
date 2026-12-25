@@ -517,3 +517,8 @@ Section 68 confirms F03 for Module, Activity and Task save handlers: existing-re
 ## 65. Progress, workload and reference-read checkpoint
 
 Section 69 confirms positive permission-before-read in Progress/Weekly Report, Project references and Employee Directory. Team Workload remains a pre-filter all-project read and Employee_Name fallback (F03/F26); Employee Directory display-name dedup remains F27. Preserve submitter scoping, Assigned_Project_ID ownership and source permissions; add typed PROJECT context and registry gate. No new finding or source/test/live actions.
+
+
+## 66. Digest trigger checkpoint
+
+Section 70 traces trigger status/configuration and scheduled worker. Preserve current-user inventory labeling, unknown-state semantics, replacement-before-cleanup, UID gate, stale-trigger no-op and ledger UNKNOWN/no-blind-resend. Target central per-project config, trusted worker descriptor and registry-verified bounded fan-out. No trigger/email action; no new finding or source/test/live changes.
