@@ -1,6 +1,6 @@
 # WP-MDB04 — Provisioning & Initialization Design
 
-**Status:** In Progress — Design Only  
+**Status:** Closed / Accepted — Design Complete  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Predecessor:** WP-MDB03 — Closed / Accepted  
 **Successor:** WP-MDB05 / WP-MDB06 design packages, then WP-MDB07 implementation only after design reconciliation and approval  
@@ -288,3 +288,14 @@ The Project Register read model must not require a complete Projects/assignment/
 ## 16. Exit audit preparation — 2026-12-25
 
 The formal exit audit is prepared at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level. MDB04-10 is pending explicit owner review and acceptance. The package remains In Progress — Design Only until that decision is recorded. The audit does not authorize MDB07 implementation, MDB08 runtime operations, migration, merge, deployment or cutover.
+
+
+## 17. Owner acceptance and package closure — 2026-12-25
+
+**Owner decision:** Accepted — Design Complete. The owner formally accepted WP-MDB04 and directed closure on 2026-12-25. MDB04-01 through MDB04-10 are satisfied for design-package closure; MDB04-10 is satisfied by explicit owner acceptance.
+
+**Exit audit:** `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md` — Close / Accepted — Design Complete.
+
+**Closure boundary:** No application source/test changes or test execution; no live Google Sheets/Drive operations; no data migration, permission/Script Property/trigger/email changes, merge, deployment, cutover or production use. Runtime identity, ACL inheritance, Drive behavior, browser behavior and operational correctness remain Not Tested and are not implied by design acceptance.
+
+**Next permitted work package:** WP-MDB05 Existing Data Migration Design may be initiated as design-only planning under the roadmap. WP-MDB05 execution, test-copy data movement and production migration remain separately gated; no migration is authorized by MDB04 closure.
