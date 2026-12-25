@@ -359,3 +359,8 @@ Section 65 rechecked Executive Dashboard, Alert Thresholds, Schedule Risk, Cross
 ## WP-MDB03 checkpoint — Phase 10 and module reports
 
 Section 66 rechecked Procurement/Financial CRUD and project-module report export. Preserve permission-before-lookup, schema adapters, same-project/WBS validation, compensation/formula restoration, closed report map, distinct export permission and submitter scope. Target typed PROJECT context and central audit/journal/outbox. No new finding; continue endpoint and exit-gate review. Design only.
+
+
+## WP-MDB03 checkpoint — project lifecycle and portfolio
+
+Section 67 rechecked project create/update/archive and Overview/Register/Portfolio reads. Preserve field allowlist, WBS approval, rollback/baseline, child archive blocker, audit-backed restore and Overview permission ordering. Project creation remains non-idempotent/non-provisioning (F07); Register/Portfolio prefilter reads remain F03; selector registry gate remains F29. Continue endpoint and exit-gate review. Design only.
