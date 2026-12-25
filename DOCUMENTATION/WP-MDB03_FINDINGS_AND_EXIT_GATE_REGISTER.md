@@ -111,3 +111,9 @@ The register now contains **27 findings: 4 Critical, 13 High and 10 Medium**. F2
 ## Current findings count after Section 49 — 2026-12-25
 
 The current register contains **28 findings: 4 Critical, 14 High and 10 Medium (F01–F28)**. F28 is the additional High finding for Gantt quick-update pre-authorization Task lookup. Earlier counts of 27 or fewer are historical checkpoints.
+
+| MDB03-F29 | Medium | `apiGetClientProjectOptions` returns Client-assigned, non-archived Projects without validating that each has exactly one ACTIVE registry binding with current verification and a successful provisioning journal. A project can therefore appear operationally selectable before its database is ready or after its binding is stale. | The selector must show only projects whose central assignment is valid and whose registry binding passes the same ACTIVE/current verification/exact binding/successful journal gate used by project operations. Missing, duplicate, pending, failed or stale bindings must be excluded or shown as non-operational; never open a project DB using a client-supplied ID. |
+
+## Current findings count after Section 51 — 2026-12-25
+
+The register contains **29 findings: 4 Critical, 14 High and 11 Medium (F01–F29)**. F29 is the additional Medium finding for the Client project selector's missing registry lifecycle/verification gate. F03 is reinforced by Progress Log, Weekly Report and workload save pre-authorization lookups; F14 is reinforced by mutation-lock use in read-only procurement/financial diagnostics.
