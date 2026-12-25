@@ -28,7 +28,7 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | ID | Open item | Required evidence |
 |---|---|---|
 | MDB05-O01 | Confirm authoritative source snapshot and current per-project volumes | A dated static Excel sample was inspected, but it is not confirmed as the authoritative/fresh migration source. |
-| MDB05-O02 | Full live-source anomaly profile and disposition | Static sample found duplicate Audit_IDs and 14 cross-project Progress_Updates.Activity_ID references; live confirmation and complete profiling remain required. |
+| MDB05-O02 | Full live-source anomaly profile and disposition | Static sample found two non-identical duplicate Audit_ID groups, 14 approved cross-project Progress_Updates references with mismatched WBS parents, one valid Activity-only rejected log, one invalid Module-only rejected log and a date-typed Approvals primary key; live confirmation and complete profiling remain required. |
 | MDB05-O03 | Formula, date/timezone, currency, JSON, hyperlink and validation transformations | Static sample has no formula cells and three data-validation sheets; value-level profiling and approved fixtures remain required. |
 | MDB05-O04 | Historical Audit_Logs project attribution | Reliable contemporaneous evidence; otherwise unattributed. |
 | MDB05-O05 | Legacy Client_Presentations token transition | Exact Deck_ID/token binding review in restricted context. |
@@ -62,3 +62,8 @@ Static/documentary design only. No live data, row counts, formulas, access contr
 The uploaded workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was inspected offline as a static sample. It contains 32 tabs (30 application tabs / 469 headers plus Roles and Import_Export_History), 572 application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows. The file is not yet confirmed as the authoritative/fresh migration source.
 
 **Known sample blockers:** two duplicate Audit_ID groups (one identical pair, one conflicting pair) and 14 Progress_Updates.Activity_ID references resolving to Task records owned by a different Project_ID. Two additional Progress_Updates rows have blank Activity_ID. No rows were edited, deleted, deduplicated, re-parented or migrated. These exceptions are design evidence only and must be reconciled against an authorized current source snapshot before any future execution.
+
+
+## 7. Mapping specification checkpoint — 2026-12-25
+
+Added WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md, which binds all 30 source tables to exact target roles, ownership predicates, source primary keys, field-preservation rules and special handling for split/extended/new infrastructure records. Added WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md with exact sample row counts, primary-key scan, relationship findings and restricted-token handling. The mapping remains design-level; live-source freshness, backup, and row-level execution evidence are not established.
