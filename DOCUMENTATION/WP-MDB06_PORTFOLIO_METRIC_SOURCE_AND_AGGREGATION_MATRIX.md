@@ -215,3 +215,42 @@ Older MDB03 artifacts record the earlier MDB02 V1 target counts (CENTRAL 16 tabs
 - Employee_ID global uniqueness and completeness remain unproven. No cross-project person merge by Employee_Name is permitted.
 - Project fan-out cap, row-volume ceiling, execution-time budget and concurrency target remain unmeasured. Do not set numeric caps or TTLs in this design package.
 - No test, runtime, browser, live Sheets/Drive, trigger, email or performance operation was run.
+
+
+## 13. Nested service, side-effect and scheduled-job call-graph checkpoint — 2026-12-25
+
+Static source inspection of `Code.gs`, `PmoSnapshots.gs`, `PmoEscalations.gs`, `PmoDigestTriggers.gs` and `DigestDispatchLedger.gs` confirms the following target design implications.
+
+### 13.1 Confirmed nested read composition
+
+- `apiBuildUnifiedPmoDigest` calls the public `apiGetExecutiveDashboardData`, `apiGetAlertThresholdsData` and `apiGetScheduleRiskData` APIs after its own role/permission checks.
+- `computePhase19CurrentMetrics_` calls Executive Dashboard, Alerts, Schedule Risk and Escalations APIs.
+- `apiGetEscalationsDataLocked_` itself calls Alerts and Schedule Risk to build candidate exceptions.
+- `apiGetSnapshotsAndTemplatesData` invokes `computePhase19CurrentMetrics_`, so a snapshot-history read recomputes current report metrics and recursively reaches the escalation/alert/schedule chain.
+- `apiCapturePmoSnapshotLocked_` recomputes those metrics for a new snapshot, then calls the public snapshot getter again after persistence; idempotent replay also calls the getter.
+
+Target rule: public entrypoints perform authentication, request-scope authorization and operation selection once. Internal report services accept the same immutable authorized request context, source allowlist and per-project read snapshot. Nested composition must not re-enter public APIs, re-resolve scope, or reopen/read the same PROJECT source. Preserve each module's independent permission check when constructing the internal source allowlist.
+
+### 13.2 Dispatch ledger read is not read-only today
+
+`apiGetPmoDigestDispatchLedger` requires Administrator and Projects.view, then calls `markStalePmoDigestPendingLocked_` while returning ledger rows. That helper changes aged PENDING rows to UNKNOWN. The target ledger GET/read path must not mutate state. Stale PENDING detection belongs in an explicit, authorized reconciliation/maintenance transition with actor, reason, outcome and audit. Preserve UNKNOWN and at-most-once semantics; never blindly resend.
+
+### 13.3 Scheduled digest principal and configuration
+
+The current trigger reads a single project/recipient configuration from Script Properties, composes the digest, and constructs an Administrator-shaped audit context for dispatch. This is a legacy single-workbook implementation detail, not an acceptable multi-database trust model.
+
+Target rule: use the accepted CENTRAL `PMO_Digest_Configurations` record(s), one bounded global scheduler and a server-created job descriptor. Resolve each configured Project_ID/PORTFOLIO scope through central policy and the current registry gate at execution time. A scheduled service principal is distinct from a human Administrator; do not fabricate a human role or reuse client-supplied authority. Record the actual job/configuration/trigger occurrence and outcome in the central ledger/audit contract. Project/module visibility and recipient configuration must be checked before opening project sources or sending email.
+
+### 13.4 Null and unavailable values in digest composition
+
+Current digest text construction uses fallback expressions such as `value || 0` for several summary/count fields. This is unsafe as a target partial-result contract because unavailable, null and actual zero can collapse into the same presentation. Target DTOs must preserve null/unavailable plus coverage/status/reason; render “Unavailable” or explicit PARTIAL coverage instead of zero when source evidence is missing. A genuine observed zero remains a valid zero.
+
+### 13.5 New source-backed findings
+
+- **F06-07 — Nested composition repeats source reads:** digest, snapshot and escalation paths call public APIs recursively, multiplying context resolution and source reads. Internal service composition with one request context/read snapshot is mandatory.
+- **F06-08 — Ledger read mutates dispatch state:** listing dispatch history can transition stale PENDING to UNKNOWN. Separate state transition from GET/read and audit it explicitly.
+- **F06-09 — Scheduled job fabricates Administrator-shaped context:** legacy trigger configuration is Script Properties/single-project and audit context labels the worker as Administrator. Replace with centrally configured, server-created scheduled-job identity and explicit per-scope authorization.
+- **F06-10 — Snapshot history read recomputes nested live metrics:** a GET of saved snapshots invokes a multi-report calculation chain. Separate current-metric read service from history retrieval; both remain read-only and source-bound.
+- **F06-11 — Digest output collapses unavailable values into zero:** target response/presentation must preserve null and coverage rather than use zero fallback for missing source evidence.
+
+All findings are static source observations; no test or runtime evidence was produced.
