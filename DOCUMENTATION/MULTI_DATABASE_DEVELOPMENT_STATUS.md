@@ -951,3 +951,11 @@ A design gap was identified between the owner-approved Save Project UX (reopen P
 Status output is limited to Project_ID, Operation_ID/reference, derived state, last completed step, safe timestamp and redacted operator detail. It does not expose Spreadsheet_ID/Drive markers/secrets and does not open PROJECT. Polling does not create or repair; retries/reconciliation reuse the original Request_Key/fingerprint/Operation_ID. Future MDB07 tests are specified. This is part of the existing Save Project workflow, not scope expansion.
 
 WP-MDB04 remains In Progress — Design Only. No source/test changes or execution; no live operations.
+
+## 92. WP-MDB04 API and initial-data reconciliation — 2026-12-25
+
+The existing source entry points were mapped: `apiCreateProject(payload)` remains Save Project; `apiGetProjectRegisterData(filters)` is the CENTRAL-only Project Register status/read model after reload; `apiUpdateProject(...)` remains metadata-only and cannot provision/rebind. No new public API endpoint is required by the design. Current `apiCreateProjectLocked_()` is not the target provisioning service.
+
+The MDB02 generic reference to required baseline/reference data was reconciled against current source/ownership evidence. No mandatory project-role seed row was identified; initial PROJECT data remains one metadata row, with business tabs and outbox header-only. Any newly discovered mandatory seed row must be evidenced and contract-versioned before implementation.
+
+MDB04-01 through MDB04-09 now pass at design/specification level; MDB04-10 awaits explicit owner acceptance. This is not source/test implementation or runtime proof.
