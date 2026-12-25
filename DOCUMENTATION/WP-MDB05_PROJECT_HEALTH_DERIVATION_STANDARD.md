@@ -172,3 +172,25 @@ PPC_HEALTH_V1 must expose the limits of the available PMS data rather than imput
 - Empty Risks, Issues, Permits, Procurement or Deliverables tables do not prove absence of exposure unless applicability and coverage are independently evidenced.
 
 Where a mandatory project health dimension cannot be reliably assessed, the health output must not be On Track. Set summary completeness to PARTIAL/UNAVAILABLE (or STALE for a previously verified projection) and return the missing evidence reasons.
+
+## 12. Owner policy approval — PPC_HEALTH_V1 accepted — 2026-12-25
+
+**Status: OWNER-APPROVED POLICY / DESIGN CONTRACT.** On 2026-12-25, the owner explicitly approved PPC_HEALTH_V1 with the proposed 5%/10% initial schedule and cost tolerance bands as the starting PMO policy. This section supersedes the pending-approval wording in Sections 5 and 10.
+
+The approval covers the complete policy documented here:
+- five assessment dimensions: schedule/milestones; cost/commercial; scope/deliverables/quality; risks/issues; resources/prerequisites;
+- non-compensatory severity precedence: any RED or hard stop = Critical; otherwise any AMBER = At Risk; On Track only when all mandatory/applicable dimensions are GREEN and all evidence gates pass;
+- 5%/10% schedule-slippage and cost-overrun thresholds as approved starting PMO defaults;
+- precedence for stricter approved project, contract, funding, milestone, safety or compliance tolerances;
+- approved-baseline, applicability, same-project/source identity, current-watermark and completeness/freshness controls;
+- fail-closed behavior for missing, stale, inconsistent, unavailable or incompatible mandatory evidence; and
+- explicit disclosure of data coverage limitations rather than invented quality, resource-capacity or EVM measures.
+
+The approved default bands are not universal industry mandates. Use the approved project-specific tolerance when it is stricter or otherwise formally governs the work. Do not silently adjust the default percentages or create project-specific overrides without an approved source.
+
+**Freshness interpretation:** CURRENT means all mandatory inputs were read and validated from the same verified project database and consistent source watermark/as-of context used for the central summary. A missing/stale/changed source, schema mismatch or inconsistent read prevents a CURRENT / On Track result. This approval does not invent an arbitrary fixed number of hours as a universal freshness window; any operational age threshold must be documented consistently with the approved monitoring cadence and source evidence before implementation.
+
+**Design/implementation boundary:** the owner-policy gate is closed. PPC_HEALTH_V1 is now the approved design contract for a later authorized implementation and regression package. No source or schema implementation, tests, live database access, migration, deployment, merge or cutover is authorized by this policy approval alone. MDB08/runtime verification must test each threshold boundary, hard-stop overrides, missing/stale inputs, baseline failure, incomplete coverage and false-green prevention.
+
+Legacy V8 Project_Health values remain retained in source evidence and must not be copied as calculated target values. The target read-model must carry its existing provenance/completeness fields and expose the assessed dimensions and evidence reasons.
+
