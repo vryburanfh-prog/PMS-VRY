@@ -835,7 +835,7 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 ## 79. Preliminary MDB03 exit-gate checkpoint — 2026-12-25
 
 - Gates 1, 3, 4 and 8 are evidenced PASS: 81-name source/matrix reconciliation, 17-file storage inventory, MDB02 ownership alignment, and V8/zero-cost/branch governance.
-- Gates 2, 5, 6, 7 and 9 remain PARTIAL pending final semantic endpoint sign-off, design-decision register, explicit uncertain/untraced disposition, complete test mapping and final tracking-document synchronization.
+- Gates 5 and 9 remain PARTIAL pending owner acceptance of the decision register and final tracking-document synchronization. Gate 2 is PASS for source-level semantic audit evidence; Gates 6 and 7 are PASS for documented disposition/mapping.
 - Gate 10 is PENDING explicit owner acceptance. MDB03 remains In Progress — Design Only; do not begin MDB04.
 - Current register: 29 findings (4 Critical, 14 High, 11 Medium). Existing tests: 35; tests run during MDB03: 0. No source/test/live changes.
 
@@ -855,7 +855,7 @@ Section 73 of the scope audit now maps every one of the 81 allowlisted API names
 - Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests and exact future regression gaps.
 - Gate 7 is now PASS for documentation/mapping only; tests run remain 0.
 - Gate 6 is PASS as an explicit disposition requirement: all known defects/special routes are captured in F01–F29 and Sections 62–73.
-- Gate 2 remains PARTIAL pending final semantic sign-off for each endpoint and nested helper/failure path. Gates 5 and 9 remain PARTIAL; Gate 10 awaits explicit user acceptance.
+- Gate 2 is PASS for source-level semantic audit evidence; F01–F29 remain open for remediation. Gates 5 and 9 remain PARTIAL; Gate 10 awaits explicit user acceptance.
 
 
 ## 82. Technical decision register prepared — 2026-12-25
