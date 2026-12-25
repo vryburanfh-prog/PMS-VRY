@@ -22,6 +22,7 @@ One portfolio, one Web App, one CENTRAL control plane and one PROJECT database p
 | MDB05-D08 | Keep source authoritative until separately approved cutover; no automatic deletion. | Reversibility and evidence retention. |
 | MDB05-D09 | Require exact key-set/checksum reconciliation and complete row disposition. | Row counts alone do not prove integrity. |
 | MDB05-D10 | After target-only writes, rollback requires controlled reverse-delta or recover-forward. | A simple routing flip would lose/fork data. |
+| MDB05-D11 | Preserve existing Project_Health as source-owned project metadata; never infer it from progress. | Current source update API accepts Project_Health as a separate field; WBS progress summary does not calculate it. MDB04 new-project initial blank state remains unchanged. |
 
 ## 3. Open evidence dependencies
 
@@ -83,3 +84,10 @@ This closes the algorithm-definition portion of the newly registered MDB05-O09 a
 
 | R05-20 | CENTRAL progress summary diverges from source WBS roll-up or silently uses stale/partial data. | Reuse the source-backed read-only projection contract, bind exact PROJECT database and watermark, publish completeness/calculation provenance, and prove parity with fixtures during authorized rehearsal. |
 | R05-21 | Project_Health is incorrectly inferred from progress or overwritten during migration. | Keep it separate from calculated progress; preserve only under an explicit metadata policy and retain MDB04's distinct new-project initial-state behavior. |
+
+
+## 10. Project_Health migration disposition — 2026-12-25
+
+Source review confirms `Project_Health` is a separately stored Projects metadata field: the existing project update API accepts it, portfolio views read/filter by it, and the WBS progress summary function does not calculate or return it. Therefore the MDB05 migration mapping preserves each existing project's exact source `Project_Health` value without deriving it from Overall_Planned_Progress or Overall_Actual_Progress. Blank/null distinctions remain preserved. The accepted MDB04 initial blank state for newly provisioned projects is unchanged; subsequent values must come through an authorized business update. This is a data-preservation rule, not a new health-scoring feature.
+
+Update D11: Preserve existing Project_Health as source-owned project metadata; never infer it from progress. Keep the MDB04 new-project initial blank state.
