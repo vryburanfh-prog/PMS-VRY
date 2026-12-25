@@ -507,3 +507,8 @@ Section 66 confirms permission-before-identity lookup and schema-aware compensat
 ## 63. Project lifecycle and portfolio checkpoint
 
 Section 67 confirms Project create still writes Project → assignment → audit without idempotent DB provisioning (F07); Project update requires a CENTRAL/PROJECT journaled operation; archive preserves local child blockers and audit-backed restore status. Project Overview has positive permission-before-read; Project Register/Portfolio prefilter reads remain F03; selector gate remains F29. No new finding or source/test/live actions.
+
+
+## 64. WBS save ordering checkpoint
+
+Section 68 confirms F03 for Module, Activity and Task save handlers: existing-record lookup and ownership checks precede authorization. Require Project_ID/action/assignment/registry before local lookup. Preserve weight/reparent approvals, dependency and parent-chain validation, measurement rules and compensation. Leaf Activity progress is a positive auth-before-read path; add registry/context. No new finding or source/test/live actions.
