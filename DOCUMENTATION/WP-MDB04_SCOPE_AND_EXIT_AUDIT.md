@@ -208,3 +208,33 @@ The primary-key and project-local reference contract has been added to the manif
 The role manifest specification now records both structural hashes and the V8 primary-key map plus role-specific reference/scope constraints. The provisioning state machine now defines a non-circular final activation sequence: registry enters ACTIVE/ACTIVATING only after local verification; terminal successful journal entries are appended and read back; registry Last_Operation_Status is then set to SUCCEEDED and read back; the complete effective-ACTIVE predicate is recomputed from fresh evidence. An incomplete final write remains non-active and is reconciled under the same Operation_ID.
 
 Remaining exit work is design review, not source implementation: independently cross-check manifest hash construction and all reference rules, validate the full initializer/verifier behavior, review folder ACL evidence limitations, and complete failure-injection scenarios. MDB04 remains In Progress — Design Only.
+
+
+## 11. Cross-review checkpoint — schema allocation, identity rules and journal order (2026-12-25)
+
+**Review baseline:** isolated branch HEAD `ecf8b9986b8077a1a5b229640a0a48befd431289`; source baseline `SOURCE_CODE/DatabaseSchema.gs` blob `a754afc5e355cfe349435f63f6d9601c57669826`; primary-key baseline `SOURCE_CODE/DatabaseIntegrityVerification.gs` blob `f0b78eb6c7b0f88e51461b22898228fbfa9a904e`.
+
+### 11.1 Role allocation arithmetic and intentional shared structures
+
+The role allocation reconciles exactly to the V8 source baseline. CENTRAL owns 12 source-defined tab contracts / 146 headers; PROJECT owns 20 source-defined tab contracts / 349 headers. The two role-scoped physical tab names shared by both manifests are Escalations (12 headers) and PMO_Snapshots (14 headers), because portfolio-scope and project-scope records have different owners. Therefore 12 + 20 - 2 = 30 unique source tabs, and 146 + 349 - 12 - 14 = 469 unique source header positions. This matches V8's 30 tabs / 469 ordered headers. The overlap is intentional structure by role, not duplication of business records. CENTRAL's 16/236 and PROJECT's 22/386 totals include their separately approved extensions/infrastructure.
+
+### 11.2 Primary-key and reference cross-review
+
+The 30 source-defined primary-key declarations in `DatabaseIntegrityVerification.gs` were checked against the role manifest. The source-defined keys align with the role assignment, including Module.Main_WBS_ID, Activity.Sub_WBS_ID, Task.Activity_ID, Weekly_Reports.Report_ID and Team_Workload.Assignment_ID. The new infrastructure tables have explicit role-specific keys/uniqueness rules in the manifest: central registry/journal/publication/digest configuration and project metadata/outbox. The project-local reference rules bind every project-owned Project_ID to the single metadata identity (with Team_Workload using Assigned_Project_ID), keep WBS/dependency/report references within one project workbook, and prohibit cross-project resolution by Record_ID alone. No source primary-key mismatch was identified in this review. These are application-enforced constraints, not native Google Sheets constraints.
+
+### 11.3 MDB03 lifecycle/activation cross-review
+
+The MDB04 activation predicate is consistent with accepted MDB03 DR-01–DR-07: CENTRAL is resolved from trusted configuration; typed descriptors remain server-created/factory-authentic; registry, verification and journal evidence are read fresh; no authoritative ACTIVE cache is introduced; project access requires exact Project_ID/database/Spreadsheet_ID/manifest binding and successful provisioning-journal evidence. ScriptLock remains a short CENTRAL reservation boundary only. Project_Assignments remains application authorization and does not grant Drive sharing. Actual effective deployment identity, folder placement, inherited ACL and custodian visibility remain Not Tested until MDB08.
+
+### 11.4 Journal/initializer sequence correction
+
+Cross-review found one documentation-order inconsistency: the initializer contract writes the one Project_Database_Metadata row before its final flush/read-back, while the journal sequence previously recorded PROJECT_MANIFEST_INITIALIZED before PROJECT_METADATA_WRITTEN. The sequence is corrected in the state-machine specification: record PROJECT_METADATA_WRITTEN after the metadata row is flushed and independently read back; record PROJECT_MANIFEST_INITIALIZED only after the complete 22-tab/header structure and metadata row are read back together. An uncertain metadata write remains UNKNOWN and blocks verification/activation. This is a documentation correction only.
+
+### 11.5 Updated disposition
+
+- Role allocation arithmetic: PASS at design level.
+- Source-defined primary-key and project-local reference cross-review: PASS at design level.
+- MDB03 activation/lifecycle compatibility: PASS at design level.
+- Initializer/journal evidence order: corrected; requires later independent implementation reproduction in MDB07.
+- Actual Drive ACL/effective identity: Not Tested; MDB08 runtime evidence required.
+- WP-MDB04 remains In Progress — Design Only. No source/test changes, tests, spreadsheet/Drive/Script Property/trigger/email/deployment operations, migration, merge, cutover or production use occurred or are authorized.
