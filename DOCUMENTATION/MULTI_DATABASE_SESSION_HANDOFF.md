@@ -715,3 +715,12 @@ MDB05 design artifacts: SOURCE_TO_TARGET_MIGRATION_MATRIX; IDENTITY_REFERENCE_AN
 The uploaded Library workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was found and inspected offline; no re-upload was needed. It is a static Excel sample, not a live Sheets read and not yet confirmed as the authoritative migration source. It contains 32 tabs (30 application / 469 headers plus two workbook-only tabs), 572 application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows.
 
 Two migration blockers were identified in this sample: two duplicate Audit_ID groups (one conflicting) and 14 Progress_Updates.Activity_ID references to Tasks belonging to another Project_ID; two more progress rows have blank Activity_ID. These are documented in the MDB05 matrix, identity preservation document, risk register and scope audit. No rows were changed, deleted, repaired or moved. Confirm sample freshness before using counts as migration control totals. No live source operation or migration rehearsal was performed.
+
+
+## 12. MDB05 field-level mapping checkpoint — 2026-12-25
+
+Two additional design artifacts were added:
+- DOCUMENTATION/WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md
+- DOCUMENTATION/WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md
+
+The six-artifact MDB05 set now covers every V8 source table and role selector, exact source PKs, field-preservation rules, extended/new target fields, static sample counts, exact exception locators, and future reconciliation/recovery. Corrected sample findings: both Audit_ID duplicate groups differ at stored-value level; fourteen Approved progress logs point across projects and mismatch WBS parents; one blank Task key is valid Activity-only history while one is invalid Module-only history; one Approval_ID is a native date; three published decks contain legacy 32-hex tokens (not reproduced). Keep all rows and tokens protected. No data has been changed or moved. Mapping remains Partial pending explicit exception disposition and source snapshot confirmation.
