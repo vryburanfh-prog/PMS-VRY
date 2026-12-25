@@ -1022,3 +1022,11 @@ V8 repair and Start Fresh enabled flags were rechecked in source: both are curre
 ### 40.5 Final endpoint mapping boundary
 
 The source audit now covers identity/user administration, project lifecycle, scheduler, storage helpers, WBS/schedule, progress, weekly reports, workload, procurement/financial, portfolio analytics, exports, client presentation and database lifecycle compatibility. Remaining formal exit tasks are to consolidate per-endpoint table ownership and authorization ordering into one matrix, cross-check every allowlisted endpoint, confirm risk severity/required implementation gates, and prepare the WP-MDB03 exit report. This is still a design audit, not implementation authorization.
+
+## 41. Consolidated endpoint matrix and formal exit preparation
+
+The 81-name dispatcher allowlist has been consolidated into [WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md](WP-MDB03_ENDPOINT_STORAGE_AUTHORIZATION_MATRIX.md). The matrix groups every public allowlisted API by domain and records target CENTRAL/PROJECT/CROSS ownership, permission boundary, routing invariant, known ordering defects and test/exit expectations. It separately identifies the special apiLoginWithPassword dispatcher route and the public apiGetPublishedClientDeckByToken route outside the allowlist.
+
+This matrix is a navigation and completeness control, not a replacement for source-level call-graph evidence in Sections 16–40. Formal exit review must verify each allowlisted name against its current source implementation, first authorization check, storage/table dependencies, nested calls, write/audit/recovery path and relevant regression test. Any endpoint whose ownership or source path is ambiguous remains an open finding; do not infer completeness from the matrix grouping alone.
+
+WP-MDB03 remains In Progress — Design Only. No source/test changes, tests run, live Sheets/Drive/browser/trigger operations, provisioning, migration, deployment, merge or cutover.
