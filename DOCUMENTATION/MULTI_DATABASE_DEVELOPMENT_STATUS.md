@@ -898,3 +898,16 @@ WP-MDB04 — Provisioning & Initialization Design — has now started in design-
 - DOCUMENTATION/WP-MDB04_SCOPE_AND_EXIT_AUDIT.md
 
 WP-MDB04 remains In Progress — Design Only. Tests run: 0. Source/test files changed: 0. Live Sheets/Drive/Script Properties/triggers/email/deployment operations: 0. Exact manifest hashes and semantic key/reference policy remain to be frozen; actual Drive ownership/ACL behavior remains Not Tested. No implementation, migration, repair, live database operation, merge, deployment, cutover or production use is authorized.
+
+
+## 88. WP-MDB04 canonical manifest and activation-order checkpoint — 2026-12-25
+
+The PROJECT and CENTRAL role manifests now have canonical tab order, requiredness and recorded structural SHA-256 values in `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md`:
+- CENTRAL / `PMS_CENTRAL_V1`: 16 tabs / 236 headers; hash `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8`.
+- PROJECT / `PMS_PROJECT_V1`: 22 tabs / 386 headers; hash `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6`.
+
+The hashes use the V8 header arrays from DatabaseSchema.gs blob `a754afc5e355cfe349435f63f6d9601c57669826`, the accepted MDB02 extensions, fixed tab order and required=true. The hash routine was checked against the standard SHA-256 `abc` vector. MDB07 must independently reproduce the values in code/tests; this is not live workbook evidence.
+
+The V8 primary-key map and project-local/CENTRAL reference rules are now documented. The provisioning state machine also specifies the final activation write order to avoid a registry/journal circular dependency: registry ACTIVE/ACTIVATING, journal terminal success, registry Last_Operation_Status SUCCEEDED, then fresh read-back of the complete activation predicate.
+
+WP-MDB04 remains In Progress — Design Only. Remaining design work: semantic reference/requiredness cross-review, initializer/verifier completeness, Drive ACL evidence boundary, failure injection coverage and final exit audit. Tests run 0; no source/test/live operations.
