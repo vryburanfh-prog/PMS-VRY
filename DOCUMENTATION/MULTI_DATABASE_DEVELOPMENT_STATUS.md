@@ -509,3 +509,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Project archive checks active local hierarchy children before changing central business status; current implementation scans shared tables by Project_ID. Target must resolve one authorized project DB and keep Project_Status separate from registry lifecycle.
 - Digest scheduling is one Script Properties configuration and trigger. Background execution has no browser bearer session; internal call to the wrapped digest builder needs non-production runtime identity verification. Target uses central per-project config and a trusted bounded scheduler.
 - Tests run: 0. No source/test/live changes.
+
+## 43. MDB03 complete source storage inventory and API/test-coverage checkpoint — 2026-12-25
+
+- Audit Sections 36–37 inventory all 17 Apps Script source files by storage behavior and target CENTRAL/PROJECT/CROSS ownership.
+- Ordinary business storage still routes through active-workbook generic helpers and direct domain modules. openById backup/restore and SpreadsheetApp.create template utilities are lifecycle paths, not project DB resolvers.
+- CacheService remains table-name-only; ScriptLock, Script Properties and installable triggers are script-wide. ensure* helpers can create tabs during authentication or ordinary reads.
+- Public API allowlist contains 81 methods; 114 api* declarations include locked private helpers. Main UI calls 78 API names; three utility/compatibility endpoints have no direct main UI call.
+- Relevant tests cover user-admin mutation safety, assignment precedence, dispatcher parity, aggregate source availability, presentation sanitization, digest dispatch/ledger and snapshot scope. They were inspected but not executed and do not prove Apps Script runtime or multi-database behavior.
+- Section 37.3 defines 15 required multi-database regression categories before implementation exit.
+- Remaining audit: complete endpoint-by-endpoint authorization/storage/write/recovery mapping for WBS/schedule, progress/weekly reports, workload, procurement/financial, dashboard/alerts, exports, public presentation and lifecycle compatibility. Tests run: 0. No source/test/live changes.
