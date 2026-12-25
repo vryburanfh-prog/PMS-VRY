@@ -821,3 +821,12 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Trigger config replaces the trigger before cleanup and stores UID/config in Script Properties; target central PMO_Digest_Configurations and bounded central scheduler.
 - Scheduled worker validates config/UID/recipients and uses digest ledger, but calls public builder and synthetic Administrator-shaped audit context. Target trusted internal job descriptor and per-project registry resolution.
 - Preserve stale trigger no-op, idempotency and UNKNOWN/no-blind-resend. No trigger/email action executed; no new finding; tests run 0.
+
+
+## 78. Presentation, escalation, snapshot and Project Controls review — 2026-12-25
+
+- Presentation scope options authorize before ensure-tab; target read must not create schema. Generation keeps local payload and Script Properties provider config; public retrieval remains separate unauthenticated 32-hex raw-token active-workbook path (F08), to become 64-hex hash-only central index with expiry/revocation.
+- Escalation parent/link writes remain separate and refresh via nested public getter; target typed CENTRAL/PROJECT contexts and durable journal/outbox.
+- Snapshot same-key replay is a positive control; new capture currently ensures tab, appends/audits and refreshes via nested public getter. Target no ensure-on-read and local/central snapshot provenance.
+- Project Controls save confirms F19 pre-authorization lookup; getter/delete authorize before lookup. Preserve validation and uncertain outcomes.
+- Existing tests cover selected sanitization, idempotency, governance and validation, not target context/registry/journal. No new finding; tests run 0; no source/test/live actions.
