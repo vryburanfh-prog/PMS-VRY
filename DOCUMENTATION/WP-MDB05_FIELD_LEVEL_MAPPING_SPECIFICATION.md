@@ -91,3 +91,8 @@ No transformation is approved by default. Before execution, profile and fixture-
 ## 7. Stop rule
 
 A field-level mapping is not execution-ready while any required key, owner predicate, value transformation, target header, source snapshot or reference rule is unknown. Stop only the affected row/table/project where safe; never silently omit it or make a guessed correction. Every source row still receives one auditable disposition.
+
+
+## 8. Workbook-only Roles consumer cross-check
+
+The accepted exclusion of the workbook-only Roles tab was cross-checked against current source. apiGetRoleAccessAdminData() calls resolvePhase12TabName_('roles'); that resolver returns DB_CONFIG.TABS.ROLE_PERMISSIONS / Role_Permissions, not the separate physical workbook-only Roles tab. The global active role policy source remains Role_Permissions. Thus no conflict was found between the accepted MDB02/MDB04 exclusion and the actual Phase 12 resolver. The MDB01 ownership matrix now carries a clarification addendum because its earlier wording was ambiguous. No source code was modified.
