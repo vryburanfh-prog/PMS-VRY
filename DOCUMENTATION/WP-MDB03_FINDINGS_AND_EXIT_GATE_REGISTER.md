@@ -98,3 +98,6 @@ Section 44 is the source evidence for these additions. Counts after Section 44: 
 | MDB03-F25 | Medium | `apiGetUsersList` checks Users_Admin.view but calls `ensureHybridAuthTables_` during a read, which can create/extend central authentication tables. | User listing and all ordinary auth/admin reads are observational; missing schema returns a controlled dependency error; only provisioning/repair may create or extend tabs. |
 
 Counts after Section 45: 4 Critical, 13 High, 8 Medium (25 total). These are audit classifications, not evidence of a production incident.
+
+| MDB03-F26 | Medium | `apiGetTeamWorkloadData` groups cross-project utilization by `Employee_ID || Employee_Name`, allowing display-name fallback when Employee_ID is missing. This can merge different people and produce incorrect portfolio utilization. | Cross-project aggregation uses only a globally stable Employee_ID; missing IDs are not name-merged and are surfaced as data-quality exceptions. |
+| MDB03-F27 | Medium | `apiGetProjectEmployeeDirectory` deduplicates employees by lower-cased display name and retains the first Employee_ID, potentially collapsing distinct people with identical names and making results row-order dependent. | Directory identity uses Employee_ID where present; duplicate/missing identity is diagnosed rather than silently deduplicated by display name. |
