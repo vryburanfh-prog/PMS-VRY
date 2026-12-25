@@ -660,3 +660,13 @@ A final targeted source trace corrects the earlier MDB01 tracking-note interpret
 - Target cross-project utilization/alert rollups use only globally stable Employee_ID; missing or unstable IDs remain unmerged and visible as data-quality exceptions.
 - F27 remains the separate Project Employee Directory display-name deduplication finding.
 - No source/test changes; tests run 0; no live operations.
+
+## 60. Project reference/employee directory, overview, Gantt and export trace — 2026-12-25
+
+- Section 53 records positive permission-before-read paths in Project Reference Names, Employee Directory, Project Overview, Gantt/Baselines and module/CSV exports. Preserve those checks while adding the registry-verified context gate.
+- Project reference data mixes central Project name with project-local WBS/workload references; target must route each to the correct owner.
+- Employee Directory's display-name deduplication confirms F27.
+- Project Overview conditionally reads Approvals only for Administrator or Approvals.view; preserve this restriction.
+- Module report export preserves a closed module map and distinct export permission; Team Member Progress rows are submitter-scoped. Procurement/Financial export reads currently use mutation lock.
+- Portfolio CSV reads all shared WBS rows before filtering eligible projects; reinforces F03. Export audit occurs after serialization; audit failure must not produce verified success.
+- No new finding added. No source/test changes; tests run 0; no live operations.
