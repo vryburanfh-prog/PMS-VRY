@@ -297,3 +297,8 @@ All 81 dispatcher allowlist names are mapped to source evidence sections in WP-M
 ## 31. Finding-to-test closure locator — Section 74
 
 Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests and the exact future regression still required. Related tests are not treated as proof of multi-DB behavior. Gate 7's documentation mapping is satisfied; no tests were executed. Gate 6 is PASS as an explicit disposition register; Gate 2 remains PARTIAL pending semantic endpoint sign-off.
+
+
+## 32. Technical decision register locator — Section 75
+
+Scope-audit Section 75 records recommended defaults DR-01–DR-07 for central configuration, context authenticity, registry freshness, cache namespace, locking, lifecycle descriptors and audit target descriptors. DR-08 is the sole identified external-link continuity choice: preserve legacy published presentation links through controlled hash migration or revoke/reissue. Employee_ID global stability is evidence-gated; no name fallback.
