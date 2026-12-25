@@ -302,3 +302,8 @@ Scope-audit Section 74 maps every finding F01–F29 to relevant existing tests a
 ## 32. Technical decision register locator — Section 75
 
 Scope-audit Section 75 records recommended defaults DR-01–DR-07 for central configuration, context authenticity, registry freshness, cache namespace, locking, lifecycle descriptors and audit target descriptors. DR-08 is the sole identified external-link continuity choice: preserve legacy published presentation links through controlled hash migration or revoke/reissue. Employee_ID global stability is evidence-gated; no name fallback.
+
+
+## 33. Authoritative current exit disposition — Section 76
+
+Current authoritative status (supersedes older interim checkpoint statements): Gates 1, 2, 3, 4, 6, 7, 8 and 9 PASS; Gate 5 PARTIAL pending DR-01–DR-08 owner decisions; Gate 10 PENDING explicit WP-MDB03 exit acceptance. No MDB04 start.
