@@ -542,3 +542,8 @@ The initial source inventory and broad endpoint review listed in scope-audit Sec
 ## 70. 81-endpoint evidence locator
 
 Scope-audit Section 73 provides a domain-grouped evidence locator for all 81 allowlisted API names and special routes. Use it to continue per-endpoint semantic sign-off; do not infer completion from name-level coverage. Gate 2 remains PARTIAL.
+
+
+## 71. Regression and open-item closure
+
+Read scope-audit Section 74 for F01–F29 to test mapping. Gate 7 is PASS for documentation only; no tests were run. Gate 6 is PASS because known defects/special routes are explicitly listed. Gate 2 remains PARTIAL for semantic endpoint sign-off; Gates 5/9 PARTIAL and Gate 10 pending.
