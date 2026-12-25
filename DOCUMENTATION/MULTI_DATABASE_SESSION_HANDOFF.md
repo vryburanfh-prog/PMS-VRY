@@ -527,3 +527,8 @@ Section 70 traces trigger status/configuration and scheduled worker. Preserve cu
 ## 67. Presentation, escalation, snapshot and controls checkpoint
 
 Section 71 confirms public presentation remains 32-hex raw-token/active-workbook, scope-options can ensure a tab, escalation and snapshot services use nested public wrappers, and Project Controls save remains F19. Preserve sanitizer, scope, snapshot idempotency, escalation governance and controls validation; target typed contexts, hash-only publication index, no ensure-on-read and durable journal/outbox. No new finding or source/test/live actions.
+
+
+## 68. Preliminary MDB03 exit-gate checkpoint
+
+Section 72 records gates 1, 3, 4 and 8 as PASS; gates 2, 5, 6, 7 and 9 as PARTIAL; gate 10 as PENDING owner acceptance. Continue semantic endpoint closure, final test mapping and the Section 12.4 decision register. Do not start MDB04. Current findings 29 (4 Critical, 14 High, 11 Medium); tests run 0.
