@@ -254,3 +254,7 @@ Created the consolidated 18-item severity register (4 Critical, 9 High, 5 Medium
 ## WP-MDB03 — endpoint trace expansion
 
 Section 44 documents Project Controls, escalation, snapshot, presentation and digest ledger paths. Two additional pre-auth lookup defects are recorded (Project Controls save and digest reconciliation); digest listing mutates stale state during read. Nested public API calls and ensure-tab side effects remain target refactoring requirements. MDB03 remains design-only; no tests or runtime operations.
+
+## WP-MDB03 — administration and lifecycle endpoint trace
+
+Section 45 traces user administration reads, readiness, lifecycle operations, exports and module reports. User List's schema-ensure read side effect and Script Properties-only lifecycle history remain open; V7 migration is excluded by V8-only target. Export/report permission order is retained as a target invariant. Design-only; no runtime actions.
