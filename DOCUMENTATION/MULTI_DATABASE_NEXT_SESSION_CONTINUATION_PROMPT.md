@@ -425,3 +425,8 @@ The original Section 15 initial-inventory checklist is superseded by Sections 16
 ## WP-MDB03 continuation — endpoint evidence locator
 
 Use WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 73 to locate source evidence for all 81 allowlisted API names and special routes. Continue Gate 2 semantic sign-off; this index does not close endpoint call graphs. F01–F29 and Section 72 gate statuses remain governing.
+
+
+## MDB03 continuation — regression mapping complete
+
+Read WP-MDB03_SCOPE_AND_EXIT_AUDIT.md Section 74 for F01–F29 test evidence and future gaps. Gate 7 is PASS for mapping only; do not claim tests passed. Gate 6 is PASS for explicit open-item disposition. Continue Gate 2 semantic sign-off and Section 12.4 decision register; Gates 5/9 remain PARTIAL, Gate 10 pending.
