@@ -352,3 +352,5 @@ Continue with deep endpoint call-graph review; this check does not close authori
 Section 49 documents project create/update/archive, overview, WBS/Gantt reads, baseline capture, weighted progress, leaf Activity/childless Module updates and Gantt quick update. Positive authorization-before-read paths are recorded. F28 (High): `apiQuickUpdateGanttActivityLocked_` looks up Task by Activity_ID and derives Project_ID before WBS_Schedule.edit. Future contract must authorize explicit Project_ID and validate registry before local lookup.
 
 Current register: **28 findings — 4 Critical, 14 High, 10 Medium (F01–F28)**. Continue deep endpoint call-graph and regression-test mapping; no source changes, test execution, runtime/live operations or WP-MDB04 start.
+
+F28 test mapping: existing `tests/wp_si07_frontend_api_alignment.test.js` F04 covers measured-progress role enforcement only, not pre-lookup authorization or registry gating. Add focused regression coverage during controlled implementation; do not run tests during MDB03.
