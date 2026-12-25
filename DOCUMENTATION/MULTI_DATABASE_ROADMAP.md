@@ -324,3 +324,8 @@ Section 58 rechecked schema validation/audit/repair, integrity verification, Pro
 ## WP-MDB03 checkpoint — Gantt and portfolio read-path review
 
 Section 59 confirms F28: quick Gantt update looks up Task by Activity_ID and derives Project_ID before WBS_Schedule.edit. Require explicit Project_ID and central authorization/registry gate before local lookup. Preserve measurement, evidence and parent-chain checks. Project Register/Portfolio preloads local data before filtering, reinforcing F03; client selector gate F29 remains. No new finding; no source/test/live operations.
+
+
+## WP-MDB03 checkpoint — regression mapping and V8 contract
+
+Section 60 confirms existing tests do not prove F28 authorization-before-lookup or the target multi-DB registry/context/journal invariants. The presentation test still tests legacy 32-hex raw tokens. The dispatcher test asserts V7 while DatabaseSchema.gs and integrity verification require V8; treat this as stale test/UI contract to reconcile in MDB07, not an alternative schema. No new finding; no source/test/live operations.
