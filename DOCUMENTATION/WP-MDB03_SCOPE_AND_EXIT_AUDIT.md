@@ -835,3 +835,78 @@ Target requirements: central per-project and optional portfolio configurations; 
 - Project archive/restore is CROSS: central business status plus project-local child-state validation. Registry lifecycle remains separate.
 - Scheduled digest execution is a trusted background CROSS operation with no browser session. It must use a dedicated internal descriptor and bounded registry-validated project contexts.
 - No source or test files were changed; no tests were run; no spreadsheet, Drive, trigger, login, user, project or lifecycle operation was executed. Sections 32–35 are source-level design evidence only. WP-MDB03 remains In Progress — Design Only.
+
+## 36. Complete source storage-call inventory and role classification
+
+The active branch contains 17 Apps Script .gs files. A source-wide scan confirms these current storage boundaries:
+
+| Source file | Current storage behavior | Target role / treatment |
+|---|---|---|
+| Database.gs | getMasterSpreadsheet_() resolves the active spreadsheet; generic CRUD, ID generation and cache are table-name based. | Explicit immutable CENTRAL/PROJECT context and closed manifest; no active-workbook fallback. |
+| Code.gs | Most APIs use generic helpers; specialized workflows also directly resolve the active workbook and mutate rows. | Classify each API CENTRAL, PROJECT or CROSS; remove active-workbook resolution from business paths. |
+| Security.gs | Users, credentials, sessions, role permissions, assignments and audit use active-workbook helpers; auth ensure helper can create tabs. | CENTRAL-only. Authentication must not create/repair schema. |
+| ProjectControlsRegistry.gs | Generic writes plus direct active-workbook row lookup. | PROJECT-only after authorization and registry verification. |
+| PmoEscalations.gs | Direct active workbook; helpers can create Escalations and Escalation_Project_Links; reads/writes mix portfolio and project rows. | Portfolio parent/link CENTRAL; project records PROJECT; normal reads cannot create tabs. |
+| PmoSnapshots.gs | Direct active workbook; ensure helper can create snapshot tabs; APIs combine scopes. | Project snapshots PROJECT; derived portfolio snapshots CENTRAL with provenance and watermarks. |
+| DigestDispatchLedger.gs | Active workbook ledger; ensure helper creates tab; listing can change stale PENDING to UNKNOWN. | CENTRAL-only. Listing must be observational; state transition belongs to explicit reconciliation. |
+| ClientPresentation.gs | Active workbook deck storage; helper can create Client_Presentations; generation config/API key in Script Properties; public retrieval reads active workbook. | Deck payload PROJECT; publication/token hash index CENTRAL. Reads cannot create tabs. |
+| PmoDigestTriggers.gs | Script Properties holds one schedule config; ScriptApp trigger inventory/create/delete is script-wide and actor-scoped. | CENTRAL per-project/portfolio config and bounded scheduler with trusted internal job descriptor. |
+| DatabaseSchema.gs | Default validation targets active workbook; template creator creates a blank spreadsheet and V8-like tabs. | Explicit role-specific manifest; template creation is not project provisioning. |
+| DatabaseSchemaReadOnlyAudit.gs | Read-only audit targets active workbook. | Explicit typed target and role/binding in report. |
+| DatabaseSchemaRepair.gs | V8 repair planner/executor targets active workbook; backup and journal use Drive/Script Properties. | Role-specific target, exact manifest and durable central journal; remain gated. |
+| DatabaseSchemaMigration.gs | Migration adapter accepts caller spreadsheet context; legacy V7 endpoint remains in Code.gs. | V8-only role-specific migration; retire/exclude V7 endpoint. |
+| DatabaseBackupIntegrity.gs | Backup integrity adapter; no direct SpreadsheetApp calls in this file. | Typed target and explicit verification depth. |
+| DatabaseIntegrityVerification.gs | Active workbook; checks blank/duplicate primary keys. | Typed role-specific integrity checks covering manifest, relations, project binding, registry and outbox. |
+| DatabaseManagementAudit.gs | Audit support; no direct spreadsheet access found. | Lifecycle evidence remains central and durable. |
+| ProgressMeasurement.gs | No direct SpreadsheetApp or generic storage calls detected; calculation contract only. | Pure calculation service with validated data/context. |
+
+### 36.1 Direct access classification
+
+Existing openById calls in Code.gs are backup verification and administrator-selected restore-source handling, not project database resolution. SpreadsheetApp.create in DatabaseSchema.gs creates a blank template, not a project database provisioner. These lifecycle utilities must not be repurposed as the trusted project resolver.
+
+Calls through getMasterSpreadsheet_() in ClientPresentation, ProjectControlsRegistry, PmoEscalations, PmoSnapshots, DigestDispatchLedger, schema audit/repair and generic Database helpers are ordinary or lifecycle paths that assume one active workbook. Project_ID or a client-supplied spreadsheet identifier is not a substitute for a trusted server-side context.
+
+### 36.2 Cross-cutting infrastructure
+
+- CacheService keys are table-name-only. CENTRAL and PROJECT tables with the same name would collide. Target key/invalidation must include Database_ID and manifest/schema/cache version.
+- ScriptLock serializes calls within the script but is not a distributed transaction. Cross-spreadsheet coordination requires central operation journal and local outbox; lock topology must be measured.
+- Script Properties and installable triggers are script-wide, not project routing or durable business records.
+- ensure*Sheet()/ensure*Tables() helpers can create tabs during authentication or ordinary presentation/escalation/snapshot/digest reads. Schema creation belongs only to explicit provisioning/repair; ordinary reads/auth must fail clearly on missing schema.
+- Physical row indexes remain server-only implementation details.
+
+## 37. API surface, test evidence and remaining coverage gaps
+
+### 37.1 API surface reconciliation
+
+The current source has 114 declarations matching the api* naming convention; this includes private locked implementation helpers and is not the public endpoint count. The dispatcher allowlist contains 81 public private-API names. The dashboard invokes 78 API names directly; three allowlisted utility/compatibility APIs have no direct main-UI invocation: apiGetSystemReadinessStatus, apiImportDatabaseFromGoogleSheet and apiSaveProjectWbsDepth.
+
+The dispatcher rejects unknown names, sets request token/context globals, requires authentication for non-login calls, invokes the allowlisted method and clears globals in finally. Installed authentication wrappers independently check context (with the intentional Google-login exception). Internal service-to-service calls can re-enter public wrappers; target internal services must accept typed trusted contexts instead.
+
+### 37.2 Existing targeted test coverage
+
+The current catalogue contains 35 test files. Relevant suites cover user-admin mutation locks/last-Administrator protection/session revocation/uncertain outcomes; canonical assignment precedence; dispatcher parity and authorization presence; aggregate source availability; client-presentation storage and public sanitization; digest dispatch, trigger replacement, idempotency and UNKNOWN/no-resend; snapshot scope; and Start Fresh recovery ordering.
+
+These are targeted source/Node harness tests. This audit did not execute them. Their existence does not establish Apps Script runtime, Drive ACL, multi-spreadsheet behavior, trigger identity, Sheets concurrency or production migration correctness.
+
+### 37.3 Required multi-database regression coverage
+
+Before implementation exit, tests must cover:
+1. Central-only authentication/security tables and no identity leakage into project DBs.
+2. Explicit CENTRAL/PROJECT resolver contexts; reject absent, mutable, caller-supplied or cross-request context.
+3. No active-spreadsheet fallback in ordinary business paths.
+4. Same tab names across two project DBs cannot collide in cache/invalidation.
+5. Registry ACTIVE/current verification/journal gate applies to Administrators too.
+6. Assignment-store unavailable differs from empty; project access fails closed.
+7. Project-local ID collisions are safe through composite Project_ID + Entity_Type + Record_ID.
+8. Portfolio aggregation authorizes centrally before opening only eligible project DBs; unavailable sources never become zero.
+9. Cross-context operation intent, local outbox, replay, UNKNOWN and reconciliation.
+10. No schema creation in ordinary read/auth paths.
+11. Escalation/snapshot ownership split and portfolio provenance.
+12. Hash-only central presentation token index, expiry/revocation and no token leakage.
+13. Digest trigger trusted identity, bounded registry revalidation and trigger inventory semantics.
+14. Backup structural vs full-content verification and typed restore source/destination.
+15. Role-specific V8 manifests, repair/migration gates and V7 endpoint exclusion.
+
+### 37.4 Remaining audit work
+
+Complete per-endpoint storage/authorization call graphs for WBS/schedule, progress/weekly reports, workload, procurement/financial, executive dashboard/alerts, exports, client publication and lifecycle compatibility. Reconcile every allowlisted endpoint with its table set, first authorization check, nested calls, write/audit/recovery sequence and relevant regression test. Then consolidate high/critical risks for the formal MDB03 exit review. MDB03 remains design-only.
