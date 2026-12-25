@@ -196,3 +196,8 @@ Section 67 reconfirms Project creation checks Projects.create before lookup but 
 ### F03 evidence expansion — WBS Module/Activity/Task save handlers (2026-12-25)
 
 Section 68 confirms three additional first-read ordering cases: apiSaveMainWbsLocked_ looks up Main_WBS_ID and checks ownership before privileged WBS authorization; apiSaveSubWbsLocked_ does the same for Sub_WBS_ID; apiSaveActivityLocked_ does the same for Activity_ID before schedule-activity authorization. Require explicit Project_ID, central action/assignment authorization and the registry gate before opening PROJECT storage or looking up the record; then verify record ownership and hierarchy. Preserve weight/reparent approval, dependency/schedule/measurement checks and compensation. apiUpdateLeafActivityProgress is a positive permission-before-read control to preserve, with registry/context added. No new finding; no source/test/live changes.
+
+
+### F01/F03/F15/F26/F27 clarification — Progress, workload and project-reference reads (2026-12-25)
+
+Section 69 confirms Progress/Weekly Report reads check Progress and WBS source permissions before local reads and submitter-scope Team Member logs; Project reference names check auth, assignment and composite permissions before reads; Employee Directory checks Team_Workload.view before read. Preserve these positive controls and Assigned_Project_ID ownership. Team Workload still loads all shared Projects/workload rows before visibility filtering and uses Employee_Name fallback (F03/F26); Employee Directory deduplicates by display name (F27). Assignment-store outage remains distinct from empty assignment (F15). No new finding; no source/test/live changes.
