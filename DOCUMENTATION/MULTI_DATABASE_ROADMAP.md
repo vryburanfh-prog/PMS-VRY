@@ -566,3 +566,6 @@ MDB06 watermark checkpoint: transient OUTBOX_WM_V1 and before/after source-read 
 
 
 MDB06 evidence gates: Employee_ID global uniqueness remains unproven without a separately authorized complete data audit; portfolio workload cannot merge by name. The exact Event_Hash writer/reader algorithm remains an MDB07 prerequisite; the MDB02 ADR specifies the field and canonicalized envelope but not its byte-level algorithm. OUTBOX_WM_V1's outer SHA-256 does not claim to verify the stored Event_Hash content.
+
+
+MDB06 UI RPC reconciliation: confirmed one dashboard gateway (PMS_SERVER_RUN → apiDispatch) and closed allowlist; 80 distinct UI RPC methods were statically reconciled. D26 preserves the gateway while requiring server-defined request schemas, typed scope and server-created context. Endpoint-specific authorization and registry/manifest/lifecycle checks remain mandatory.
