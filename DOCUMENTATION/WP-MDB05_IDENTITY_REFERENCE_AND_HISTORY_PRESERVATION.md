@@ -38,3 +38,12 @@ Minimum exception codes: MISSING_PROJECT_ID, UNKNOWN_PROJECT_ID, CONFLICTING_PRO
 ## 5. Verification assertions
 
 For every migrated record verify exact key preservation and correct owner scope. Verify all declared references exist and satisfy same-project constraints. Compare source/target values using only approved deterministic normalization. Verify chronology and history-chain completeness. Verify no record has multiple authoritative targets. Every source row must be accounted for as CENTRAL, one PROJECT, source-only retained or quarantined with a reason. These are future rehearsal assertions, not tests performed here.
+
+
+## 6. Provisional sample findings — 2026-12-25
+
+Offline inspection of the Library artifact CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx found two duplicated Audit_ID values in Audit_Logs: one duplicate pair contains identical row values and one pair contains conflicting row values. Both groups remain preserved; no deduplication or row repair was performed. A conflicting duplicate primary key is a central audit identity blocker until a controlled disposition is approved.
+
+The same sample contains 20 Progress_Updates rows. Fourteen nonblank Activity_ID references resolve to Task primary keys in a different Project_ID than the progress row. The source Code.gs import preflight maps Activity_ID to Task.Activity_ID and validates project ownership, so these are confirmed cross-project reference exceptions against the source contract. Two progress rows have blank Activity_ID. The intended target of those rows must be determined from their complete record context and approved semantics. Do not change either ID or Project_ID by inference.
+
+Other sampled relationship checks described in the migration matrix passed within their tested scope. All these observations are provisional to the dated static Excel copy; they do not prove the live workbook is unchanged or that the sample is the final migration source. Record the anomalies in the future Migration_ID exception ledger, retain source rows, and do not activate affected migrated records until resolved.
