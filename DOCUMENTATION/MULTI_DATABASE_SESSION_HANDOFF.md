@@ -708,3 +708,10 @@ At session start, the active branch compared identical to prior HEAD 623c7f5e5b4
 This section supersedes older historical handoff entries that still show MDB04 as In Progress or MDB05 as Not Started. WP-MDB04 is Closed / Accepted — Design Complete by explicit owner acceptance on 2026-12-25. WP-MDB05 is the current package and is In Progress — Design Only. The latest continuation instructions are in MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md. Historical entries are retained for audit chronology and must not be treated as current status.
 
 MDB05 design artifacts: SOURCE_TO_TARGET_MIGRATION_MATRIX; IDENTITY_REFERENCE_AND_HISTORY_PRESERVATION; RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN; DECISION_AND_RISK_REGISTER; and SCOPE_AND_EXIT_AUDIT. No source data was inspected or moved. Actual row-level evidence and backup verification remain Not Tested. No tests, live Sheets/Drive operations, migration rehearsal, production migration, merge, deployment, cutover or source retirement are authorized.
+
+
+## 11. MDB05 static workbook evidence addendum — 2026-12-25
+
+The uploaded Library workbook CENTRAL PROJECT REPORTING DATABASE_Version12.23.2026.xlsx was found and inspected offline; no re-upload was needed. It is a static Excel sample, not a live Sheets read and not yet confirmed as the authoritative migration source. It contains 32 tabs (30 application / 469 headers plus two workbook-only tabs), 572 application data rows, three Projects rows, six Roles rows and zero Import_Export_History rows.
+
+Two migration blockers were identified in this sample: two duplicate Audit_ID groups (one conflicting) and 14 Progress_Updates.Activity_ID references to Tasks belonging to another Project_ID; two more progress rows have blank Activity_ID. These are documented in the MDB05 matrix, identity preservation document, risk register and scope audit. No rows were changed, deleted, repaired or moved. Confirm sample freshness before using counts as migration control totals. No live source operation or migration rehearsal was performed.
