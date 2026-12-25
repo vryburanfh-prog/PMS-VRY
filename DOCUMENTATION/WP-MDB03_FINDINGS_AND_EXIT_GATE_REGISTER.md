@@ -211,3 +211,8 @@ Section 70 confirms digest status is permission-gated and distinguishes current-
 ### F01/F03/F06/F08/F11/F13/F17/F19/F22/F23/F24 clarification — presentation, escalation, snapshot and controls (2026-12-25)
 
 Section 71 confirms presentation scope options authorize before a helper that may create the tab (F23); generation uses local payload and Script Properties provider config; public deck retrieval is a separate unauthenticated 32-hex raw-token active-workbook route (F08). Escalation parent/link writes remain split and refresh via nested public getter; snapshot same-key replay is preserved but new capture ensures tab/appends/audits and refreshes via nested public getter. Project Controls save still looks up/ownership-checks before permission (F19), while getter/delete authorize first. Preserve scope, sanitizer, idempotency, governance, validation and uncertainty controls; target typed contexts, no ensure-on-read, central hash index, and durable journal/outbox. No new finding; no source/test/live changes.
+
+
+## 10. Preliminary exit-gate assessment — Section 72
+
+Section 72 of the scope audit records the preliminary gate result: Gates 1, 3, 4 and 8 PASS; Gates 2, 5, 6, 7 and 9 PARTIAL; Gate 10 PENDING owner acceptance. The 81-name reconciliation and 17-file storage inventory are complete, but name-level coverage is not semantic call-graph closure. Current findings remain 29 (4 Critical, 14 High, 11 Medium). Section 12.4 design choices and final per-endpoint/test disposition remain open. WP-MDB03 is not closed and MDB04 must not begin.
