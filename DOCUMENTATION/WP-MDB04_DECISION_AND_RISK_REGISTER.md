@@ -15,7 +15,7 @@
 | MDB04-DR05 | ID reservation | Under central ScriptLock reserve Project_ID using the central Projects namespace, plus server-generated Project_Database_ID and Operation_ID. Keep lock limited to central reservation/read-back. | Selected |
 | MDB04-DR06 | Drive create uncertainty | Operation-specific unique file name/marker. Lost acknowledgement becomes UNKNOWN; reconcile same resource before retry; never blind create or auto-delete. At most one ACTIVE binding, not an exactly-once Drive API claim. | Selected |
 | MDB04-DR07 | Initializer | New explicit PROJECT-role initializer; exact 22 tabs / 386 headers; all required; one metadata row; header-only outbox and business tables. | Selected design |
-| MDB04-DR08 | Manifest version/hash | V8 family, `PMS_PROJECT_V1`; SHA-256 over canonical UTF-8 JSON with fixed role/tab/header order and requiredness. Hash constants are frozen only after exact manifests and semantic rule version are verified. | Partial |
+| MDB04-DR08 | Manifest version/hash | V8 family; `PMS_CENTRAL_V1` and `PMS_PROJECT_V1`; SHA-256 over canonical UTF-8 JSON with fixed role/tab/header order and requiredness. Structural hashes are recorded in the manifest specification; semantic rule changes require a contract-version bump. | Selected; independent implementation reproduction required |
 | MDB04-DR09 | Activation | Effective ACTIVE requires registry ACTIVE + VERIFIED + exact binding/manifest + Last_Operation_Status SUCCEEDED + terminal successful journal outcome + fresh read-back. | Selected; sequence cross-review pending |
 | MDB04-DR10 | Failure recovery | Preserve partial resources; FAILED for known failure, UNKNOWN for uncertain side effect; same operation retry only after evidence; no auto cleanup, repair or deletion. | Selected |
 | MDB04-DR11 | Existing project edit | Metadata edit never provisions, replaces or rebinds a project DB. Existing data migration remains WP-MDB05. | Selected |
@@ -60,3 +60,14 @@ The exact PROJECT manifest is in `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md
 The owner is not asked to allocate individual tabs or headers again. At final MDB04 review, present the complete design, exact role manifest/hash evidence, state/recovery diagrams, risk disposition and verification limits. Any genuinely unavoidable change to accepted MDB02/MDB03 contracts must be explained and approved before changing them.
 
 No owner acceptance is implied by this in-progress register.
+
+
+## 6. Manifest hash evidence update — 2026-12-25
+
+The canonical manifest specification now records:
+- CENTRAL `PMS_CENTRAL_V1`: `3563d8778e309495439cb1a9a3b8e6657b7e036270708623a6ab83dc1a10c6d8`
+- PROJECT `PMS_PROJECT_V1`: `4e171762f3ca9bcc7e4fc758d3fe88a1ca7e5bf7eff1832709df646441a6fef6`
+
+Source header baseline: `SOURCE_CODE/DatabaseSchema.gs`, blob SHA `a754afc5e355cfe349435f63f6d9601c57669826`. Hash payload is canonical JSON containing V8 schema family, role, contract version and ordered tab/header/requiredness records. The SHA-256 implementation was checked against the standard `abc` vector. See `WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md` for exact method and tab contracts.
+
+The V8 primary-key map was also re-fetched from `SOURCE_CODE/DatabaseIntegrityVerification.gs`; the manifest specification now records role-specific primary keys, uniqueness constraints and project-local reference/scope rules. MDB04-DR08 is selected at design level; MDB07 must independently reproduce the hashes from implementation constants and regression tests. Runtime workbook verification remains Not Tested.
