@@ -979,3 +979,12 @@ Project Register status recovery must include a separate actor-scoped pending-op
 The formal exit audit is now available at `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`. MDB04-01 through MDB04-09 pass at design/specification level; MDB04-10 is pending explicit owner review and acceptance. The audit records runtime/ACL/browser behavior as Not Tested and does not authorize MDB07 implementation, MDB08 runtime operations, migration, merge, deployment, cutover or production use.
 
 **Current WP-MDB04 state:** In Progress — Design Only / Exit Audit Prepared — Owner Decision Pending.
+
+
+## 96. WP-MDB04 owner acceptance and closure — 2026-12-25
+
+**Status:** Closed / Accepted — Design Complete. The owner formally accepted the WP-MDB04 design package and directed closure. MDB04-01 through MDB04-10 are satisfied for design closure. The authoritative exit decision is in `DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md`.
+
+**Closure limits:** No source/test implementation or execution; no live Sheets/Drive operations; no data migration, merge, deployment, cutover or production use. Drive identity/ACL, browser and runtime behavior remain Not Tested.
+
+**Next permitted package:** WP-MDB05 Existing Data Migration Design, design-only. It remains Not Started until opened. No test-copy data movement or migration execution is authorized; these require separate explicit approval.
