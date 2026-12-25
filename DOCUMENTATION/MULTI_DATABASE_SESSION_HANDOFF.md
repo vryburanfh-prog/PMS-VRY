@@ -408,3 +408,9 @@ After this handoff documentation update, recheck branch HEAD and all changed fil
 Current source reconciliation confirms 81 unique dispatcher allowlist names, all 81 represented in the endpoint matrix and all 81 declared across the 17 Apps Script source files. The source scan counted 116 `api*` declarations including internal locked helpers and compatibility aliases. Special password-login/logout and public presentation-token routes were kept distinct from the 81-name allowlist as described in the MDB03 audit.
 
 Do not overstate this result: name-level coverage is complete, but full nested call-graph, authorization ordering, table ownership, audit/recovery and regression-test mapping remain open.
+
+## 45. WBS / lifecycle endpoint deep trace
+
+New static review covers project create/update/archive, overview, WBS/Gantt reads, baseline capture, progress-policy recalculation, leaf Activity/childless Module progress and Gantt quick update. Positive authorization-before-read sequences are documented in MDB03 Section 49. F28 (High) records the Gantt quick-update pre-auth lookup: Activity_ID is read to derive Project_ID before WBS_Schedule.edit. Target must accept Project_ID as business scope, authorize and pass registry validation before local lookup.
+
+Current findings: **28 (4 Critical, 14 High, 10 Medium)**. No source/test changes, no tests run, no live operations. Continue remaining endpoint call-graph and regression-test mapping.
