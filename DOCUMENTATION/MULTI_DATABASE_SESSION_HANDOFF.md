@@ -502,3 +502,8 @@ Section 65 documents Executive Dashboard, Alert Thresholds, Schedule Risk and Cr
 ## 62. Phase 10 and module-report checkpoint
 
 Section 66 confirms permission-before-identity lookup and schema-aware compensation in Procurement/Financial CRUD, formula-preserving delete recovery, and closed view/export permission checks in module reports. Preserve these controls while moving to verified PROJECT storage and central audit/journal. Phase 10 lock is intentionally tested for consistent snapshots. No new finding or source/test/live actions.
+
+
+## 63. Project lifecycle and portfolio checkpoint
+
+Section 67 confirms Project create still writes Project → assignment → audit without idempotent DB provisioning (F07); Project update requires a CENTRAL/PROJECT journaled operation; archive preserves local child blockers and audit-backed restore status. Project Overview has positive permission-before-read; Project Register/Portfolio prefilter reads remain F03; selector gate remains F29. No new finding or source/test/live actions.
