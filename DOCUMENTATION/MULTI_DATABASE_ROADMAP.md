@@ -414,3 +414,8 @@ Scope-audit Section 76 supersedes earlier interim gate notes: Gates 1,2,3,4,6,7,
 ## WP-MDB03 owner decisions accepted
 
 DR-01–DR-07 and DR-08 Option A have been accepted. Gate 5 is PASS; Gate 10 still requires explicit package exit acceptance. Do not begin MDB04 or implement without separate approvals.
+
+
+## WP-MDB03 post-acceptance gate reconciliation
+
+All seven tracking documents were re-fetched after update and contain the owner acceptance record. Gates 1–9 PASS; Gate 10 awaits explicit formal WP-MDB03 exit acceptance. MDB04 remains gated.
