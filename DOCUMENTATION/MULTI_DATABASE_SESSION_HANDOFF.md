@@ -648,3 +648,10 @@ Added to the isolated branch:
 The corrected journal order is: metadata row flush/read-back → PROJECT_METADATA_WRITTEN → complete 22-tab/header/metadata read-back → PROJECT_MANIFEST_INITIALIZED.
 
 Continue with a final consistency review across the five MDB04 artifacts, particularly whether every failure state and journal event has a matching recovery action and whether the verifier claims only evidence Apps Script/Drive can actually establish. Actual effective identity, owner, folder inheritance and custodian ACL behavior remain Not Tested until MDB08. WP-MDB04 is still Design Only and awaits explicit owner acceptance.
+
+
+## 80. Browser-disconnect recovery design checkpoint — 2026-12-25
+
+Closed the design gap between the MDB02 Save Project UX and MDB04 idempotency/recovery: Project Register reload/refresh must perform a read-only CENTRAL status lookup from registry + journal, including partial reservations where the registry is absent/uncertain. It must show the authorized creator the derived state and last completed step without opening PROJECT or exposing Spreadsheet_ID/Drive markers. Polling never creates/retries; retries use the original Request_Key/fingerprint/Operation_ID. The future MDB07 regression cases are in the failure/recovery matrix.
+
+Next: final consistency review of the five MDB04 artifacts and exit-gate evidence. No implementation, tests, live Sheets/Drive operations, migration, merge, deployment or cutover.
