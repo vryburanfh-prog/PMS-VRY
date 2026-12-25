@@ -4,7 +4,7 @@
 
 ## 1. Identity rules
 
-- Preserve every existing Project_ID and source primary-key value exactly. Shared-workbook uniqueness does not justify ID regeneration after separation.
+- Preserve every existing Project_ID and valid source primary-key value exactly. Shared-workbook uniqueness does not justify ID regeneration after separation. The one owner-authorized exception is the sample date-typed Approvals.Approval_ID: retain the exact original typed value in source evidence and assign a deterministic APR-#### target key under the approved migration mapping; do not edit source.
 - The stable cross-database record identity is Project_ID + Entity_Type + Record_ID. A PROJECT-local Record_ID is never globally meaningful without its project and entity type.
 - Do not prepend Project_ID to legacy IDs or rewrite keys. New-record ID generation is a separate MDB07 implementation decision.
 - Preserve Team_Workload.Assigned_Project_ID semantics; do not rename or rewrite it as Project_ID.
@@ -49,3 +49,8 @@ Fourteen approved Progress_Updates rows (LOG-0003–LOG-0015 and LOG-0018) belon
 Two blank Activity_ID rows have different semantics. LOG-0019 is a Rejected Activity-level log with a valid Sub_WBS_ID whose Activity has no active Tasks; the source permits this leaf-Activity mode. LOG-0020 is a Rejected Module-only row with no Sub_WBS_ID or Activity_ID; the current API rejects new Module-only Progress Logs. Preserve both without forcing a Task key or deleting historical evidence.
 
 Approvals row 2 has a native Excel date value (2001-04-01) in Approval_ID, where the target primary-key contract expects an identifier. Its project and WBS references resolve in the sample, but the key's type/meaning must be resolved before loading. These observations are provisional to the static Excel copy, not live-source findings. Full row-level details are in WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md.
+
+
+## 7. Owner-authorized Approval_ID mapping exception — 2026-12-25
+
+The owner selected replacement-key handling for the sample date-typed Approvals primary key. Only the target migration row receives a new key, using the existing APR-#### contract and a full execution-snapshot next-unused key scan. Bind the key to Migration_ID + Source_Row_Identity; retain original date value/type and checksums in the restricted source mapping. A retry reuses the same key. The sample-derived APR-0001 candidate is not final until the full snapshot is scanned.
