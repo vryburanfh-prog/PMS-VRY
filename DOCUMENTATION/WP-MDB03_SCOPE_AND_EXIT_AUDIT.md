@@ -1086,3 +1086,9 @@ The worker checks stored configuration, enabled state and trigger UID, builds a 
 - Project archive checks the authorized project's local child records before central status mutation.
 
 No source or test files were changed; no tests or runtime operations were executed.
+
+## 43. Consolidated severity and exit-gate register
+
+Created [WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md](WP-MDB03_FINDINGS_AND_EXIT_GATE_REGISTER.md). It consolidates 18 findings with Critical/High/Medium severity, source evidence, required acceptance evidence, downstream WP dependencies and ten formal MDB03 exit gates. Severity denotes architectural risk, not proof of an incident. Critical findings F01–F04 block multi-database implementation until typed context, auth, authorization ordering and registry gates are accepted. High findings F05–F13 require resolution through MDB03 design and dependent packages. Medium findings F14–F18 require controls or explicit acceptance.
+
+The register is not a closure declaration. The 81-name matrix is complete by literal name coverage, but individual nested source call-graph verification remains incomplete. WP-MDB03 remains In Progress — Design Only.
