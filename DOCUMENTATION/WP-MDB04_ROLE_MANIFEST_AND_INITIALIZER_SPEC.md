@@ -1,6 +1,6 @@
 # WP-MDB04 — Role Manifest and Project Initializer Specification
 
-**Status:** Design baseline in progress; manifest hashes and final exit review pending  
+**Status:** Closed / Accepted — Design Complete by owner acceptance on 2026-12-25  
 **Authority:** Accepted WP-MDB02 ADR Sections 18–20  
 **Source schema:** V8 only  
 **Target of this specification:** Newly created PROJECT database  
@@ -337,3 +337,8 @@ Repository design can define the expected identity, manifest, folder and access 
 MDB02 ADR Section 17.1 refers generically to required baseline/reference data. The current V8 source, ownership allocation and consumer review provide no evidence of a mandatory project-role seed/reference row at creation. Therefore the frozen MDB04 initial-data contract is: one Project_Database_Metadata row; zero Project_Event_Outbox events; all project business tabs header-only.
 
 If MDB07 source mapping identifies a genuinely required seed row, stop before implementation/manifest freeze and document the exact consumer, value, ownership and contract-version impact. Do not invent or silently add sample/default rows.
+
+
+## 12. Acceptance status supersession — 2026-12-25
+
+This specification is part of the WP-MDB04 design package formally accepted by the owner on 2026-12-25. The manifest hashes and role contracts in this document are the accepted design baseline. Earlier references in Sections 8–9 to pending final exit review are historical checkpoints superseded by DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md. Acceptance is design-only and does not authorize implementation, tests, live database operations, migration, merge, deployment or cutover.
