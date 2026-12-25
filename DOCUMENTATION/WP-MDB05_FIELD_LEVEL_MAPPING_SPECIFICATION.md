@@ -96,3 +96,8 @@ A field-level mapping is not execution-ready while any required key, owner predi
 ## 8. Workbook-only Roles consumer cross-check
 
 The accepted exclusion of the workbook-only Roles tab was cross-checked against current source. apiGetRoleAccessAdminData() calls resolvePhase12TabName_('roles'); that resolver returns DB_CONFIG.TABS.ROLE_PERMISSIONS / Role_Permissions, not the separate physical workbook-only Roles tab. The global active role policy source remains Role_Permissions. Thus no conflict was found between the accepted MDB02/MDB04 exclusion and the actual Phase 12 resolver. The MDB01 ownership matrix now carries a clarification addendum because its earlier wording was ambiguous. No source code was modified.
+
+
+## 9. Existing-project identity and initializer binding
+
+For migration, preserve the existing central Projects row and its Project_ID. A migration operation reserves a new Project_Database_ID and binds one new PROJECT workbook to that existing Project_ID through the central registry/journal. Do not invoke the ordinary Save Project path in a way that generates a new Project_ID, duplicate Projects row or duplicate creator assignment. Reuse the accepted MDB04 exact PROJECT manifest/initializer/verifier contracts, but through a distinct, journaled existing-project migration operation. Project_Database_Metadata receives the exact existing Project_ID plus the reserved Project_Database_ID and manifest hash; Project_Event_Outbox starts header-only. This is a design contract only and requires separate execution authorization.
