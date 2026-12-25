@@ -137,3 +137,14 @@ The static call-graph review of the portfolio reporting services confirmed five 
 Evidence paths: `SOURCE_CODE/Code.gs`, `SOURCE_CODE/PmoSnapshots.gs`, `SOURCE_CODE/PmoEscalations.gs`, `SOURCE_CODE/PmoDigestTriggers.gs`, `SOURCE_CODE/DigestDispatchLedger.gs`. Detailed evidence and target controls are in metric matrix Section 13 and decision/risk register Section 10.
 
 No tests, source/test/schema/workflow changes, runtime, live Sheets/Drive, trigger, email, snapshot capture or performance measurement were performed.
+
+
+## 11. Unified service/response design checkpoint — 2026-12-25
+
+The unified request lifecycle, internal service composition, per-project read snapshot, source watermark consistency, API response envelope, coverage denominator, error/partial-result semantics and read/write boundary are now specified in metric matrix Section 14 and decisions D18–D24.
+
+The design reuses accepted MDB02 contracts: PROJECT Project_Event_Outbox/Event_Sequence for source event/watermark evidence; central Projects five-field summary provenance; CENTRAL portfolio PMO_Snapshots 18-column coverage/watermark contract; CENTRAL PMO_Digest_Configurations and PMO_Digest_Dispatches; and project-local versus portfolio record ownership.
+
+No new tables, columns, modules, KPIs or completeness enums are proposed. The API response envelope is transient DTO only. Google Sheets has no multi-workbook read transaction; stable before/after watermark validation is required and does not claim atomic snapshot isolation.
+
+Remaining: map every regression case to API/service boundary and expected source-open/read count; finish full endpoint/call graph and scheduled job reconciliation; verify exact watermark encoding against the accepted outbox contract; resolve Employee_ID uniqueness evidence gate; retain measured fan-out/latency limits for separately authorized MDB08. Static design only; no tests or live operations.
