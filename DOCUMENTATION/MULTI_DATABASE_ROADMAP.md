@@ -557,3 +557,6 @@ Additional MDB06 checkpoint: static nested-call-graph review opened findings F06
 
 
 MDB06 service-contract checkpoint: the logical request lifecycle, reusable per-project read snapshot, stable watermark requirement, transient API coverage/response envelope, read-only GET boundary, distinct scheduled-job principal and failure semantics are documented in matrix Section 14 and decisions D18–D24. No schema/KPI/enum expansion. Next: regression traceability, exact watermark representation and full nested/background caller inventory. Design-only.
+
+
+MDB06 regression checkpoint: test specification T01–T28 is now mapped to authorization, read isolation, coverage, null/zero, schema/read-side effects, snapshot/digest, scheduled job, privacy, identity and performance boundaries. Existing test files are mapped for reuse; no tests run. Findings F06-12/F06-13 add read-side schema mutation and mutation-lock contention. Total 13 open / 0 closed.
