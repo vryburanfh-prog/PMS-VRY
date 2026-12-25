@@ -762,3 +762,8 @@ The source review distinguishes normal save from restore/import preflight. apiSa
 The source-backed progress projection contract is now documented in WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md Section 10. It uses the read-only projection functions in Database.gs / ProgressMeasurement.gs and preserves current method/weight behavior, validated same-project parent chains, childless Activity/Module progress, Task measurement, two-decimal precision and degraded/unavailable states. Do not invoke the persisted recalculateProjectProgressEngine_ during migration; it writes roll-up values back into the source project workbook.
 
 Remaining projection items: prove read-only projection parity with deterministic fixtures in a separately authorized MDB08 rehearsal; bind source database/as-of/watermark and completeness/calculation version in CENTRAL; settle Project_Health metadata preservation for existing projects without deriving it from progress. MDB05 remains design-only. No source changes, tests, live Sheets/Drive operations or data movement.
+
+
+## 19. MDB05 Project_Health mapping resolved — 2026-12-25
+
+Project_Health is a separately stored project metadata field, not an output of the WBS progress projection. The source update API accepts it and portfolio views read/filter it. MDB05 now preserves existing Project_Health values exactly, including blank/null distinction, and does not derive or normalize them from progress. MDB04's blank initial state for new projects remains unchanged. This is documented in field mapping Section 10 and the decision/risk register. No source/data change.
