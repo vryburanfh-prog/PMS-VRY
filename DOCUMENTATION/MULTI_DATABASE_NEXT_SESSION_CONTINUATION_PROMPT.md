@@ -320,3 +320,10 @@ Read metric matrix Section 16 and decision register Section 13. D25 specifies tr
 No schema additions or performance shortcuts. Full scan cost is unmeasured; MDB08-only authorized non-production measurement may justify later optimization. MDB07 must pin canonicalization and event-hash test vectors. Watermark does not detect out-of-band edits or create transaction isolation.
 
 Next: finish endpoint/UI/background caller reconciliation, reconcile response envelope and digest/snapshot state transitions against MDB02/MDB03/MDB05, close Employee_ID evidence gate as unresolved if no permitted source proof exists, then conduct MDB06 internal consistency audit. Keep package open pending owner acceptance.
+
+
+## Latest MDB06 evidence-gate note
+
+- Employee_ID global uniqueness is NOT PROVEN/BLOCKED. No authorized complete live multi-database data audit was performed. Never merge cross-project workload by Employee_Name; person-level portfolio utilization stays incomplete/unavailable until proof.
+- MDB02 specifies Event_Hash and a canonicalized immutable outbox envelope but not the exact Event_Hash algorithm/byte serialization. OUTBOX_WM_V1 includes stored Event_Hash in its outer SHA-256 digest; MDB07 must define/pin writer-reader Event_Hash semantics and vectors.
+- Matrix Section 16.4 records this dependency. Do not treat outer watermark digest as proof that each stored Event_Hash is correct.
