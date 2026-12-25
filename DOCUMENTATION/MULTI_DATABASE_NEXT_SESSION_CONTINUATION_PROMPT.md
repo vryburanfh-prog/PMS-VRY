@@ -122,3 +122,8 @@ Review Section 9 of WP-MDB05_RECONCILIATION_ROLLBACK_AND_REHEARSAL_PLAN.md and S
 ## Progress row validation gap
 
 Review the new finding in WP-MDB05_STATIC_SAMPLE_PROFILE_AND_EXCEPTION_LEDGER.md and R05-19. The ordinary progress-log save path checks project/parent scope, but the inspected restore/import preflight does not visibly enforce the same project and WBS-parent checks for legacy progress rows. Any later migration validator must enforce those checks independently; do not treat import preflight as proof.
+
+
+## Source-backed progress projection checkpoint
+
+Read Section 10 of WP-MDB05_FIELD_LEVEL_MAPPING_SPECIFICATION.md and Section 9 of WP-MDB05_DECISION_AND_RISK_REGISTER.md. The existing read-only WBS projection algorithm is now specified for CENTRAL Overall_Planned_Progress / Overall_Actual_Progress. Verify the weight/method and childless-node rules against MDB01/MDB02 contracts. Keep Project_Health separate from calculated progress; resolve existing-project metadata preservation versus MDB04 new-project initial state without reopening MDB04 unnecessarily. Preserve the five summary provenance fields. Runtime parity and source watermark remain untested and are deferred to separately authorized later gates. Do not run recalculateProjectProgressEngine_ against any source workbook.
