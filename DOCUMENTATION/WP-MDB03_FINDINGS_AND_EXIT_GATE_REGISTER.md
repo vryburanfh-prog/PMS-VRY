@@ -258,3 +258,8 @@ All seven tracking documents contain the DR-01–DR-08 owner acceptance record. 
 ## WP-MDB03 closure reference — 2026-12-25
 
 Scope-audit Section 79 is authoritative: formal owner exit acceptance received; Gates 1–10 PASS; WP-MDB03 Closed / Accepted — Design Complete. F01–F29 remain open for downstream remediation. No tests were run and no implementation/live operations were authorized.
+
+
+## WP-MDB03 closure disposition — 2026-12-25
+
+The owner formally accepted WP-MDB03 closure. All ten exit gates passed as documented in the scope audit. DR-01–DR-07 and DR-08 Option A are accepted. Findings F01–F29 remain open and must be addressed in their assigned downstream design/implementation packages; package closure does not claim they are fixed. Tests executed during MDB03: 0. No source/test/live changes or runtime verification occurred. WP-MDB04 is the active design-only successor.
