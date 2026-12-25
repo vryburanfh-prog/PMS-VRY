@@ -777,3 +777,8 @@ Important correction: the prior handoff statement that Project_Health was to be 
 ## 21. MDB05 summary completeness enum alignment — 2026-12-25
 
 The central summary completeness contract is aligned to MDB02 ADR Section 19.11: CURRENT, STALE, PARTIAL, UNAVAILABLE and INCOMPATIBLE_SCHEMA. Do not substitute source Progress_Data_Quality values or invent a COMPLETE/DEGRADED enum in Summary_Completeness_Status. Use an explicitly versioned mapping rule. Project_Health remains open under MDB05-O10 because accepted target architecture requires a derived read-model while V8 has no located derivation function.
+
+
+## 22. MDB05 final cross-artifact correction — summary enum and health contract
+
+Use exact MDB02 Summary_Completeness_Status values: CURRENT, STALE, PARTIAL, UNAVAILABLE, INCOMPATIBLE_SCHEMA. Progress_Data_Quality is separate. The old recommendation to migrate Project_Health as ordinary metadata is superseded: MDB02 requires derived target health, but V8 has no located derivation function. MDB05-O10 remains a blocker; preserve legacy health only in source-retention evidence and do not publish it as a verified target value.
