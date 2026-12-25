@@ -96,3 +96,29 @@ The first source-to-metric mapping and proposed aggregation controls are recorde
 - `DOCUMENTATION/WP-MDB06_DECISION_AND_RISK_REGISTER.md`
 
 This is an initial evidence checkpoint, not a completed aggregation design or an exit audit. No source/test changes, test execution, live Sheets/Drive reads, performance measurement or operational tuning occurred.
+
+
+## 9. Reconciliation checkpoint — UI and authorization contract — 2026-12-25
+
+### Evidence reviewed
+- Re-fetched the branch and confirmed it remained identical to the prior MDB06 baseline before documentation updates.
+- Re-read the MDB06 scope, metric/source matrix, decision/risk register, development status, MDB03 scope audit and MDB03 endpoint/storage/authorization matrix.
+- Inspected the current branch `SOURCE_CODE/index.html` (13,060 lines) and identified direct UI consumers for all major MDB06 portfolio/reporting surfaces, including Portfolio, Project Register, Executive Dashboard, Alerts, Schedule Risk, Cross-Module Work, Procurement/Financial, Escalations, Snapshots, Snapshot Capture, Digest Preview/Dispatch, Dispatch Ledger and Digest Schedule status/save.
+- Confirmed exact API call signatures and caller-supplied Project_ID usage in matrix Section 12.
+- Reconciled inherited MDB03 access contract: central identity/assignment and permission checks precede registry resolution; registry ACTIVE/current verification and successful provisioning journal are mandatory for every actor including Administrator; project local IDs are scoped by Project_ID + Entity_Type + Record_ID; portfolio scope is filtered centrally before bounded fan-out.
+- Reconciled historical schema count wording: MDB03 V1 counts are historical; MDB06 uses accepted MDB05 V9 / CENTRAL V2 / PROJECT V2 contracts only.
+
+### New design conclusions
+- Browser-selected Project_ID is a requested business scope only. It is never proof of assignment, portfolio authority or a database binding.
+- Role names do not independently confer global/module access. Existing central Role_Permissions, active Project_Assignments, page gates, module gates and action gates remain authoritative.
+- Portfolio and project snapshot history have separate owners; PORTFOLIO snapshots are CENTRAL and project snapshots remain local.
+- Digest preview, dispatch, ledger read, schedule status and schedule save are distinct read/write/side-effect operations. Ledger reads must not reconcile or mutate dispatch state.
+- A central summary is current only when source database identity, manifest, watermark, as-of and calculation version satisfy the trusted registry/source contract. No age threshold or cache TTL is invented.
+- PPC_HEALTH_V1 remains the single approved health policy; portfolio endpoints consume its central derived result and provenance rather than generating a competing health score.
+
+### Remaining work / limitations
+- Complete nested internal call-graph and scheduled-job descriptor reconciliation; direct UI consumers alone do not close that requirement.
+- Prove Employee_ID global uniqueness/completeness through a separately authorized evidence gate; until then, no cross-project person merge.
+- Establish numeric fan-out/time/row-volume limits only through separately authorized non-production measurement. No performance measurement was performed here.
+- Complete the test specification for role/module denial, unauthorized no-open, registry mismatch, source watermark mismatch, partial coverage, mixed-scope snapshots/escalations, and digest UNKNOWN.
+- Static evidence only. No tests were run. No source/test/schema/workflow changes, live Sheets/Drive reads, runtime, browser, trigger, email, snapshot or performance operation occurred.
