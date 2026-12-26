@@ -3325,23 +3325,41 @@ function apiArchiveProjectLocked_(projectId, archiveFlag, reason, restoreStatus)
  */
 
 function apiGetGanttAndBaselines(projectId) {
-  const ctx = assertPermission_('Gantt_Chart', 'view', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
-
   const pid = String(projectId).trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found: ' + pid);
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  // Resolve identity and authorization from CENTRAL before selecting the
+  // project workbook. The client provides Project_ID, never a storage ID.
+  const centralContext = globalThis.resolveCentralDatabaseContext_();
+  const ctx = globalThis.getPmsCentralAuthenticatedUserContext_(
+    centralContext,
+    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
+  );
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralContext,
+    ctx,
+    pid,
+    'Gantt_Chart',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const projectMatches = globalThis.getPmsContextTableRecords_(centralContext, 'Projects')
+    .filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+  if (projectMatches.length !== 1) throw new Error('Project not found: ' + pid);
+  const project = projectMatches[0];
+
+  const mainWbs = globalThis.getPmsContextTableRecords_(projectContext, 'Module')
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = globalThis.getPmsContextTableRecords_(projectContext, 'Activity')
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  const activities = globalThis.getPmsContextTableRecords_(projectContext, 'Task')
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const progressEvidenceRows = globalThis.getPmsContextTableRecords_(projectContext, 'Progress_Updates');
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities, progressEvidenceRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, subWbs, activities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
   const orphanById = Object.create(null);
@@ -3370,7 +3388,7 @@ function apiGetGanttAndBaselines(projectId) {
       Assigned_Project_Weight: Number(progressProjection.subWeightById[id] || 0)
     });
   });
-  const allDependencyRows = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
+  const allDependencyRows = globalThis.getPmsContextTableRecords_(projectContext, 'Schedule_Dependencies') || [];
   const dependencies = allDependencyRows
     .filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r));
   const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, allDependencyRows);
@@ -3408,7 +3426,7 @@ function apiGetGanttAndBaselines(projectId) {
   });
   const progressIntegrity = { orphanTaskCount: orphanTasks.length, orphanTasks: orphanTasks };
 
-  const baselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
+  const baselines = globalThis.getPmsContextTableRecords_(projectContext, 'Project_Baselines')
     .filter(r => String(r.Project_ID).trim() === pid)
     .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0));
 
