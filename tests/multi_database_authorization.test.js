@@ -116,7 +116,7 @@ function defaultCentralData(sandbox, options) {
     { Journal_Entry_ID: 'JRN-0002', Operation_ID: 'OP-001', Step_Sequence: 2,
       Request_Key: 'REQ-001', Request_Fingerprint: 'FINGERPRINT-001',
       Operation_Type: 'PROJECT_PROVISION', Project_ID: PROJECT_ID,
-      Project_Database_ID: 'PDB-001',
+      Project_Database_ID: 'PDB-001', Spreadsheet_ID: PROJECT_SPREADSHEET_ID,
       Step_Name: 'REGISTRY_ACTIVATED', Completed_At: '2026-12-26T12:01:00.000Z' },
     { Journal_Entry_ID: 'JRN-0003', Operation_ID: 'OP-001', Step_Sequence: 3,
       Request_Key: 'REQ-001', Request_Fingerprint: 'FINGERPRINT-001',
@@ -392,13 +392,13 @@ test('missing terminal provisioning evidence or conflicting fingerprint blocks b
 
 function defaultCentralDataPlaceholderJournal() {
   return [
-    { Operation_ID: 'OP-001', Step_Sequence: 1, Request_Key: 'REQ-001',
+    { Operation_ID: 'OP-001', Operation_Type: 'PROJECT_PROVISION', Step_Sequence: 1, Request_Key: 'REQ-001',
       Request_Fingerprint: 'FINGERPRINT-001', Project_ID: PROJECT_ID,
       Step_Name: 'CENTRAL_RESERVATION_STARTED' },
-    { Operation_ID: 'OP-001', Step_Sequence: 2, Request_Key: 'REQ-001',
+    { Operation_ID: 'OP-001', Operation_Type: 'PROJECT_PROVISION', Step_Sequence: 2, Request_Key: 'REQ-001',
       Request_Fingerprint: 'FINGERPRINT-001', Project_ID: PROJECT_ID,
-      Project_Database_ID: 'PDB-001', Step_Name: 'REGISTRY_ACTIVATED' },
-    { Operation_ID: 'OP-001', Step_Sequence: 3, Request_Key: 'REQ-001',
+      Project_Database_ID: 'PDB-001', Spreadsheet_ID: PROJECT_SPREADSHEET_ID, Step_Name: 'REGISTRY_ACTIVATED' },
+    { Operation_ID: 'OP-001', Operation_Type: 'PROJECT_PROVISION', Step_Sequence: 3, Request_Key: 'REQ-001',
       Request_Fingerprint: 'FINGERPRINT-001', Project_ID: PROJECT_ID,
       Project_Database_ID: 'PDB-001', Spreadsheet_ID: PROJECT_SPREADSHEET_ID,
       Step_Name: 'PROVISIONING_SUCCEEDED', Completed_At: '2026-12-26T12:02:00.000Z' }
