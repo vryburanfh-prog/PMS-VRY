@@ -291,3 +291,29 @@ test('CENTRAL authentication audit uses the central ID sequence and recursively 
   assert.equal(row[AUDIT_HEADERS.indexOf('Module_Name')], 'Authentication');
   assert.equal(row[AUDIT_HEADERS.indexOf('Operation_ID')], '');
 });
+
+
+test('CENTRAL append enforces case-insensitive username and exact bearer-token-hash uniqueness inside the write operation', () => {
+  const harness = createHarness({
+    credentials: [{ Credential_ID: 'CRD-00001', User_ID: 'USR-001', Username: 'Existing.User' }],
+    sessions: [{ Session_ID: 'SES-000001', User_ID: 'USR-001', Token_Hash: 'TOKEN-HASH-1' }]
+  });
+  assert.throws(
+    () => harness.api.insertPmsCentralAuthRecord_(
+      harness.centralContext, 'Auth_Credentials',
+      { User_ID: 'USR-002', Username: ' existing.user ' },
+      { idColumn: 'Credential_ID', prefix: 'CRD', padLength: 5 }
+    ),
+    /CENTRAL_AUTH_USERNAME_DUPLICATE/
+  );
+  assert.throws(
+    () => harness.api.insertPmsCentralAuthRecord_(
+      harness.centralContext, 'Auth_Sessions',
+      { User_ID: 'USR-002', Token_Hash: 'TOKEN-HASH-1' },
+      { idColumn: 'Session_ID', prefix: 'SES', padLength: 6 }
+    ),
+    /CENTRAL_AUTH_TOKEN_HASH_DUPLICATE/
+  );
+  assert.equal(harness.sheets.Auth_Credentials.grid.length, 2);
+  assert.equal(harness.sheets.Auth_Sessions.grid.length, 2);
+});
