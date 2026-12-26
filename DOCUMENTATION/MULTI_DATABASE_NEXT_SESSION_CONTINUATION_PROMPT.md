@@ -877,3 +877,10 @@ The branch-wide tracking review corrected the WP-MDB06 status to Closed / Accept
 **Do not close MDB07 after read-service work alone.** Its approved scope still requires bounded writer/reader integration and approved idempotency/failure-recovery coverage, exact-head regression/security/isolation evidence, a completed criterion-level exit audit and owner acceptance. Keep System Readiness and Executive Dashboard conversions deferred pending their separate diagnostic/portfolio contracts; keep Team Workload and Alert Thresholds deferred pending employee identity/provenance; do not duplicate-convert Bootstrap, Project Employee Directory or Project Register.
 
 The next action remains one bounded, non-context-bound service audit or implementation increment only after reading the current status and scope controls. No scope expansion, generic-reader rewrite, live operation, merge or deployment.
+
+
+## Current next step — MDB07-06E1 Project Register request fingerprint
+
+Read `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` before source work. The accepted MDB04 provisioning design is still not implemented in `apiCreateProjectLocked_()`: it uses legacy active-workbook writes, accepts caller Project_ID, and has no stable Request_Key/fingerprint, central registry/journal reservation, project workbook initializer/verifier or activation. The UI Save Project flow sends no Request_Key. Project Register read model lacks actor-scoped pending/partial operation status. Existing-project `apiUpdateProject()` is a separate CENTRAL-only metadata-write conversion.
+
+Implement only MDB07-06E1 first: freeze a precise allowlist of normalized business fields/defaults and implement pure deterministic request fingerprinting with pinned tests. Exclude generated IDs, actor fields, timestamps, UI-only fields and Request_Key. Do not call SpreadsheetApp, DriveApp, PropertiesService or LockService in this increment. Do not begin reservation or Drive creation until E1's source/test evidence is reviewed. Preserve all MDB04 idempotency/recovery rules; no blind retries or new Drive file after uncertain create.
