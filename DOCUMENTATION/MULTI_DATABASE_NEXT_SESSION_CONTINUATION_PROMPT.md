@@ -705,3 +705,19 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit one additional read-only service and trace its full UI/helper/permission/storage dependencies. Do not batch-convert or redirect generic readers globally.
+
+
+## Latest continuation checkpoint — MDB07-07I Portfolio multi-Project context aggregation (2026-12-26)
+
+`apiGetPortfolioData(filters)` now reads CENTRAL `Projects` and resolves each visible Project independently for PROJECT-owned Module, Activity, Task, Progress_Updates, Milestones, Risks, Issues and Deliverables.
+
+- Source commit: `cd4d2eecafa954d6354412d0b67b83d9873d717f`.
+- Test commit / source-test checkpoint: `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b`.
+- New test file: `tests/multi_database_portfolio_project_context_aggregation.test.js` (fourteen Node test cases).
+- Fourteen deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Existing Portfolio.view/composite permission gates, assignment scope, filters, archive behavior, KPI formulas, progress semantics and response shape are preserved. Duplicate CENTRAL IDs fail closed.
+- Each Project's own Progress_Updates evidence is passed explicitly to its WBS projection. Project resolution or required source-read failure aborts the aggregate to prevent partial/understated KPIs.
+- includeArchived is normalized once for both privilege gate and filtering. Date-valued records retain legacy `yyyy-MM-dd` serialization.
+- Checked-in Node test file and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** audit the Executive Dashboard and Team Workload cross-Project aggregations, especially source coverage and employee identity. Do not merge employees by name or assume Employee_ID is globally unique.
