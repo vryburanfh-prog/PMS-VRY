@@ -864,3 +864,14 @@ Phase 10 storage contracts derive from the immutable PROJECT V2 role manifest. T
 Twelve checked-in Node regression cases were added. Twelve deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `b5de8bf6a767265823ade8740713523b05bdfd63` (source commit `8c03a3d8af60dd0de1581418a28bd6d0503aba70`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: audit the Phase 10 reconciliation CSV export independently before conversion.
+
+
+### MDB07-07N Phase 10 reconciliation CSV PROJECT export — 2026-12-26
+
+`apiExportPhase10ReconciliationReport(projectId)` now uses the registry-selected PROJECT context after both Procurement_Logistics.view and Financial_Monitoring.view checks. It reads Procurement_Logistics and Financial_Monitoring through typed PROJECT reads. The Phase 10 mutation lock remains.
+
+Contracts derive from the PROJECT V2 role manifest; physical row indexes remain available to schema diagnostics. Existing reconciliation issue classifications, recommended actions, metadata-only CSV privacy, escaping, row count, truncation/example cap and response fields remain unchanged. Blank/whitespace Project_ID fails before permissions; required read failures propagate.
+
+Ten checked-in Node regression cases were added. Ten deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `f27be6cfe3604d2169b2906ea602bcb448a5c526` (source commit `49dd71efb781c6efd019fb1639161b6f7360814b`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: audit another bounded read-only endpoint before conversion.
