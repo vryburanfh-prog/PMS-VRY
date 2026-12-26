@@ -468,3 +468,10 @@ The read-only audit `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.m
 - No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 MDB07 baseline was not rerun cumulatively.
 
 **Next:** audit the system readiness/status endpoint independently; do not combine operational diagnostics with business data export conversion.
+
+
+## 25. System Readiness role-aware audit — 2026-12-26
+
+`apiGetSystemReadinessStatus(activeProjectId)` was audited and deferred. It validates one active workbook using the legacy V8 single-workbook schema and returns a flat tab inventory; it does not resolve/inspect the selected PROJECT database. A CENTRAL-only replacement would still not establish whole-system readiness. The existing UI response contract needs a separate CENTRAL/PROJECT role-aware design, and Apps Script trigger/digest status must remain distinct from database readiness.
+
+See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source, UI, schema, trigger, digest, live resource or persisted data changed.
