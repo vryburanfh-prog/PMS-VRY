@@ -1,6 +1,6 @@
 # WP-MDB07-06A — CENTRAL RPC Request-Context Implementation
 
-**Status:** Source implementation added; focused regression verification pending  
+**Status:** Implemented and compatibility verified — 21/21 authorization tests  
 **Date:** 2026-12-26  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Source:** `SOURCE_CODE/Security.gs`  
@@ -62,17 +62,24 @@ Six new tests were appended to `tests/multi_database_authorization.test.js` (cur
 - dispatcher cleanup of token/cache/context after successful endpoint completion;
 - dispatcher cleanup after endpoint exception.
 
-These tests are executed through a compatibility harness which mocks Apps Script services and the Node VM. The final run against the latest 06A source/test revision is still pending; do not mark 06A test-accepted until the full 19-case suite is confirmed at exact HEAD.
+These tests are executed through a compatibility harness which mocks Apps Script services and the Node VM. The exact current-branch authorization suite now passes 21/21 in the isolated shared-global compatibility harness. The suite includes the dispatcher/current-user/context lifecycle tests and the later request-context reuse integration case.
 
 ## 5. Remaining MDB07-06 sequence
 
-- **06A:** this CENTRAL request-context source increment; final focused regression verification pending.
-- **06B:** move password/Google login, session creation/revocation and auth audit writes to CENTRAL; eliminate ensure-on-login schema repair.
+- **06A:** Implemented and compatibility verified — 21/21 authorization suite tests.
+- **06B:** Implemented and compatibility verified — see `WP-MDB07_CENTRAL_AUTH_LIFECYCLE_DECISION.md` and the lifecycle/storage/User Admin suites.
 - **06C:** inventory each closed-allowlist method's page/module/action/composite/Admin authorization and direct-call behavior.
-- **06D:** update the three converted read-only pilots to consume the dispatcher-created context rather than independently resolving CENTRAL a second time.
+- **06D:** Implemented and compatibility verified — all four context-bound read services reuse the dispatcher-created request context.
 
 These are separate bounded increments. Do not combine them into a single global refactor or change generic domain storage helpers.
 
 ## 6. Verification boundary
 
 Native Node runner, Apps Script runtime, browser, live Script Properties/Sheets/Drive, GitHub Actions and production deployment were not used in this increment. No live operations, migration, merge, deployment or cutover occurred.
+
+
+## 7. 06A/06D verification refresh — 2026-12-26
+
+The current 15-suite selected MDB07 regression set passes **118/118** in the shared-global V8 compatibility harness. The authorization suite is 21/21 and the request-context reuse suite is 6/6. The three read-only pilots were expanded to four context-bound services, including Project Register, which all reuse the same request principal.
+
+This supersedes the earlier 19-case / verification-pending statements in this decision record. This remains mock/compatibility evidence only; native Node, deployed Apps Script, browser, live Google resources and GitHub Actions remain untested.
