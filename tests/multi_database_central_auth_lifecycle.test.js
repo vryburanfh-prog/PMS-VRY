@@ -254,7 +254,12 @@ test('Google login preserves issuer, audience, email verification and expiry che
 
 test('Google login preserves trusted Administrator restriction and rejects duplicate CENTRAL email identity', () => {
   const untrustedAdmin = createLifecycleHarness({
-    users: [activeUser({ Role_Name: 'Administrator', Email: 'not-trusted@example.com' })]
+    users: [activeUser({ Role_Name: 'Administrator', Email: 'not-trusted@example.com' })],
+    googleClaims: {
+      aud: 'OAUTH-CLIENT-ID', iss: 'https://accounts.google.com',
+      email: 'not-trusted@example.com', email_verified: 'true',
+      exp: Math.floor(Date.now() / 1000) + 300
+    }
   });
   assert.match(untrustedAdmin.api.apiLoginWithGoogleCredential('id-token').error, /trusted Google account/);
   assert.equal(untrustedAdmin.records.Auth_Sessions.length, 0);
