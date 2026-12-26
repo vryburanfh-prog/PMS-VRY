@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `38dffc1c0caca8730c9175a4316ce5310d245bac`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `55779c41589e75c4acd51388a86e261364be6ff6`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1313,3 +1313,16 @@ See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** statically audit Cross-Module Work independently before any conversion.
+
+
+## 64. MDB07-07L — Cross-Module Work multi-Project context read — 2026-12-26
+
+**Latest source/test checkpoint:** `55779c41589e75c4acd51388a86e261364be6ff6`.
+
+- `apiGetCrossModuleWorkData(activeProjectId, options)` now reads CENTRAL Projects and resolves each visible Project for PROJECT-owned Activity, Milestones, Deliverables and Permits.
+- Existing privileged management, Projects.view and composite source-view checks remain. Assigned/global visibility, activeProjectId input behavior, module mapping, date/owner/progress selection, done-status/risk-state rules, lookahead, item shape and counts remain.
+- Duplicate CENTRAL IDs fail closed; required source resolution/read failures propagate. Legacy Phase 11/15 active-workbook helpers are removed from this endpoint.
+- Thirteen deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** audit one remaining read-only endpoint end-to-end before conversion.
