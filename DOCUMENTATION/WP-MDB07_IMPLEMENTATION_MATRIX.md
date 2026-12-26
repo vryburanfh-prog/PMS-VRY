@@ -443,3 +443,14 @@ Each Project's own Progress_Updates snapshot is passed into its WBS projection. 
 The includeArchived flag is now normalized once through `isTruthySheetFlag_()` and that boolean is used for both the privileged gate and archive filter, closing inconsistent string-flag handling. Date-valued fields preserve legacy `yyyy-MM-dd` serialization.
 
 Fourteen focused Node test cases were added. The committed endpoint source passed **14/14 deterministic behavior checks** in an isolated V8 compatibility harness at `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b` (source commit `cd4d2eecafa954d6354412d0b67b83d9873d717f`). The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned.
+
+
+## 28. MDB07-07J — Typed context reader Date compatibility
+
+**Decision:** `WP-MDB07_TYPED_CONTEXT_READER_DATE_COMPATIBILITY_DECISION.md`  
+**Source:** `SOURCE_CODE/MultiDatabaseAuthorization.gs` — `getPmsContextTableRecords_()`  
+**Regression:** `tests/multi_database_context_reader_date_serialization.test.js`
+
+The typed context reader now formats Date-valued cells to the same `yyyy-MM-dd` strings as the legacy generic database reader. This closes the serialization/compatibility gap for all endpoints using the typed reader. Non-Date values, row indexes, blank-row omission, role ownership and exact header checks remain unchanged.
+
+Eight focused Node tests were added. The committed reader source passed **8/8 deterministic behavior checks** in an isolated V8 compatibility harness at `89580fee41b4a98983ee3edecc6727eabc313771` (source commit `cc227ca390180067e64ae645d273aceb95169347`). The checked-in Node test file was not run under Node; no Actions run was returned.
