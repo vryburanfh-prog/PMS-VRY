@@ -202,6 +202,15 @@ test('PROJECT read failures propagate without a legacy active-workbook fallback'
   assert.match(endpointSource, /getPmsContextTableRecords_/);
 });
 
+test('typed source Date values retain legacy yyyy-MM-dd serialization', () => {
+  const h = makeHarness();
+  h.rows.Projects[0].Contract_Start_Date = new Date('2026-12-26T00:00:00Z');
+  h.rows.Deliverables[0].Due_Date = new Date('2026-12-27T00:00:00Z');
+  const result = h.endpoint('PRJ-1');
+  assert.equal(result.project.Contract_Start_Date, '2026-12-26');
+  assert.equal(result.deliverableRecords[0].Due_Date, '2026-12-26');
+});
+
 test('the original response keeps WBS, deliverable, risk, issue and milestone summaries', () => {
   const result = makeHarness().endpoint('PRJ-1');
   assert.equal(result.mainWbs.length, 1);
