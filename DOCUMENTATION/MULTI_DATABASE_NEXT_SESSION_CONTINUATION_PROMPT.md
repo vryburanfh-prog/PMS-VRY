@@ -510,3 +510,34 @@ Do not start by changing `getMasterSpreadsheet_()` or generic `getTableRecords_(
 The proposed implementation is split into MDB07-06A (central request principal per authenticated dispatch), 06B (password/Google login and logout session lifecycle in CENTRAL with no runtime schema repair), 06C (method-level allowlist/page/module/action authorization inventory), and 06D (reuse the request context in the three existing pilots). First create focused tests for dispatcher allowlist, success/failure context cleanup, active-workbook non-use, strict unique session, assignment-source fail-closed and permission checks. Then make the smallest source increment. No bulk rewrite and no fourth endpoint conversion in the same step.
 
 Current three read-only pilots have 64/64 dedicated multi-database compatibility cases passing. Native Node, Apps Script runtime, browser, live Google resources, Actions and production deployment remain untested/not performed.
+
+
+## Latest continuation checkpoint — MDB07-05D Project Register pilot and Team Workload identity audit (2026-12-26)
+
+The selected ten-suite compatibility set passes **75/75** in the isolated V8 harness with mocked Node and Apps Script APIs:
+- V9 manifest 7
+- Event_Hash 9
+- CENTRAL/PROJECT context 11
+- CENTRAL authorization/resolver + page-helper case 14 selected
+- employee directory 6
+- explicit progress-evidence context 6
+- Gantt/baseline 6
+- WBS/schedule 6
+- Project Register 6
+- dedicated page-access helper 4
+
+The authorization test file contains additional older current-user/`apiDispatch` cases. Six were excluded from this selected total because the compatibility harness does not model their full dispatcher/cache runtime. They remain a separate verification item; do not state that the entire auth test file is passing.
+
+Four read-only project services are converted:
+1. `apiGetProjectEmployeeDirectory(projectId)` — CENTRAL auth + `Team_Workload.view`; reads only PROJECT Team_Workload.
+2. `apiGetGanttAndBaselines(projectId)` — CENTRAL auth + `Gantt_Chart.view`; CENTRAL Projects and PROJECT Module/Activity/Task/Progress_Updates/Schedule_Dependencies/Project_Baselines.
+3. `apiGetProjectWbsAndSchedule(projectId)` — CENTRAL auth + `WBS_Schedule.view`; CENTRAL Projects and PROJECT Module/Activity/Task/Schedule_Dependencies/Progress_Updates.
+4. `apiGetProjectRegisterData(filters)` — CENTRAL `Project_Register` page gate, assigned-project filtering, then one `WBS_Schedule.view` PROJECT resolver per visible project; per-project Module/Activity/Task/Progress_Updates and explicit null/status for unavailable progress.
+
+New `assertPmsPageAccess_()` requires a branded/frozen CENTRAL-derived user context and a true page key. Project Register preserves its response shape/archive filter and does not substitute zero for unavailable progress.
+
+The Team Workload cross-project resource rollup was audited and NOT converted. It merges by local Employee_ID or Employee_Name; global Employee_ID uniqueness is unproven. See `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`. Do not change the identity semantics or add a Person registry without a separate accepted decision.
+
+The separate progress contract compatibility suite is 10/12 because two assertions expect stale schema V7/migration identifiers. Native Node, Apps Script runtime, browser, live Sheets/Drive/Script Properties, Actions, migration, merge, deployment and cutover remain untested/not performed.
+
+**Next bounded step:** first establish a runtime-faithful execution path for the six older current-user/`apiDispatch` tests, then decide whether the global auth gateway transition is ready for its own design increment. Do not bulk-convert additional endpoints. Keep Team Workload blocked until a global person-identity contract is proven/accepted.
