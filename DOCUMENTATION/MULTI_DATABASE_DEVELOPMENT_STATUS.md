@@ -22,7 +22,7 @@
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | Yes — bounded MDB07 source increments only; no live schema/data changes |
 | Tests reviewed | 35 of 35 test files |
-| Tests run for this workstream | Isolated V8/mock compatibility evidence plus focused native Node E1/E2 suites: 20/20 PASS on Node v22.16.0; broader exact-head suite, Apps Script and live runtime not run |
+| Tests run for this workstream | Isolated V8/mock compatibility evidence plus focused native Node E1/E2 suites: 22/22 PASS on Node v22.16.0; broader exact-head suite, Apps Script and live runtime not run |
 | Live Google Sheets changed | No |
 | Migration/deployment/merge | Not authorized |
 
@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | Closed / Accepted — Design Only (owner accepted 2026-12-26) | Accepted portfolio aggregation/security design, access boundaries, partial-availability/freshness controls and residual-risk register | Accepted; design only | Use as approved MDB07 implementation baseline; numeric performance and runtime behavior remain untested until separately authorized MDB08 validation |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | Foundational MDB07-01–04; MDB07-06E1 request contract (native Node 8/8 PASS) and MDB07-06E2 typed CENTRAL reservation/journal (native Node 12/12 PASS); bounded read conversions MDB07-07C–07O; latest 07O focused check 14/14; 139 focused 07C–07O isolated V8 behavior checks in total (not a cumulative native Node run); four later audits: two deferred (System Readiness, Executive Dashboard) and two already context-bound (Bootstrap, Project Employee Directory). | Exit audit not started | Continue only within MDB07: finish bounded read/write integration and approved failure/idempotency coverage; then exact-head regression, security/isolation review and formal exit audit. Native Node evidence is complete for E1/E2 only; broader exact-head regression, Apps Script and live runtime gates remain open. |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | Foundational MDB07-01–04; MDB07-06E1 request contract (native Node 8/8 PASS) and MDB07-06E2 typed CENTRAL reservation/journal (native Node 14/14 PASS); bounded read conversions MDB07-07C–07O; latest 07O focused check 14/14; 139 focused 07C–07O isolated V8 behavior checks in total (not a cumulative native Node run); four later audits: two deferred (System Readiness, Executive Dashboard) and two already context-bound (Bootstrap, Project Employee Directory). | Exit audit not started | Continue only within MDB07: finish bounded read/write integration and approved failure/idempotency coverage; then exact-head regression, security/isolation review and formal exit audit. Native Node evidence is complete for E1/E2 only; broader exact-head regression, Apps Script and live runtime gates remain open. |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -1803,3 +1803,23 @@ A cross-review against the accepted MDB04 provisioning design found that `Projec
 - Failure-injection coverage confirms that write/read-back failures stop subsequent stages, preserve preceding journal evidence and release the lock. No Drive API, PROJECT open, active-spreadsheet fallback, permission grant or live resource operation is present.
 
 **Boundary:** E2 is not yet closed pending final source/test review and reconciliation of any review findings. The function is not wired to `apiCreateProject`; no live CENTRAL workbook was opened or changed. MDB07-06E3 initializer/verifier, E4 orchestration/recovery and E5 public API/UI integration remain separate gates.
+
+
+## MDB07-06E2 review hardening — 2026-12-26
+
+Follow-up review strengthened existing-operation handling before the E2 gate is closed:
+
+- Existing Request_Key journal rows must agree on Operation_ID, Request_Fingerprint, Operation_Type, Project_ID and Project_Database_ID.
+- Step_Sequence must be positive, unique and contiguous from 1; gaps/duplicates fail closed.
+- Idempotent lookup reads the current registry lifecycle and last-operation status rather than assuming REQUESTED.
+- Request_Key must be a string in the approved bounded character/length format.
+- All fields in each newly appended CENTRAL record and journal entry are compared during read-back, not only identity columns.
+- Project ID allocation considers both Projects and Project_Database_Registry.
+- Operation_ID and Project_Database_ID collisions are checked against existing CENTRAL evidence.
+- A retry after a partial reservation returns the existing operation and last completed step; it does not automatically repeat any write.
+
+Updated source commit: `bb408dec1de2be08aa5bc5d3942b8db9d0f6fc95`; source blob: `f44275abd81e8f596c4e5d85a1ac5bf269397d59`.
+Updated test commit: `96615a613182871cb6b66738616f9b37f2d8421d`; test blob: `168b680af93d54bdba52fc1c0656a21d94958b3b`.
+Native Node v22.16.0: E2 **14/14 PASS**; combined E1 + E2 **22/22 PASS**, 0 failures, 0 skipped.
+
+E2 remains In Progress pending final review and formal increment closure. No live CENTRAL data, Drive, PROJECT workbook, deployment, merge or cutover was used.
