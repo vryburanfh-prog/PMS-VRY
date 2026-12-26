@@ -123,3 +123,18 @@ Added `SOURCE_CODE/MultiDatabaseContext.gs`, `tests/multi_database_context.test.
 The PROJECT context factory is not the resolver and does not prove authorization-before-open; it receives an already opened handle from its trusted internal caller. The forthcoming resolver must perform authentication and relevant action/assignment checks before registry lookup, validate the unique ACTIVE binding and terminal journal before opening the exact server-stored Spreadsheet_ID, then verify local metadata/manifest. No PROJECT resolver or legacy CRUD conversion has occurred in MDB07-03.
 
 Native Node and Apps Script runtime remain NOT TESTED. No live Script Property/workbook/Drive object/permission was read or changed.
+
+
+## 11. MDB07-04 CENTRAL authorization and registry resolver — 2026-12-26
+
+Added `SOURCE_CODE/MultiDatabaseAuthorization.gs` and `tests/multi_database_authorization.test.js`; strengthened `MultiDatabaseContext.gs` to require branded server-created authorization evidence and a complete latest-operation registry binding.
+
+The resolver's required order is: branded CENTRAL/auth context → module/action and canonical assignment check → CENTRAL Projects/registry/journal reads → unique project/registry/database/file/provisioning-operation identities → ACTIVE/VERIFIED/SUCCEEDED and V9/PROJECT V2 binding → valid provisioning journal chain → exact registry-selected PROJECT open → exact physical manifest and single local metadata binding → frozen PROJECT context.
+
+The resolver uses the existing `hashToken_()` implementation for session-token compatibility and applies canonical User_ID assignment precedence, with email fallback only when the assignment's User_ID is blank. Assignment_Status takes precedence over legacy Is_Active. The Administrator exception does not bypass registry or lifecycle checks.
+
+Regression coverage was added for zero PROJECT opens on authentication, module-permission, assignment, missing/duplicate project/registry, global binding collisions, lifecycle/schema/timestamp, and journal-evidence failures. Successful resolution must open only the registry-selected Spreadsheet_ID; a post-open metadata mismatch is rejected after exactly that single bound open.
+
+**Verification limitation:** this latest hardened resolver/test revision has not yet been conclusively rerun as a complete checked-in suite at the current exact HEAD. Earlier mock checks on a prior resolver revision do not certify the final changes. Native Node and Apps Script runtime remain NOT TESTED. Do not close MDB07-04 until its full tests execute and all final changes are reviewed. No existing app endpoint or generic storage helper has been migrated yet.
+
+No live Google resources, Script Properties, permissions, trigger/email/snapshot/ledger actions, migration, deployment or merge were performed.
