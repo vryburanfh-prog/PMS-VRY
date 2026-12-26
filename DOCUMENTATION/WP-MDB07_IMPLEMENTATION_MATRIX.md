@@ -96,19 +96,21 @@ Ten checked-in test cases passed in the isolated V8 compatibility harness. Impor
 
 ## 8. MDB07 evidence summary — 2026-12-26
 
-| Suite | Checked-in cases | Compatibility harness | Native Node | Runtime / live |
+| Suite | Cases executed | Compatibility harness | Native Node | Runtime / live |
 |---|---:|---|---|---|
 | V9 role manifests | 7 | PASS | Not run | Not tested |
 | Event_Hash canonicalization | 9 | PASS | Not run | Not tested |
 | CENTRAL/PROJECT context primitives | 11 | PASS | Not run | Not tested |
-| CENTRAL authorization / PROJECT resolver | 13 | PASS | Not run | Not tested |
+| CENTRAL authorization / PROJECT resolver + page helper test | 14 | PASS | Not run | Not tested |
 | Employee directory read service | 6 | PASS | Not run | Not tested |
 | Explicit progress-evidence context | 6 | PASS | Not run | Not tested |
 | Gantt/baseline read service | 6 | PASS | Not run | Not tested |
 | WBS/schedule read service | 6 | PASS | Not run | Not tested |
-| **Total** | **64** | **PASS** | **Not run** | **Not tested** |
+| Project Register read service | 6 | PASS | Not run | Not tested |
+| Dedicated CENTRAL page-access gate | 4 | PASS | Not run | Not tested |
+| **Total selected cases** | **75** | **PASS** | **Not run** | **Not tested** |
 
-All eight checked-in suites (64/64 cases) passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
+The 75 selected cases passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. Six older current-user/`apiDispatch` cases in `multi_database_authorization.test.js` were excluded because this harness does not model the complete dispatcher/cache runtime; they remain a separate verification item. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
 
 
 ## 9. MDB07-04 — CENTRAL authorization and PROJECT registry resolver
@@ -234,3 +236,18 @@ The audit defines a proposed request-context lifecycle, login/logout handling, a
 The target is one private CENTRAL authenticated request context per dashboard dispatch, shared by the dispatcher, wrappers and endpoint-level authorization helpers. It preserves the allowlist, login/logout exceptions and existing endpoint-specific page/module/action checks; fails closed for duplicate/expired sessions and unavailable identity/permission/assignment sources; and removes the active-workbook fallback from the authenticated RPC path.
 
 The design separates non-login request context (MDB07-06A), CENTRAL login/logout lifecycle and removal of ensure-on-login schema repair (MDB07-06B), allowlist endpoint authorization inventory (MDB07-06C), and conversion of the three existing pilots to reuse the request context (MDB07-06D). These remain unimplemented. Do not combine into one large refactor or combine with another endpoint conversion.
+
+
+## 14. MDB07-05D — Project Register read-only service pilot
+
+**Decision:** `DOCUMENTATION/WP-MDB07_PROJECT_REGISTER_READ_ONLY_ENDPOINT_PILOT_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProjectRegisterData(filters)`  
+**Tests:** `tests/multi_database_project_register_read_service.test.js`; `tests/multi_database_page_access.test.js`
+
+Added `assertPmsPageAccess_()` to `MultiDatabaseAuthorization.gs`. It validates the branded/frozen CENTRAL-derived authenticated-user context and requires the requested page to be explicitly enabled by the CENTRAL-derived role policy.
+
+Project Register now checks `Project_Register` page access before reading CENTRAL Projects, filters non-admin listings to assigned project IDs, rejects duplicate central Project_IDs, and resolves each visible project with `WBS_Schedule.view`. Each PROJECT is read independently from Module, Activity, Task and Progress_Updates. Progress failures retain the Project row but set progress values to null and an explicit `PERMISSION_DENIED` or `UNAVAILABLE` status/reason. The existing response `{ success, projects, includeArchived }` and UI caller remain unchanged.
+
+Six Project Register service cases and four dedicated page-access cases pass. The cross-project Team Workload endpoint was audited and deliberately not converted because it currently merges people by local Employee_ID or Employee_Name; global Employee_ID uniqueness is not proven. See `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`.
+
+The 75 selected compatibility cases include the four service pilots, context/resolver, manifest, Event_Hash, progress-evidence and page-access coverage. Six legacy current-user/apiDispatch cases remain excluded from this isolated harness and must be verified separately. Native Node, Apps Script runtime, browser, live Google resources and GitHub Actions remain untested.
