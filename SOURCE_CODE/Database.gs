@@ -525,7 +525,7 @@ function getWbsProgressWeight_(item, isActivity, method) {
   return getEffectiveProgressWeightBasis_(item, isActivity, method);
 }
 
-function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities) {
+function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, activities, progressEvidenceRows) {
   const method = normalizeProgressMethod_(project && project.Progress_Method);
   const rollupBasis = getProjectRollupWeightBasis_(project);
   const useManualWeights = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.MANUAL || (rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.LEGACY && method === 'Manually Approved WBS Weights');
@@ -619,7 +619,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
             ? taskWeight / 100
             : (taskTotal > 0 ? taskWeight / taskTotal : 0);
           activityWeightById[taskId] = assigned * taskShare;
-          activityProgressById[taskId] = getEffectiveTaskActualProgress_(task, method);
+          activityProgressById[taskId] = getEffectiveTaskActualProgress_(task, method, progressEvidenceRows);
         });
       }
     });
@@ -627,7 +627,7 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
 
   orphanTasks.forEach(function (orphan) {
     const task = tasksInput.find(function (item) { return String(item.Activity_ID || '') === orphan.activityId; });
-    if (task) activityProgressById[orphan.activityId] = getEffectiveTaskActualProgress_(task, method);
+    if (task) activityProgressById[orphan.activityId] = getEffectiveTaskActualProgress_(task, method, progressEvidenceRows);
     activityWeightById[orphan.activityId] = 0;
   });
   return {
@@ -652,12 +652,23 @@ function buildProjectWbsProgressProjection_(project, mainWbsList, subWbsList, ac
  * Shared Task progress projection used by the roll-up engine, Project Overview
  * and Gantt. The persisted Task.Actual_Progress value is never modified here.
  */
-function hasApprovedProgressEvidenceForTask_(task) {
+function hasApprovedProgressEvidenceForTask_(task, progressEvidenceRows) {
   const taskId = String(task && task.Activity_ID || '').trim();
-  if (!taskId) return false;
-  return (getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES) || []).some(function(log) {
+  const projectId = String(task && task.Project_ID || '').trim();
+  if (!taskId || !projectId) return false;
+
+  // An explicit array (including []) is authoritative for context-bound callers.
+  // Only legacy callers that omit the argument retain the generic-table fallback.
+  const evidenceRows = progressEvidenceRows === undefined
+    ? (getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES) || [])
+    : progressEvidenceRows;
+  if (!Array.isArray(evidenceRows)) {
+    throw new Error('PROGRESS_EVIDENCE_ROWS_INVALID');
+  }
+
+  return evidenceRows.some(function(log) {
     return String(log.Activity_ID || '').trim() === taskId &&
-      String(log.Project_ID || '').trim() === String(task.Project_ID || '').trim() &&
+      String(log.Project_ID || '').trim() === projectId &&
       String(log.Approval_Status || '').trim() === 'Approved' &&
       Boolean(String(log.Evidence_Reference || log.Notes || '').trim()) &&
       Number(log.Reported_Progress_Pct) === 100;
@@ -680,11 +691,12 @@ function getEffectiveActivityActualProgress_(activity, legacyProgressMethod, has
   return result.progress;
 }
 
-function getEffectiveTaskActualProgress_(task, method) {
+function getEffectiveTaskActualProgress_(task, method, progressEvidenceRows) {
   const explicitMethod = String(task && task.Progress_Measurement_Method || '').trim();
   if (explicitMethod) {
     const evidenceApproved = explicitMethod === 'MILESTONE_BINARY' &&
-      Number(task && task.Actual_Progress) === 100 && hasApprovedProgressEvidenceForTask_(task);
+      Number(task && task.Actual_Progress) === 100 &&
+      hasApprovedProgressEvidenceForTask_(task, progressEvidenceRows);
     const result = getEffectiveExecutionProgress_(task, 'TASK', method, { evidenceApproved: evidenceApproved });
     if (!result.valid) throw new Error('Task ' + String(task && task.Activity_ID || '') + ' progress is unavailable: ' + result.reason);
     return result.progress;
