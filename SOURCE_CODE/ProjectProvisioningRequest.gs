@@ -124,9 +124,6 @@ function normalizePmsProjectProvisioningRequest_(payload) {
   if (['Planning', 'Active', 'On Hold', 'Delayed', 'Completed'].indexOf(normalized.Project_Status) === -1) {
     throw new Error('PROJECT_REQUEST_STATUS_INVALID');
   }
-  if (['On Track', 'At Risk', 'Critical'].indexOf(normalized.Project_Health) === -1) {
-    throw new Error('PROJECT_REQUEST_HEALTH_INVALID');
-  }
   if (['Low', 'Medium', 'High', 'Critical'].indexOf(normalized.Priority) === -1) {
     throw new Error('PROJECT_REQUEST_PRIORITY_INVALID');
   }
