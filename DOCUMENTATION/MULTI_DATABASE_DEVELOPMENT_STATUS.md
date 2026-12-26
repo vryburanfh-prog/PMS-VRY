@@ -1673,3 +1673,17 @@ Next: audit the system readiness/status endpoint independently; keep operational
 - The activeProjectId is used for permission scope but the endpoint does not resolve or inspect the corresponding PROJECT database. A CENTRAL-only substitution would still misreport whole-system readiness.
 - The current flat tab inventory and single spreadsheet name/ID are ambiguous under separate CENTRAL/PROJECT V9 role manifests. Apps Script trigger/digest checks are independent operational checks and should remain distinct.
 - Documented the required role-aware response/UI decision in `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source/UI/schema/live-resource changes were made; conversion deferred until the diagnostic scope and UI contract are approved.
+
+
+## 34. MDB07 portfolio dashboard audit checkpoint — 2026-12-26
+
+- Audited `apiGetExecutiveDashboardData(activeProjectId)`, its Executive Dashboard UI caller, permission gates, source helpers and storage ownership.
+- Decision: DEFER conversion. The endpoint is a multi-Project aggregation and still reads Projects, Team_Workload, Financial_Monitoring, Procurement_Logistics, Progress_Updates, Weekly_Reports, Module, Activity, Task and Audit_Logs through legacy active-workbook helpers.
+- Workload deduplication uses `Employee_ID || Employee_Name`; global Employee_ID uniqueness is unproven and names are unsafe identity keys. Do not merge people by name or assume IDs are globally unique.
+- The dashboard's progress projection does not receive explicit per-Project Progress_Updates evidence; the helper can fall back to a generic reader. Phase 10 financial/procurement schema inspection also remains active-workbook based.
+- A safe conversion requires accepted employee identity, portfolio completeness/provenance, central audit scope, per-Project Phase 10 contracts and explicit progress evidence. No source/UI/permission/schema/test changes were made.
+- `apiGetProjectRegisterData(filters)` was checked as a candidate and is already context-bound: CENTRAL Projects plus separately resolved PROJECT Module/Activity/Task/Progress_Updates; project-local progress evidence is explicit; duplicate IDs fail closed; unavailable progress is explicit rather than zero. No duplicate conversion was made.
+- Audit: `DOCUMENTATION/WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`.
+- Static inspection only; no tests or live operations were performed.
+
+**Next:** continue a bounded endpoint audit. Keep Executive Dashboard, Team Workload and Alert Thresholds deferred until identity and portfolio provenance decisions are accepted. Do not modify generic readers globally.
