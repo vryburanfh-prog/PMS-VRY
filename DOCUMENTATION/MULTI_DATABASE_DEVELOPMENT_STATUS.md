@@ -1282,3 +1282,16 @@ Executed the actual checked-in V8 schema and new role-manifest source together i
 - Executable source scan: 0 calls to SpreadsheetApp, DriveApp, PropertiesService, CacheService, LockService or UrlFetchApp.
 
 This is focused mock execution, not native Node test-runner evidence or Apps Script runtime verification. `tests/multi_database_manifest.test.js` remains NOT RUN; Actions were not triggered. MDB07-01 remains open until native regression execution and exact-head review. No live operations occurred.
+
+
+## 127. MDB07-02 Event_Hash canonicalization and vector checkpoint — 2026-12-26
+
+Added `SOURCE_CODE/ProjectEventIntegrity.gs`, `tests/project_event_integrity.test.js` and formal decision `WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md`.
+
+- Selected `PMS_EVENT_SHA256_V1`: lowercase SHA-256 of UTF-8 canonical JSON over the 15 ordered immutable event-envelope fields.
+- Frozen strict strings/IDs, positive safe-integer Event_Sequence, UTC ISO timestamp to milliseconds, NFC normalization, lowercased optional Actor_Email, sorted nested object keys, preserved array order, null/blank snapshot representation, finite numeric values and lowercase 64-hex digest.
+- Mutation/delivery lifecycle fields are excluded from Event_Hash. Mutation_Status remains an input to the distinct MDB06 OUTBOX_WM_V1 outer digest.
+- Added a shared canonicalizer/hash/verifier and event-set validator; no persisted schema/header/status changes.
+- All eight checked-in Event_Hash test cases passed in an isolated V8 compatibility harness with mocked Node/Apps Script APIs. Base and Unicode test vectors are pinned; hash tamper, malformed input, duplicate IDs/sequences, NFC key collisions and `__proto__` safety are covered.
+
+Native Node execution was not possible because the container could not resolve github.com to obtain an exact repository checkout; GitHub Actions were not triggered. This is compatibility/mock evidence, not native Node or Apps Script runtime proof. The helper is not yet wired into a project mutation writer, central event ingestion or the portfolio watermark reader. Future writer and reader code must call the same helper. No live Google resources were accessed.
