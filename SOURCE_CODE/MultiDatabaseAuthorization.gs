@@ -371,7 +371,9 @@ function resolveProjectDatabaseContext_(centralContext, authenticatedUserContext
 
   var registryRows;
   var journalRows;
+  var projectRows;
   try {
+    projectRows = getPmsContextTableRecords_(central, 'Projects');
     registryRows = getPmsContextTableRecords_(central, 'Project_Database_Registry');
     journalRows = getPmsContextTableRecords_(central, 'Database_Operation_Journal');
   } catch (err) {
@@ -379,6 +381,11 @@ function resolveProjectDatabaseContext_(centralContext, authenticatedUserContext
   }
 
   var pid = String(projectId || '').trim();
+  var projectMatches = projectRows.filter(function(row) {
+    return String(row.Project_ID || '').trim() === pid;
+  });
+  if (projectMatches.length !== 1) throw new Error('CENTRAL_PROJECT_MISSING_OR_DUPLICATE');
+
   var matches = registryRows.filter(function(row) {
     return String(row.Project_ID || '').trim() === pid;
   });
@@ -400,11 +407,18 @@ function resolveProjectDatabaseContext_(centralContext, authenticatedUserContext
       String(registry.Schema_Manifest_Hash || '') !== expected.manifestHash) {
     throw new Error('PROJECT_REGISTRY_SCHEMA_BINDING_MISMATCH');
   }
-  if (!String(registry.Project_Database_ID || '').trim() ||
-      !String(registry.Spreadsheet_ID || '').trim() ||
+  var boundDatabaseId = String(registry.Project_Database_ID || '').trim();
+  var boundSpreadsheetId = String(registry.Spreadsheet_ID || '').trim();
+  if (!boundDatabaseId || !boundSpreadsheetId ||
       !String(registry.Provisioning_Operation_ID || '').trim()) {
     throw new Error('PROJECT_REGISTRY_BINDING_INCOMPLETE');
   }
+  if (registryRows.filter(function(row) {
+    return String(row.Project_Database_ID || '').trim() === boundDatabaseId;
+  }).length !== 1) throw new Error('PROJECT_REGISTRY_DATABASE_ID_COLLISION');
+  if (registryRows.filter(function(row) {
+    return String(row.Spreadsheet_ID || '').trim() === boundSpreadsheetId;
+  }).length !== 1) throw new Error('PROJECT_REGISTRY_SPREADSHEET_ID_COLLISION');
 
   var terminalJournal = assertPmsUniqueProvisioningJournalEvidence_(journalRows, registry);
 
