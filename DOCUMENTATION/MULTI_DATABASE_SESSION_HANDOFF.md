@@ -1372,3 +1372,17 @@ See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workloa
 `apiGetSystemReadinessStatus(activeProjectId)` remains unconverted. The endpoint still validates one active workbook using the legacy V8 single-workbook schema and does not resolve/inspect the selected PROJECT database. A simple CENTRAL reader swap would still misrepresent whole-system readiness. Its flat tab-check UI contract needs a role-aware CENTRAL/PROJECT decision; Apps Script trigger/digest checks remain separate operational diagnostics.
 
 See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source or UI change was made. Continue with another bounded business-data endpoint; do not claim this endpoint verifies multi-database readiness.
+
+
+## 69. MDB07 Executive Dashboard audit — 2026-12-26
+
+- Audited `apiGetExecutiveDashboardData(activeProjectId)` and its UI caller. The active Project_ID is only a report focus; the endpoint aggregates all visible Projects.
+- Existing Projects.view and composite Team_Workload / Progress / Weekly_Reports / WBS_Schedule permissions remain. Financial_Monitoring and Procurement_Logistics sections are separately conditional on view permission.
+- The endpoint still uses legacy active-workbook helpers for CENTRAL and PROJECT-owned data, including generic WBS reads and active-workbook Phase 10 contract inspection.
+- Cross-Project workload deduplication by `Employee_ID || Employee_Name` is unsafe until global Employee_ID uniqueness is proven; names must not be used as identity keys.
+- Progress projection lacks explicit per-Project Progress_Updates evidence. Future conversion must preserve per-Project source failures/unavailable states and never silently undercount or return failed reads as zero.
+- Decision: defer conversion pending identity, portfolio provenance/completeness, central audit scope and per-Project Phase 10 contract decisions. No source/UI/test/schema changes.
+- Project Register was checked separately and is already context-bound; no duplicate source increment.
+- See `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`.
+
+**Next:** one bounded read-service audit at a time; do not bulk-convert or reroute generic readers.
