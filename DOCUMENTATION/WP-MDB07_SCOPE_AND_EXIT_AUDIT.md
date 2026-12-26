@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports and MDB07-07E User Administration; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration and MDB07-07F Role Access Administration; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10 and MDB07-07E 7/7 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -346,3 +346,16 @@ The cumulative selected MDB07 compatibility baseline is **129/129 across 17 suit
 - The prior 129/129 selected MDB07 baseline was not rerun cumulatively; native/runtime/browser/live Google gates remain unverified.
 
 **Next:** statically audit one bounded read-only service and its full UI/helper/permission/storage dependency set before another conversion. Do not batch-convert.
+
+
+## 15. MDB07-07F — Role Access Administration CENTRAL read — 2026-12-26
+
+- `apiGetRoleAccessAdminData(projectId)` now reads `Role_Permissions` and `Users` through the same request-scoped CENTRAL context.
+- Existing Projects.view permission gate remains first. Administrator/global-viewer response behavior, non-Administrator empty privileged arrays, sensitive-field redaction, current-user/role metadata, response contract and UI caller remain unchanged.
+- No PROJECT workbook is opened. No schema, manifest, permission, role, persisted data or live resource changed.
+- Six Node test cases were added; 6/6 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `bb698f483a6defddeab5887cefca3ce63dfa5c44`. Checked-in Node tests were not run by Node.
+- Native Node, Apps Script runtime, browser, live Google resources and Actions remain unverified; the prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+
+### Deferred Alert Thresholds candidate
+
+The static audit `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` blocks mechanical conversion of `apiGetAlertThresholdsData()`: it is a multi-project portfolio aggregation, reads project-local Team_Workload through legacy active-workbook helpers, merges by Employee_ID or Employee_Name, and financial/procurement reads use a mutation-lock wrapper. Global person identity remains unproven. Defer this endpoint until a dedicated portfolio aggregation increment with explicit identity and coverage contracts; no source change was made.
