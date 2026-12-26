@@ -58,11 +58,11 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report, MDB07-07I Portfolio aggregation, MDB07-07J typed-reader Date compatibility, MDB07-07K Schedule Risk, MDB07-07L Cross-Module Work, MDB07-07M Procurement/Financials, MDB07-07N Phase 10 reconciliation export and MDB07-07O scoped CSV exports; focused regression specifications and decision records
-- Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 and MDB07-07J 8/8 and MDB07-07K 13/13 and MDB07-07L 13/13 and MDB07-07M 12/12 and MDB07-07N 10/10 and MDB07-07O 14/14 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
-- Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
-- Exit audit: Not started
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C–07O bounded read-service conversions, focused regression specifications and decision records. Later audits: System Readiness and Executive Dashboard deferred; Bootstrap, Project Employee Directory and Project Register confirmed already context-bound.
+- Findings / dependency disposition: 2 major portfolio/diagnostic conversion deferrals (System Readiness role-aware contract; Executive Dashboard portfolio identity/provenance contract); Team Workload and Alert Thresholds remain deferred on the shared global employee identity/provenance dependency. Three audited services (Bootstrap, Project Employee Directory, Project Register) are already context-bound and require no duplicate conversion. These are documented scope decisions, not untracked defects.
+- Tests: 139 focused isolated V8 behavior checks across MDB07-07C–07O (8, 10, 7, 6, 12, 12, 14, 8, 13, 13, 12, 10, 14 respectively). These are per-increment compatibility checks, not one cumulative native Node run. The checked-in Node suites and native Node runner were not executed; the prior selected 129/129 baseline was not rerun cumulatively.
+- Blockers / remaining gates: Native Node and exact-head regression execution remain outstanding; Apps Script runtime/browser/live Google checks remain deferred to the separately authorized validation stage. Bounded writer/reader integration and approved idempotency/failure-recovery coverage remain part of MDB07; do not treat read-service work as the complete package.
+- Exit audit: Not started; criterion-level review must follow completion of remaining implementation and exact-head regression/security evidence.
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
 
 
@@ -485,3 +485,10 @@ The audit is recorded in `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`.
 ## Bootstrap CENTRAL context read audit — 2026-12-26
 
 `apiGetBootstrapData()` was statically audited and is already CENTRAL-context-bound. Authentication, roles, assignments and optional user-list sources use typed CENTRAL reads; settings are allowlisted and the user list is redacted. No source/test changes were required. See `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. This audit does not close MDB07 or satisfy runtime/production verification gates.
+
+
+## Branch-wide scope and monitoring reconciliation — 2026-12-26
+
+The current WP-MDB07 work remains within the approved Controlled Implementation & Regression package. The read-service sequence is one bounded part of that package, not its entirety. Remaining package work must address the approved writer/reader integration and idempotency/failure-recovery controls, followed by exact-head regression/security evidence and the formal exit audit. No new feature scope is approved by this tracking note.
+
+The current endpoint audit dispositions are: System Readiness conversion deferred pending a role-aware diagnostic/UI contract; Executive Dashboard conversion deferred pending employee identity, portfolio completeness/provenance, central audit and per-Project source contracts; Team Workload and Alert Thresholds remain deferred on the global employee identity/provenance dependency; Bootstrap, Project Employee Directory and Project Register are already context-bound. These are not reasons to broaden MDB07. Resolve only by an approved in-scope design decision or carry as explicit residual/dependency at exit.
