@@ -1309,3 +1309,14 @@ Added `SOURCE_CODE/MultiDatabaseContext.gs`, `tests/multi_database_context.test.
 - All ten checked-in context tests passed in isolated compatibility harness.
 
 Limitations remain: no central-only identity/assignment reader or Project resolver has been implemented; no current endpoint has been routed through these contexts; PROJECT factory relies on its trusted caller to have performed authorization before opening the workbook. Native Node runner and Apps Script runtime were not executed. No live property/workbook/Drive/permission operation occurred.
+
+
+## 129. MDB07-04 CENTRAL authorization and registry resolver implementation — 2026-12-26
+
+Added `SOURCE_CODE/MultiDatabaseAuthorization.gs` and `tests/multi_database_authorization.test.js`; strengthened branded authorization proof in `MultiDatabaseContext.gs`.
+
+The server-side resolver reads identity/session/role permission/assignment only through a branded CENTRAL context. For non-Administrators it enforces module/action permission and canonical active assignment before registry lookup. It then requires one central Project and registry row, globally unique Project_Database_ID / Spreadsheet_ID / Provisioning_Operation_ID, ACTIVE/VERIFIED/SUCCEEDED registry state, exact V9/PROJECT V2 contract/hash, valid verification time, consistent append-only provisioning journal evidence, and a single exact local metadata binding. Only then does it open the server-stored Spreadsheet_ID. Caller-supplied spreadsheet arguments are not accepted.
+
+Compatibility corrections: use existing `hashToken_()`; User_ID is canonical when present and email is a legacy fallback only when User_ID is blank; Assignment_Status overrides Is_Active; Last_Operation_ID remains distinct from Provisioning_Operation_ID; Administrator does not bypass registry state; failed CENTRAL assignment reads remain unavailable, not empty.
+
+The final test fixtures were aligned to the journal contract and added negative cases for reused provisioning-operation bindings and canonical assignment precedence. **Final full-suite verification is pending at the exact current HEAD.** Earlier mock checks were against an earlier resolver revision and are not used to claim final pass. Native Node / Apps Script runtime not run; Actions were not triggered. No live properties, spreadsheet, Drive or permissions were touched. No existing endpoint or generic CRUD path has been converted.
