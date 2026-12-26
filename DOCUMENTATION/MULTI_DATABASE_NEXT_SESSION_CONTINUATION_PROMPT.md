@@ -426,3 +426,10 @@ The resolver reads CENTRAL auth, sessions, role policy, assignments, Projects, r
 Important compatibility rules: use `hashToken_()`; User_ID wins where populated and email is fallback only for a legacy blank User_ID; Assignment_Status is authoritative over Is_Active; Provisioning_Operation_ID is separate from Last_Operation_ID; Admin still cannot bypass registry/lifecycle. The latest fixtures and tests include collisions, missing Project rows, journal fingerprint/operation type/activation identity and zero-open assertions.
 
 **Do not mark MDB07-04 complete yet.** The final source and fixtures changed after earlier mock checks; the complete final suite must be rerun at exact HEAD. Native Node / Apps Script runtime remain untested. No Actions/live resources/runtime or migration was used. After verification and exact-head review, proceed to a single read-only endpoint/service conversion, not bulk CRUD migration.
+
+
+## Latest MDB07-04 continuation instructions — 2026-12-26
+
+Review the final source/test diff in `MultiDatabaseAuthorization.gs`, `MultiDatabaseContext.gs`, `multi_database_authorization.test.js` and `multi_database_context.test.js`. Resolver hardening now aligns token hashing with `hashToken_()`, uses canonical User_ID assignment precedence (email only for blank legacy User_ID), honours Assignment_Status over Is_Active, enforces global registry binding uniqueness across Project_ID / Project_Database_ID / Spreadsheet_ID / Provisioning_Operation_ID, and verifies one central Projects row plus the same-file activation/terminal journal chain. The project context requires branded server-side authorization proof.
+
+The final full resolver suite has not yet been recorded as passed at exact HEAD after these last changes. Do not mark MDB07-04 complete until its complete checked-in regression file executes and passes; native Node and Apps Script runtime are separate untested evidence categories. Once the resolver suite is verified, convert one narrow read-only project endpoint/service and test a two-project Record_ID collision. Do not batch-migrate API handlers.
