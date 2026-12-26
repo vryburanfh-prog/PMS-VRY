@@ -24,8 +24,8 @@ Professional Project Management System — repository workspace.
 - **Repository:** `vryburanfh-prog/PMS-VRY`.
 - **Branch:** `pms-multidb/project-isolated-databases`.
 - **Active package:** WP-MDB07 — Controlled Implementation & Regression.
-- **Latest completed increment:** MDB07-06E1 — request normalization/fingerprint (native Node 8/8 PASS).
-- **Current increment:** MDB07-06E2 — typed CENTRAL reservation and operation-journal primitives (native Node 14/14 PASS; final review pending).
+- **Latest completed increments:** MDB07-06E1 — request normalization/fingerprint (native Node 8/8 PASS); MDB07-06E2 — typed CENTRAL reservation/journal (native Node 14/14 PASS).
+- **Current increment:** MDB07-06E3 — PROJECT initializer and read-only verifier (contract/design audit started).
 - **Tracking authority:** `DOCUMENTATION/MULTI_DATABASE_DEVELOPMENT_STATUS.md`.
 - **Programme controls:** `DOCUMENTATION/MULTI_DATABASE_ROADMAP.md`, `DOCUMENTATION/MULTI_DATABASE_ARCHITECTURE_CHARTER.md`, `DOCUMENTATION/MULTI_DATABASE_SESSION_HANDOFF.md` and `DOCUMENTATION/MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md`.
 
