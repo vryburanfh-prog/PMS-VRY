@@ -236,6 +236,13 @@ Decision: block conversion pending a separately accepted global Person_ID/Employ
 
 ## 18. Selected compatibility evidence — 2026-12-26
 
-The consolidated selected regression set passed **75/75** across ten suites: manifest 7, Event_Hash 9, context 11, authorization/resolver/page-helper 14, employee directory 6, explicit progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and dedicated page access 4.
+After correcting the isolated compatibility harness to emulate Apps Script's shared global namespace across .gs files, the full ten-suite regression set passed **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current user/apiDispatch 20, employee directory 6, explicit progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and dedicated page access 4.
 
-Six older current-user/`apiDispatch` tests in the authorization file were excluded from this compatibility-harness total because the isolated harness does not model the full dispatcher/cache runtime. They remain a separate verification item, not a passing result. Native Node, Apps Script runtime, browser, live Google resources and GitHub Actions were not used.
+The six previously excluded current-user/`apiDispatch` tests now pass as part of the 20/20 authorization suite. This remains mocked compatibility execution, not native Node or Apps Script runtime verification. Browser, live Google resources and GitHub Actions were not used.
+
+
+## 19. Full authorization / API dispatcher compatibility rerun — 2026-12-26
+
+The earlier six-test exclusion was a harness issue: each source file had been evaluated in an isolated function scope, while Apps Script .gs files share one global namespace. The harness now resolves the one cross-file Security.gs reference through the shared sandbox. With that correction, all 20 tests in `multi_database_authorization.test.js` pass, including the current-user view, token/session failure, per-request caching and apiDispatch cleanup cases.
+
+The complete selected regression set is 81/81 across ten suites. No production source workaround was introduced for the harness limitation; only the test execution adapter emulates the Apps Script shared global namespace. Native Node and Apps Script runtime remain untested.
