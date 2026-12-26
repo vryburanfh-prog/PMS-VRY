@@ -756,3 +756,14 @@ The Client workspace project-selector endpoint `apiGetClientProjectOptions()` wa
 Seven focused Node test cases were added; eight deterministic behavior checks against the committed endpoint source passed in an isolated V8 compatibility harness at `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`. The checked-in Node test file was not run under Node, and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit one bounded read-only service and all its helper/UI/authorization/storage dependencies before choosing a further conversion. Keep the Team Workload person-identity blocker and public import-preview alias compatibility question unchanged.
+
+
+### MDB07-07D Progress and Weekly Reports PROJECT read service — 2026-12-26
+
+The bounded single-Project `apiGetProgressAndWeeklyReports(projectId)` endpoint now uses the trusted request-scoped CENTRAL context and registry-selected PROJECT context. It reads CENTRAL `Projects`; PROJECT `Progress_Updates`, optional `Weekly_Reports`, `Module`, `Activity` and `Task`. The existing Progress.view and WBS_Schedule.view gates, optional Weekly_Reports.view behavior, UI caller, response structure, Project Team Member log filter and calculation semantics remain unchanged.
+
+The source audit found a hidden legacy context leak: progress projection/task calculation could read Progress_Updates through the active-workbook generic reader when explicit evidence rows were omitted. The endpoint now passes its PROJECT-local evidence snapshot explicitly to both calculation paths. Blank/whitespace Project_ID is rejected before context creation; duplicate CENTRAL Project_ID rows fail closed.
+
+Nine checked-in Node regression cases were added. Ten deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`. The checked-in Node test file was not run under Node; checkout failed on GitHub DNS resolution and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: statically audit one bounded read-only service and its complete helper/UI/authorization/storage dependencies before another conversion. Do not batch-convert or reroute generic readers globally.
