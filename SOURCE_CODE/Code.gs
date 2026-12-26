@@ -6307,8 +6307,8 @@ function summarizePhase10ProcurementStatus_(records, availableHeaders) {
 /** Fetches project-scoped Procurement and Financial records with schema compatibility diagnostics. */
 
 function apiGetProcurementFinancialData(projectId) {
-  if (!projectId) throw new Error('Project_ID is required.');
-  const pid = String(projectId).trim();
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
 
   const ctx = assertPermission_('Procurement_Logistics', 'view', pid);
   assertPermission_('Financial_Monitoring', 'view', pid);
