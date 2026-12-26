@@ -781,7 +781,7 @@ function apiGetPortfolioData(filters) {
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']);
 
   filters = filters || {};
-  if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
+  if (includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
   // Preserve the legacy generic reader's date serialization for all returned portfolio records.
   const normalizePortfolioSourceRows_ = function (sourceRows) {
@@ -812,7 +812,7 @@ function apiGetPortfolioData(filters) {
   });
 
   // Optional archive filter (by default hide archived unless includeArchived = true)
-  if (!filters.includeArchived) {
+  if (!includeArchived) {
     visibleProjects = visibleProjects.filter(p => !isTruthySheetFlag_(p.Is_Archived));
   }
 
