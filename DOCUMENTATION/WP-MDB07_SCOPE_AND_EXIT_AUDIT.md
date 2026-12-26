@@ -291,3 +291,14 @@ The existing bootstrap response contract, public setting allowlist, user field s
 Added `tests/multi_database_bootstrap_central_read_service.test.js`: 5/5 pass. Strengthened `multi_database_central_auth_user_admin_paths.test.js` to assert all four explicit CENTRAL table reads: 4/4 pass. The main authorization suite remains 21/21 and allowlist inventory remains 8/8. All changed source/test files pass syntax checking.
 
 No other endpoint, generic table reader, schema, browser caller, API response shape, login/logout rule or allowlist entry was changed. No live Google, runtime, Actions or deployment operation occurred.
+
+
+## 23. MDB07-07B Project Reference Names read-only pilot — 2026-12-26
+
+Converted `apiGetProjectReferenceNames(projectId)` to use the CENTRAL request context and server-selected PROJECT context. The service preserves its composite authorization requirements with two explicit gates: `Team_Workload.view` is checked before the resolver; `WBS_Schedule.view` and assignment are checked by the resolver before registry/journal validation and PROJECT open.
+
+Its table ownership is now explicit: CENTRAL `Projects`; PROJECT `Module`, `Activity`, `Task`, `Team_Workload`. The existing details-modal caller and response shape remain unchanged. Employee rows are filtered to the requested project's Assigned_Project_ID and are not merged across projects.
+
+Six tests pass in `tests/multi_database_reference_names_read_service.test.js`, including same local IDs across two projects, permission denial before resolver, registry failure before detail reads and absence of legacy generic readers. The allowlist inventory remains 8/8 with `apiGetProjectReferenceNames` reclassified under PROJECT resolver.
+
+The cumulative selected MDB07 compatibility baseline is **129/129 across 17 suites**. No native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge or deployment was used.
