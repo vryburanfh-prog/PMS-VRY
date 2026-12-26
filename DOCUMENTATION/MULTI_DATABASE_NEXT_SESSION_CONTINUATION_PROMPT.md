@@ -818,3 +818,12 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit `apiGetSystemReadinessStatus()` independently, especially the distinction between CENTRAL database readiness and project-local database readiness. Do not convert operational diagnostics as if they were ordinary business-data reads.
+
+
+## System Readiness role-aware audit — 2026-12-26
+
+`apiGetSystemReadinessStatus(activeProjectId)` was audited and deliberately deferred. It still validates a single active workbook against the legacy V8 schema and does not inspect the selected PROJECT database. The flat tab inventory and single spreadsheet name/ID require a role-aware CENTRAL/PROJECT response and UI decision. Do not replace the active workbook with CENTRAL and call the result whole-system readiness. Keep Apps Script trigger/digest checks separate from database-role readiness.
+
+See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source/UI changes were made.
+
+**Next bounded action:** audit another business-data endpoint, preserving the one-endpoint-at-a-time rule. System Readiness remains deferred until its separate diagnostic contract is approved.
