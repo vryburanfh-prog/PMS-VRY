@@ -146,6 +146,43 @@ function isPmsValidTimestamp_(value) {
  * server-side resolver. This factory performs defensive consistency checks;
  * it does not replace the mandatory authorize-before-registry/open ordering.
  */
+function createPmsProjectAuthorizationEvidence_(evidence) {
+  if (!evidence || typeof evidence !== 'object') throw new Error('PROJECT_AUTHORIZATION_EVIDENCE_REQUIRED');
+  var projectId = String(evidence.projectId || '').trim();
+  var moduleName = String(evidence.moduleName || '').trim();
+  var action = String(evidence.action || '').trim().toLowerCase();
+  if (!projectId || !moduleName || !action || evidence.authenticated !== true ||
+      evidence.permissionGranted !== true) {
+    throw new Error('PROJECT_AUTHORIZATION_EVIDENCE_INVALID');
+  }
+  var result = {};
+  Object.keys(evidence).forEach(function(key) {
+    Object.defineProperty(result, key, {
+      value: evidence[key], enumerable: false, writable: false, configurable: false
+    });
+  });
+  Object.defineProperty(result, '__pmsProjectAuthorizationBrand__', {
+    value: PMS_PROJECT_AUTHORIZATION_BRAND_,
+    enumerable: false, writable: false, configurable: false
+  });
+  Object.freeze(result);
+  return result;
+}
+
+function assertPmsProjectAuthorizationEvidence_(evidence, projectId) {
+  if (!evidence || typeof evidence !== 'object' ||
+      evidence.__pmsProjectAuthorizationBrand__ !== PMS_PROJECT_AUTHORIZATION_BRAND_ ||
+      !Object.isFrozen(evidence)) {
+    throw new Error('PROJECT_AUTHORIZATION_EVIDENCE_UNTRUSTED');
+  }
+  if (evidence.authenticated !== true || evidence.permissionGranted !== true ||
+      String(evidence.projectId || '') !== String(projectId || '') ||
+      !String(evidence.action || '').trim() || !String(evidence.moduleName || '').trim()) {
+    throw new Error('PROJECT_AUTHORIZATION_EVIDENCE_INVALID');
+  }
+  return evidence;
+}
+
 function createPmsProjectDatabaseContext_(descriptor) {
   if (!descriptor || typeof descriptor !== 'object') {
     throw new Error('PROJECT_RESOLUTION_DESCRIPTOR_REQUIRED');
