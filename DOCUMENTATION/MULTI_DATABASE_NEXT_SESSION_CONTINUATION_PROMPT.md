@@ -357,3 +357,16 @@ Formal audit: `DOCUMENTATION/WP-MDB06_EXIT_GATE_AUDIT.md`.
 - Design criteria pass for metric/source mapping, central-first authorization, partial/unavailable coverage and T01–T29 test specification. Fan-out numeric budgets remain deferred to separately authorized MDB08 non-production measurement.
 - Employee_ID global uniqueness remains NOT PROVEN/BLOCKED; never merge by Employee_Name. Event_Hash writer/reader algorithm and canonicalization remain MDB07 prerequisite.
 - Audit result: HOLD pending explicit owner acceptance. MDB06 remains Design Only; 14 findings open / 0 closed. Do not start MDB07, tests or live operations without the applicable authorization. Zero-cost policy remains binding.
+
+## Latest owner decision — MDB06 accepted and closed (2026-12-26)
+
+
+## WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+**Owner decision: ACCEPTED.** The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the documented residual risks and later-stage dependencies. WP-MDB06 is **Closed / Accepted — Design Complete**. This supersedes the audit-time HOLD / owner-acceptance-pending disposition.
+
+The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
+
+This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
+
+For continuation, preserve the open risks and dependencies above. MDB07 is not started or authorized by this acceptance alone.
