@@ -570,3 +570,23 @@ A cross-review against the accepted MDB04 provisioning design found that `Projec
 - Failure-injection coverage confirms that write/read-back failures stop subsequent stages, preserve preceding journal evidence and release the lock. No Drive API, PROJECT open, active-spreadsheet fallback, permission grant or live resource operation is present.
 
 **Boundary:** E2 is not yet closed pending final source/test review and reconciliation of any review findings. The function is not wired to `apiCreateProject`; no live CENTRAL workbook was opened or changed. MDB07-06E3 initializer/verifier, E4 orchestration/recovery and E5 public API/UI integration remain separate gates.
+
+
+## MDB07-06E2 review hardening — 2026-12-26
+
+Follow-up review strengthened existing-operation handling before the E2 gate is closed:
+
+- Existing Request_Key journal rows must agree on Operation_ID, Request_Fingerprint, Operation_Type, Project_ID and Project_Database_ID.
+- Step_Sequence must be positive, unique and contiguous from 1; gaps/duplicates fail closed.
+- Idempotent lookup reads the current registry lifecycle and last-operation status rather than assuming REQUESTED.
+- Request_Key must be a string in the approved bounded character/length format.
+- All fields in each newly appended CENTRAL record and journal entry are compared during read-back, not only identity columns.
+- Project ID allocation considers both Projects and Project_Database_Registry.
+- Operation_ID and Project_Database_ID collisions are checked against existing CENTRAL evidence.
+- A retry after a partial reservation returns the existing operation and last completed step; it does not automatically repeat any write.
+
+Updated source commit: `bb408dec1de2be08aa5bc5d3942b8db9d0f6fc95`; source blob: `f44275abd81e8f596c4e5d85a1ac5bf269397d59`.
+Updated test commit: `96615a613182871cb6b66738616f9b37f2d8421d`; test blob: `168b680af93d54bdba52fc1c0656a21d94958b3b`.
+Native Node v22.16.0: E2 **14/14 PASS**; combined E1 + E2 **22/22 PASS**, 0 failures, 0 skipped.
+
+E2 remains In Progress pending final review and formal increment closure. No live CENTRAL data, Drive, PROJECT workbook, deployment, merge or cutover was used.
