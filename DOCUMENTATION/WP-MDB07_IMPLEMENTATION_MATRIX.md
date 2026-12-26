@@ -103,3 +103,24 @@ Ten checked-in test cases passed in the isolated V8 compatibility harness. Impor
 | MDB07-03 trusted config / typed contexts | 10 | PASS | Not run; exact checkout blocked by DNS | Not tested |
 
 All three test files are source-controlled. The compatibility harness executed the actual checked-in test source with mocked Node and Apps Script APIs; do not label this as native Node or Apps Script runtime. No Actions workflows were triggered.
+
+
+## 9. MDB07-04 — CENTRAL authorization and PROJECT registry resolver
+
+**Source:** `SOURCE_CODE/MultiDatabaseAuthorization.gs`  
+**Related context source:** `SOURCE_CODE/MultiDatabaseContext.gs`  
+**Regression:** `tests/multi_database_authorization.test.js`
+
+The first resolver implementation is added. It resolves auth/session/user/role permission/assignment from CENTRAL only, constructs a branded authenticated-user context, applies module/action permission plus canonical assignment policy before any registry read, then checks CENTRAL Projects and Project_Database_Registry. It requires one Project record and one registry record; unique Project_Database_ID, Spreadsheet_ID and Provisioning_Operation_ID; ACTIVE/VERIFIED/SUCCEEDED state; V9/PROJECT V2 manifest; valid verification timestamp; and a consistent append-only provisioning-journal chain ending in the matching `PROVISIONING_SUCCEEDED` record with a prior matching `REGISTRY_ACTIVATED` record. Only then is the exact registry-provided Spreadsheet_ID opened.
+
+Additional compatibility safeguards:
+- bearer token hashing delegates to the existing `hashToken_()` implementation rather than duplicating token encoding;
+- assignment rows with User_ID use that canonical identity; email matching is fallback only when User_ID is blank;
+- Assignment_Status is authoritative when present; legacy Is_Active is fallback only when it is blank;
+- Administrator policy may preserve existing global authorization, but registry/lifecycle/manifest/journal gates still apply;
+- Last_Operation_ID is separate from Provisioning_Operation_ID and may advance after provisioning; no equality assumption is made;
+- pre-reservation journal entries may have blank Project_ID, but any populated identity must match; Operation_Type, Request_Key and Request_Fingerprint must be present/consistent; registry DB/file/provisioning-operation bindings are unique.
+
+**Evidence status:** tests have been authored and test fixtures updated for the hardened journal and registry rules. The earliest mock pass was against an earlier revision; the latest hardened test revision still requires a complete rerun at the exact current HEAD before claiming MDB07-04 verification. Native Node and Apps Script runtime remain untested. No GitHub Actions workflow was triggered. No live workbook/property/Drive access was performed.
+
+**Explicit non-claim:** no existing browser endpoint, legacy Security wrapper, generic Database.gs CRUD helper, report, or domain mutation has been switched to the resolver. The first read-only service conversion remains the next increment after MDB07-04 test evidence.
