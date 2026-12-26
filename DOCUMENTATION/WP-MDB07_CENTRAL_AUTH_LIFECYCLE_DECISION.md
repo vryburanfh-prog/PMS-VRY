@@ -61,3 +61,17 @@ When login creates a session but the required audit append fails, the code attem
 ## 7. Verification boundary
 
 All implementation validation is source/mock-only using a shared-global Apps Script compatibility harness. Native Node, deployed Apps Script runtime, browser, live Script Properties/Sheets/Drive, GitHub Actions and production deployment remain separate unperformed gates.
+
+
+## 8. Implementation and compatibility verification checkpoint — 2026-12-26
+
+The CENTRAL auth lifecycle and write-boundary source changes are now present in `Security.gs` and `MultiDatabaseAuthorization.gs`. The password/Google login and logout paths use CENTRAL identity/session storage and the CENTRAL auth write helpers; session issuance is audited centrally with compensation on audit append failure. The User Admin auth credential/session paths in `Code.gs` use the explicit CENTRAL helpers. Runtime ensure/repair of authentication tabs is not used by the ordinary login path.
+
+Latest registered test results:
+- `multi_database_central_auth_lifecycle.test.js`: 10/10
+- `multi_database_central_auth_storage.test.js`: 8/8
+- `multi_database_central_auth_user_admin_paths.test.js`: 4/4
+
+The complete current MDB07 selected regression set passes 118/118 across 15 suites in the isolated shared-global V8 compatibility harness. This supersedes the earlier "approved implementation scope" / not-yet-implemented framing as a source/mock status statement; it does not certify native or live runtime behavior.
+
+Native Node, deployed Apps Script, browser, Script Properties/Sheets/Drive, GitHub Actions and production deployment remain separate unperformed gates. No live auth session, user, permission, credential or spreadsheet operation was run.
