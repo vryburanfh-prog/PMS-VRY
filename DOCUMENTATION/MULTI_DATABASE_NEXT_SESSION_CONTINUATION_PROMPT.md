@@ -850,3 +850,15 @@ The audit of `apiGetExecutiveDashboardData(activeProjectId)` is complete and the
 - The older `buildAuthenticatedUserContext_()` generic-reader helper is outside this endpoint path; inspect its callers independently before modifying it.
 
 **Next:** continue one bounded endpoint audit at a time. Keep Executive Dashboard, Team Workload and Alert Thresholds deferred until cross-Project identity and portfolio provenance contracts are accepted. Do not change generic readers globally.
+
+
+## Latest continuation checkpoint — MDB07 Project Employee Directory read audit (2026-12-26)
+
+`apiGetProjectEmployeeDirectory(projectId)` is already PROJECT-context-bound and requires no source conversion. It obtains the request-scoped CENTRAL/authenticated context, resolves the selected Project using the `Team_Workload.view` authorization gate and trusted registry/provisioning checks, asserts PROJECT context, then reads only PROJECT `Team_Workload` through the typed context reader. The endpoint filters to the requested Project and returns a minimal autocomplete projection. Employee-name grouping is local to that one Project; no cross-Project identity merge occurs.
+
+The UI caller lazily loads responsible-person suggestions, validates the response shape, rejects late responses after Project switching, clears malformed stale suggestions and permits retry. Existing F61 frontend tests cover these behaviors; they were reviewed but not executed. Same-name employees within a single Project still collapse to one autocomplete suggestion under the existing display behavior; no change was made.
+
+- Audit: `DOCUMENTATION/WP-MDB07_PROJECT_EMPLOYEE_DIRECTORY_READ_AUDIT.md`.
+- No source/test/permission/schema/data changes. No runtime, browser, Actions or live Google validation.
+
+**Next bounded action:** inspect only remaining non-context-bound read services with full UI, permission, helper and storage trace. Do not repeat already-context-bound endpoints. Keep cross-Project Team Workload and Executive Dashboard deferred until global employee identity and portfolio completeness/provenance contracts are resolved.
