@@ -60,3 +60,8 @@ This factory is a defensive context constructor, not proof that authorization ha
 ## 6. Verification
 
 Ten checked-in regression cases executed against the actual source and test file in an isolated V8 compatibility harness with mocked Node, SpreadsheetApp and PropertiesService APIs. All ten passed. This is mock/compatibility evidence only: native Node runner and Apps Script runtime were not executed; GitHub Actions were not triggered.
+
+
+## 8. Authorization-evidence hardening addendum — 2026-12-26
+
+The PROJECT context factory now requires a privately branded authorization-evidence object created by `createPmsProjectAuthorizationEvidence_()`; plain object input or JSON-reconstructed evidence is rejected. The factory also requires a nonblank `Last_Operation_ID` while keeping it distinct from `Provisioning_Operation_ID`. The latter remains the anchor for terminal provisioning evidence. This does not replace the forthcoming resolver's permission-before-registry and registry-before-open sequence.
