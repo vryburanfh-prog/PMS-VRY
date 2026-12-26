@@ -68,12 +68,8 @@ function findPmsUniqueCentralUser_(users, predicate, errorCode) {
 }
 
 function hashPmsAuthBearerToken_(token) {
-  var digest = Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256,
-    String(token),
-    Utilities.Charset.UTF_8
-  );
-  return Utilities.base64EncodeWebSafe(digest);
+  if (typeof hashToken_ !== 'function') throw new Error('CENTRAL_AUTH_TOKEN_HASH_UNAVAILABLE');
+  return hashToken_(String(token));
 }
 
 function isPmsTrustedAdminEmail_(email) {
@@ -219,8 +215,10 @@ function getPmsCentralAuthenticatedUserContext_(centralContext, options) {
   var userId = String(user.User_ID || '').trim();
   var email = String(user.Email || '').trim().toLowerCase();
   var assignedProjectIds = assignmentRows.filter(function(row) {
-    var sameUser = (email && String(row.User_Email || '').trim().toLowerCase() === email) ||
-      (userId && String(row.User_ID || '').trim() === userId);
+    var assignmentUserId = String(row.User_ID || '').trim();
+    var sameUser = assignmentUserId
+      ? assignmentUserId === userId
+      : Boolean(email && String(row.User_Email || '').trim().toLowerCase() === email);
     return sameUser && isPmsCentralAssignmentActive_(row) && String(row.Project_ID || '').trim();
   }).map(function(row) {
     return String(row.Project_ID).trim();
