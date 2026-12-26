@@ -37,7 +37,11 @@ function normalizePmsProjectProvisioningText_(value, field, defaultValue) {
 }
 
 function normalizePmsProjectProvisioningNumber_(value, field, defaultValue) {
-  var source = value === undefined || value === null || value === '' ? defaultValue : value;
+  var isBlankString = typeof value === 'string' && value.trim() === '';
+  var source = value === undefined || value === null || value === '' || isBlankString ? defaultValue : value;
+  if (typeof source !== 'number' && typeof source !== 'string') {
+    throw new Error('PROJECT_REQUEST_FIELD_TYPE_INVALID:' + field);
+  }
   var number = typeof source === 'number' ? source : Number(source);
   if (!Number.isFinite(number) || number < 0) {
     throw new Error('PROJECT_REQUEST_NUMBER_INVALID:' + field);
