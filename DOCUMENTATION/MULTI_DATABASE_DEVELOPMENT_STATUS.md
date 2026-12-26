@@ -20,9 +20,9 @@
 | Audited WP-MDB02 package HEAD | `2c095e6b82dc341d1ea48c838b1fb50b51cebed0` (all nine design/tracking artifacts consistent; formal exit audit committed separately) |
 | Confirmed portfolio model | One portfolio |
 | Intended storage model | Central registry + one database per project |
-| Application source modified after synchronized baseline | No |
+| Application source modified after synchronized baseline | Yes — bounded MDB07 source increments only; no live schema/data changes |
 | Tests reviewed | 35 of 35 test files |
-| Tests run for this workstream | None |
+| Tests run for this workstream | Isolated V8/mock compatibility evidence; native Node and live runtime not run |
 | Live Google Sheets changed | No |
 | Migration/deployment/merge | Not authorized |
 
@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | Not Started | Depends on approved designs | Not started | No source implementation authorized |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07C 8/8 isolated V8 behavior checks; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -73,26 +73,29 @@ Use these states:
 
 ## 6. Test and validation register
 
-No tests have been run for this workstream yet.
+This workstream now has source/mock compatibility evidence. Do not describe it as native Node, Apps Script runtime, browser or live Google verification.
 
 | Date | Commit tested | Suite / command | Result | Classification |
 |---|---|---|---|---|
-| — | — | — | Not run | — |
+| 2026-12-26 | Prior MDB07 checkpoint | Selected 17-suite compatibility baseline | 129/129 | Isolated shared-global V8 harness with mocked Node/Apps Script services; not rerun cumulatively at the latest head |
+| 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | MDB07-07C Client Project Options behavior checks | 8/8 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
+| 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | GitHub Actions push runs | No runs returned | Not executed / not evidenced |
 
-For each future run record exact head SHA, suite/command, passed/failed/skipped counts, workflow/run ID, and whether it is static, unit/mock, integration, runtime or live operational evidence.
+Native Node checkout/test execution was blocked because the environment could not resolve `github.com`. No Apps Script runtime, browser, live Sheets/Drive/Script Properties, permission, migration, trigger, email, merge, deployment or cutover operation was performed.
 
 ## 7. Current blockers
 
-- MDB01 is Closed / Accepted by owner on 2026-12-24.
-- MDB02 remains In Progress — Design Only; central/project allocation, 16/236 CENTRAL and 22/386 PROJECT target contracts, event lifecycle, digest scheduler, presentation routing and portfolio provenance are selected under owner delegation. Final package acceptance remains pending.
-- Central registry, operation journal, project-aware audit extension, presentation publication index, per-project digest configuration, portfolio summary/snapshot provenance, project metadata and mutation-aware event outbox contracts are documented in ADR Sections 19.1–19.14.
-- Access-layer and provisioning designs remain assigned to MDB03/MDB04 and are not yet approved for implementation.
-- No live test environment or migration authorization is implied.
+- WP-MDB01–WP-MDB06 are Closed / Accepted design packages.
+- WP-MDB07 remains In Progress — Controlled Source/Mock Implementation. MDB07-01–MDB07-04 foundational increments, MDB07-06 gateway/auth increments, MDB07-07A bootstrap CENTRAL reads, MDB07-07B project reference names and MDB07-07C Client project options are recorded in the implementation matrix.
+- MDB07-07C is limited to one CENTRAL-owned `Projects` read for the Client project selector. It does not open PROJECT workbooks.
+- The public non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` alias remains unchanged pending external compatibility confirmation.
+- Cross-project Team Workload remains blocked because global Employee_ID uniqueness/stability is NOT PROVEN; never merge by Employee_Name.
+- The remaining domain endpoint set is not bulk-converted. Each next service requires a separate static source/helper/UI/permission/storage audit before selection.
+- Native Node test execution, deployed Apps Script runtime, browser, live Sheets/Drive/Script Properties, Actions, migration, merge, deployment and cutover remain unperformed or separately gated.
 
 ## 8. Next action
 
-WP-MDB01 is accepted. WP-MDB02's formal integrated exit audit is prepared and records the package as Blocked only on final owner acceptance. The owner has delegated central/local schema decisions; do not request per-tab approval. Await package acceptance before starting successor design work. No implementation, live Sheets operations, migration, merge or deployment.
-
+Perform a static dependency audit of one narrowly bounded read-only service, including its UI caller, page/module/action gates, all direct and hidden helper reads, and exact table ownership. Select a conversion only if its full storage and permission boundary is demonstrably bounded. Do not batch-convert endpoints, change generic readers globally, remove the public import-preview alias, or weaken the Team Workload identity blocker. Keep all work on `pms-multidb/project-isolated-databases`; zero-cost only; no live operations, migration, merge or deployment.
 
 ## 9. Mandatory final programme validation gate
 
@@ -1497,3 +1500,14 @@ The `index.html` details-modal caller and response shape remain unchanged. The e
 Added `tests/multi_database_reference_names_read_service.test.js`: 6/6 compatibility PASS. Two-project collision tests reuse Module_ID, Activity_ID, Task_ID and Employee_ID values and verify each response remains local. Permission and registry failure happen before detail reads.
 
 The allowlist inventory regression remains 8/8 and now places this endpoint in the PROJECT-resolver category. The selected MDB07 compatibility total is **129/129 across 17 suites**. This is shared-global mock execution only, not native Node or deployed Apps Script evidence. No live Google access or Actions/runtime/browser/deployment was performed.
+
+
+## 142. MDB07-07C — Client Project Options CENTRAL read — 2026-12-26
+
+- Source: `SOURCE_CODE/Code.gs` — `apiGetClientProjectOptions()`; UI caller unchanged in `SOURCE_CODE/index.html`.
+- The endpoint now obtains the request-scoped CENTRAL context and reads the CENTRAL `Projects` table only through `getPmsContextTableRecords_()`.
+- Existing Client-only role restriction, `Projects.view` permission, assigned Project_ID filter, per-row assignment recheck, archived-project exclusion, response shape and selected fields are preserved.
+- No PROJECT workbook is opened; no generic reader, active-workbook fallback, schema, manifest, permission, API or UI contract was changed.
+- Checked-in regression: `tests/multi_database_client_project_options_read_service.test.js` (seven Node test cases added). The committed endpoint source was exercised in an isolated V8 compatibility harness: 8/8 behavior checks passed at `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`.
+- The checked-in Node test file was not run by Node; native checkout was blocked by DNS resolution for `github.com`. No Actions run was returned. The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- Continue with one static service dependency audit before another conversion. All live/runtime/migration/merge/deployment gates remain closed.
