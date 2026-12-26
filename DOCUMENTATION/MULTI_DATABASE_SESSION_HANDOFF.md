@@ -980,3 +980,14 @@ The following remain open and are carried forward: Employee_ID global uniqueness
 This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
 
 Next package: MDB07 remains Not Started and separately gated; do not infer implementation authorization from MDB06 acceptance.
+
+
+## 39. WP-MDB07 started — MDB07-01 role-manifest increment — 2026-12-26
+
+MDB06 is Closed / Accepted. The owner instructed continuation, and MDB07 is now In Progress in controlled source/mock mode. Read `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md` and `WP-MDB07_IMPLEMENTATION_MATRIX.md`.
+
+MDB07-01 added `SOURCE_CODE/MultiDatabaseManifest.gs` and `tests/multi_database_manifest.test.js`. It builds the accepted V9 CENTRAL V2 and PROJECT V2 manifests from the existing V8 source header definitions plus the role-specific accepted extensions. Reproduced approved targets: CENTRAL 15/222, hash `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`; PROJECT 21/373, hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. It excludes Client Presentation tables and leaves legacy V8 schema definitions unchanged.
+
+Tests are authored but NOT RUN; no Actions workflow was triggered. Static evidence only. Next is executable verification of MDB07-01 at a known repository head. After that, MDB07-02 freezes the Event_Hash canonicalization and vectors. Do not begin the project resolver/provisioning changes as one broad change; retain the increment gates and the central authorization-before-open rule.
+
+No live Sheets/Drive operations, provisioning, trigger/email/snapshot/ledger actions, runtime/browser checks, performance testing, migration, merge, deployment or cutover were performed.
