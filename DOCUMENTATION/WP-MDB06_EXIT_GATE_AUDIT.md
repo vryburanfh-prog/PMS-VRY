@@ -84,12 +84,23 @@ No source/test/schema/workflow files were changed. No test was run. No live Shee
 
 ## 8. Audit decision
 
-**Decision: HOLD — internal consistency audit complete; owner acceptance pending.**
+**Audit-time decision: HOLD — internal consistency audit complete; owner acceptance pending.** This was the disposition when prepared and is superseded by the owner acceptance below.
 
 The design is internally consistent with the accepted MDB02–MDB05 contracts after the T29/global-scheduler correction. The design-level deliverables and regression specification are complete enough for owner review. The quantitative fan-out profile, Employee_ID evidence, Event_Hash implementation semantics and all runtime/implementation proof remain explicitly deferred to their authorized later gates.
 
-MDB06 is **not marked Closed / Accepted** by this audit. It remains **In Progress — Design Only** until the owner explicitly accepts the package and any residual-risk disposition. MDB07 implementation must not begin merely because this audit is complete.
+At audit preparation time MDB06 remained In Progress — Design Only pending owner acceptance. The owner subsequently accepted the package on 2026-12-26; see the formal owner decision below. MDB07 implementation must not begin merely because this audit is complete.
 
 **Prepared by:** ChatGPT — repository design consistency audit  
 **Prepared date:** 2026-12-25  
-**Owner decision:** Pending  
+**Owner decision:** Accepted — 2026-12-26  
+
+## 9. Owner acceptance and closure record — 2026-12-26
+
+
+## WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+**Owner decision: ACCEPTED.** The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the documented residual risks and later-stage dependencies. WP-MDB06 is **Closed / Accepted — Design Complete**. This supersedes the audit-time HOLD / owner-acceptance-pending disposition.
+
+The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
+
+This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
