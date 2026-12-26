@@ -57,3 +57,6 @@ The multi-database workstream remains isolated on `pms-multidb/project-isolated-
 - `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md` — confirms bootstrap is already CENTRAL-context-bound.
 
 The older `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` remains as historical/shared dependency evidence. Use the newer Executive Dashboard audit and the current status/scope trackers for the latest disposition.
+
+
+- `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` — static trace of the Project Register create/update/read paths against the accepted MDB04 provisioning design; defines the next bounded MDB07-06E1 fingerprint increment and later provisioning stages.
