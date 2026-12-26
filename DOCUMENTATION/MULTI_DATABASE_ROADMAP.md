@@ -900,3 +900,8 @@ Next: audit another bounded business-data endpoint; do not claim multi-database 
 ## MDB07 read-service audit update — 2026-12-26
 
 The Executive Dashboard portfolio read is audited and deliberately deferred. It remains a multi-Project legacy active-workbook consumer with unresolved cross-Project employee identity, source completeness/provenance, central audit scope, per-Project Phase 10 contract and explicit progress-evidence requirements. Project Register is already context-bound and is not a duplicate conversion target. See `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`. No source/test/live changes were made by this audit. MDB07 remains In Progress.
+
+
+## MDB07 bootstrap audit update — 2026-12-26
+
+`apiGetBootstrapData()` has been audited and confirmed as an already CENTRAL-context-bound service. No source conversion is needed. Its typed CENTRAL authentication/assignment reads and redacted UI response are documented in `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. This does not add source-conversion or test credit to MDB07; the work package remains In Progress.
