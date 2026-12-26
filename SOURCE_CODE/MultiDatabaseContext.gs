@@ -212,7 +212,8 @@ function createPmsProjectDatabaseContext_(descriptor) {
   var projectDatabaseId = String(registry.Project_Database_ID || '').trim();
   var spreadsheetId = String(registry.Spreadsheet_ID || '').trim();
   var operationId = String(registry.Provisioning_Operation_ID || '').trim();
-  if (!projectDatabaseId || !spreadsheetId || !operationId) {
+  if (!projectDatabaseId || !spreadsheetId || !operationId ||
+      !String(registry.Last_Operation_ID || '').trim()) {
     throw new Error('PROJECT_REGISTRY_BINDING_INCOMPLETE');
   }
 
