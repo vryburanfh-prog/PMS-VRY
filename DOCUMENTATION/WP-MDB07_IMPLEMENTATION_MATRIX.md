@@ -498,3 +498,17 @@ Phase 10 contracts now derive from the immutable PROJECT V2 role manifest. The s
 Budget/committed/actual/variance/burn calculations, procurement totals/status summaries, alias normalization, Module filtering, schema diagnostics, response keys and permission capabilities remain unchanged. Blank/whitespace Project_ID is rejected before authorization.
 
 Twelve focused Node test cases were added. The committed endpoint source passed **12/12 deterministic behavior checks** in an isolated V8 compatibility harness at `b5de8bf6a767265823ade8740713523b05bdfd63` (source commit `8c03a3d8af60dd0de1581418a28bd6d0503aba70`). The checked-in Node test file was not run under Node; no Actions run was returned.
+
+
+## 32. MDB07-07N — Phase 10 reconciliation CSV PROJECT export
+
+**Decision:** `WP-MDB07_PHASE10_RECONCILIATION_PROJECT_EXPORT_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiExportPhase10ReconciliationReport(projectId)`  
+**UI caller:** Phase 10 reconciliation report export flow in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_phase10_reconciliation_project_export.test.js`
+
+The export now resolves the selected PROJECT context after the existing Procurement_Logistics.view and Financial_Monitoring.view gates. It reads Procurement_Logistics and Financial_Monitoring through typed PROJECT reads only. The Phase 10 mutation lock remains around reads, diagnostics and CSV construction.
+
+Phase 10 identity/alias contracts derive from the PROJECT V2 role manifest. Physical rows retain _rowIndex for diagnostics. Existing issue classifications, recommended actions, metadata-only CSV privacy, CSV escaping, row count, truncation/example cap and response fields remain unchanged. Blank/whitespace Project_ID is rejected before permissions; required typed read failures propagate.
+
+Ten focused Node test cases were added. The committed endpoint source passed **10/10 deterministic behavior checks** in an isolated V8 compatibility harness at `f27be6cfe3604d2169b2906ea602bcb448a5c526` (source commit `49dd71efb781c6efd019fb1639161b6f7360814b`). The checked-in Node test file was not run under Node; no Actions run was returned.
