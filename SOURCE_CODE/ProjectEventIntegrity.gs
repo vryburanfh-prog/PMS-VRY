@@ -72,12 +72,18 @@ function normalizePmsProjectEventJsonValue_(value, path) {
     if (prototype !== Object.prototype && prototype !== null) {
       throw new Error('EVENT_JSON_OBJECT_TYPE_INVALID:' + label);
     }
-    var normalizedObject = {};
+    var normalizedObject = Object.create(null);
+    var normalizedKeys = Object.create(null);
     Object.keys(value).sort().forEach(function(key) {
+      var normalizedKey = key.normalize('NFC');
+      if (normalizedKeys[normalizedKey]) {
+        throw new Error('EVENT_JSON_OBJECT_KEY_COLLISION:' + label + '.' + normalizedKey);
+      }
+      normalizedKeys[normalizedKey] = true;
       var child = value[key];
       if (child === undefined) throw new Error('EVENT_JSON_UNDEFINED_VALUE:' + label + '.' + key);
-      normalizedObject[key.normalize('NFC')] =
-        normalizePmsProjectEventJsonValue_(child, label + '.' + key);
+      normalizedObject[normalizedKey] =
+        normalizePmsProjectEventJsonValue_(child, label + '.' + normalizedKey);
     });
     return normalizedObject;
   }
@@ -190,7 +196,8 @@ function validatePmsProjectEventSet_(events) {
   var seenEventIds = Object.create(null);
   var seenSequences = Object.create(null);
   events.forEach(function(event, index) {
-    var id = String(event && event.Event_ID || '').trim();
+    var rawId = event && event.Event_ID;
+    var id = typeof rawId === 'string' ? rawId.normalize('NFC').trim() : '';
     var sequence = event && event.Event_Sequence;
     if (!id) {
       errors.push({ index: index, code: 'EVENT_ID_REQUIRED' });
