@@ -582,3 +582,12 @@ The current source state has 06A (CENTRAL dispatcher request context), 06B (CENT
 All results are isolated compatibility/mock evidence, not native Node or deployed Apps Script runtime evidence. No browser, live Google operation, Actions or deployment occurred.
 
 **Next bounded task:** audit and convert only the CENTRAL-owned display-data reads inside `apiGetBootstrapData` (System_Settings, Users and Project_Assignments) to explicit CENTRAL context reads. Keep its existing response contract, privacy/redaction rules and `Users_Admin.view` gating. Do not redirect generic `getTableRecords_` or `getCachedTableRecords_` globally. Keep the non-allowlisted import-preview alias as a separate open compatibility decision.
+
+
+## Latest continuation checkpoint — MDB07-07A bootstrap CENTRAL-read conversion complete (2026-12-26)
+
+`apiGetBootstrapData()` now reads the CENTRAL-owned `System_Settings`, `Users`, `Project_Assignments` and `Auth_Credentials` tables using one existing request-scoped CENTRAL context. `Users_Admin.view` still gates Users/Assignments/Credentials. The response shape, safe setting allowlist, user-field redaction and assignment/password-login display behavior are preserved. The function contains no generic/cache reader fallback.
+
+Regression: bootstrap 5/5, User Admin storage path 4/4, authorization 21/21, allowlist inventory 8/8. Changed source/test syntax checks pass. Selected MDB07 suite baseline: **123/123 across 16 suites**, all compatibility/mock execution. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain untested/not performed.
+
+**Next bounded task:** statically audit one narrow read-only endpoint whose full storage/helper set is owned by a single PROJECT database; identify its page/module/action gate, exact table ownership, UI caller and hidden helper reads before conversion. Avoid portfolio-wide or composite sources. Keep Team Workload blocked by the unresolved cross-project person identity contract. Keep `apiPreviewDatabaseImportFromGoogleSheet` unchanged pending external compatibility confirmation. Do not redirect generic readers.
