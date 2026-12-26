@@ -767,3 +767,12 @@ The source audit found a hidden legacy context leak: progress projection/task ca
 Nine checked-in Node regression cases were added. Ten deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`. The checked-in Node test file was not run under Node; checkout failed on GitHub DNS resolution and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit one bounded read-only service and its complete helper/UI/authorization/storage dependencies before another conversion. Do not batch-convert or reroute generic readers globally.
+
+
+### MDB07-07E User Administration CENTRAL read service — 2026-12-26
+
+The User Administration list endpoint `apiGetUsersList()` now reads `Auth_Credentials`, `Project_Assignments` and `Users` through the same request-scoped CENTRAL context. The existing Users_Admin.view gate remains first; assignment grouping/deduplication, active credential status, safe-field projection, actor value, response structure and UI callers remain unchanged. No PROJECT database is opened.
+
+Seven checked-in Node regression cases were added. Seven deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `9fa7a119de42e6500c33d96a21193b6a91d73e75`. The checked-in Node test file was not run under Node; checkout failed on GitHub DNS resolution and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: statically audit one bounded read-only service and all its helper/UI/authorization/storage dependencies before another conversion. Do not batch-convert or reroute generic readers globally.
