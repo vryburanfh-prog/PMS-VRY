@@ -38,7 +38,11 @@ function apiGetBootstrapData() {
     };
   }
 
-  const settings = getCachedTableRecords_(DB_CONFIG.TABS.SYSTEM_SETTINGS) || [];
+  const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
+  const settings = globalThis.getPmsContextTableRecords_(
+    centralAuthContext,
+    DB_CONFIG.TABS.SYSTEM_SETTINGS
+  ) || [];
   const settingsMap = {};
   // Only expose explicitly approved, non-sensitive UI preferences to the browser.
   // Never serialize the entire System_Settings sheet into a client response.
@@ -66,9 +70,14 @@ function apiGetBootstrapData() {
 
   let usersList = [];
   if (ctx.permissions && ctx.permissions['Users_Admin'] && ctx.permissions['Users_Admin'].view) {
-    const rawUsers = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
-    const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
-    const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
+    const rawUsers = globalThis.getPmsContextTableRecords_(
+      centralAuthContext,
+      DB_CONFIG.TABS.USERS
+    ) || [];
+    const assignmentRows = globalThis.getPmsContextTableRecords_(
+      centralAuthContext,
+      DB_CONFIG.TABS.PROJECT_ASSIGNMENTS
+    ) || [];
     const passwordUserIds = new Set(
       (globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [])
         .filter(function (credential) { return isTruthySheetFlag_(credential.Is_Active); })
