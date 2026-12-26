@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `bb698f483a6defddeab5887cefca3ce63dfa5c44`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1242,3 +1242,18 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - A separate static audit of `apiGetAlertThresholdsData()` found it is a multi-project portfolio aggregation that merges Team_Workload rows by `Employee_ID || Employee_Name` and uses legacy active-workbook helpers. It remains deferred until the accepted global person-identity and portfolio aggregation contracts can be applied. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`. No code change was made to that endpoint.
 
 **Next:** audit one bounded CENTRAL-only or single-Project read service. Do not batch-convert, merge people by name, or mechanically convert the Alert Thresholds portfolio endpoint.
+
+
+## 59. MDB07-07G — Project Overview composite read — 2026-12-26
+
+**Latest source/test checkpoint:** `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`.
+
+- `apiGetProjectOverviewData(projectId)` now reads CENTRAL `Projects` through the request-scoped CENTRAL context and project execution/reporting tables through the registry-selected PROJECT context.
+- PROJECT tables: Module, Activity, Task, Progress_Updates, Deliverables, Risks, Issues, Milestones and Weekly_Reports. Approvals is read only for Administrator or explicit Approvals.view.
+- Existing Projects.view and composite source-view checks remain before PROJECT resolution. Blank Project_ID is rejected before context creation; the resolver enforces assignment, registry uniqueness, lifecycle, schema, journal and physical-manifest checks.
+- PROJECT-local Progress_Updates is passed explicitly into the WBS progress projection; no legacy active-workbook fallback remains in this endpoint.
+- Existing UI caller, response contract, WBS/progress semantics, archive filtering, weekly narrative selection and approval visibility behavior are preserved.
+- Eleven deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred. Prior 129/129 selected MDB07 baseline not rerun cumulatively.
+
+**Next:** statically audit one bounded read-only service with complete UI/helper/permission/storage trace. Keep one increment at a time.
