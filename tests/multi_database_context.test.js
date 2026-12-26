@@ -245,6 +245,17 @@ test('PROJECT factory rejects registry/metadata/schema/spreadsheet identity disa
   ), /PROJECT_SPREADSHEET_IDENTITY_MISMATCH/);
 });
 
+
+test('PROJECT active binding permits later successful operations while preserving the original provisioning operation', () => {
+  const { sandbox } = loadContextSandbox();
+  const central = sandbox.resolveCentralDatabaseContext_();
+  const descriptor = buildValidProjectDescriptor(sandbox, central, {
+    registry: { Last_Operation_ID: 'OP-LATER-002', Last_Operation_Status: 'SUCCEEDED' }
+  });
+  const context = sandbox.createPmsProjectDatabaseContext_(descriptor);
+  assert.equal(context.operationId, 'OP-PROVISION-001');
+});
+
 test('PROJECT context factory does not accept unresolved timestamps or mismatched project authorization scope', () => {
   const { sandbox } = loadContextSandbox();
   const central = sandbox.resolveCentralDatabaseContext_();
