@@ -709,6 +709,7 @@ function indexActiveWbsRowsByProjectId_(rows) {
  * load the full Portfolio's WBS, Milestone, Risk, Issue, or Deliverable datasets.
  */
 function apiGetClientProjectOptions() {
+  const centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
   if (String(ctx.role || '').trim() !== 'Client') {
@@ -723,7 +724,7 @@ function apiGetClientProjectOptions() {
   );
   if (!assignedProjectIds.size) return { success: true, projects: [] };
 
-  const projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS) || [];
+  const projects = globalThis.getPmsContextTableRecords_(centralRequestContext.centralContext, DB_CONFIG.TABS.PROJECTS) || [];
   const options = [];
   projects.forEach(function(project) {
     const projectId = String(project && project.Project_ID || '').trim();
