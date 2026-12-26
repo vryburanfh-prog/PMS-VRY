@@ -80,3 +80,15 @@ The pure request contract and focused regression specification are now committed
 The V1 contract freezes the ordered business allowlist/defaults and rejects caller-controlled storage IDs, unknown fields, derived progress fields and invalid input. Request_Key is excluded from the business fingerprint.
 
 **Next gate:** run and review the eight-case native Node suite and exact source/test diff. Do not proceed to MDB07-06E2 until that evidence is reviewed.
+
+
+## 9. E1 corrective review — 2026-12-26
+
+A second review found two issues before native test acceptance:
+
+1. The initial pinned fingerprint vector did not match the versioned canonical JSON contract. It has been recalculated from the exact 22-field order/defaults and normalized fixture using SHA-256 and corrected to `df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631`. The earlier value is superseded and must not be used.
+2. Numeric normalization previously allowed JavaScript coercion of booleans/objects. The helper now accepts only finite non-negative numbers or numeric strings (blank strings use the approved default); booleans and objects fail closed. Two explicit regression assertions were added.
+
+The existing Project Register form still submits a caller-controlled `Project_ID` (`p-id`). E1 correctly rejects that field. This is an identified E5 UI integration obligation: remove the client ID from the create payload and preserve only server-generated identity. Do not relax the E1 allowlist to accommodate the legacy field.
+
+**Native Node suite remains NOT RUN.** A direct repository checkout attempt could not resolve github.com from the execution environment. This is an environment limitation, not a passing test result. Continue only with source review and permitted static checks until native test execution is available.
