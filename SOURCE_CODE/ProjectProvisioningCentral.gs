@@ -23,7 +23,8 @@ function getPmsProjectProvisioningCentralTable_(centralContext, tableName) {
   if (!Object.prototype.hasOwnProperty.call(PMS_PROJECT_PROVISIONING_CENTRAL_TABLES_, name)) {
     throw new Error('PROJECT_PROVISIONING_CENTRAL_TABLE_NOT_ALLOWED:' + name);
   }
-  var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
+  var centralManifest = getPmsDatabaseRoleManifest_('CENTRAL');
+  var projectManifest = getPmsDatabaseRoleManifest_('PROJECT');
   var tab = manifest.tabs.find(function(item) { return item.name === name; });
   if (!tab) throw new Error('PROJECT_PROVISIONING_CENTRAL_TABLE_NOT_IN_MANIFEST:' + name);
   var sheet = central.spreadsheet.getSheetByName(name);
@@ -309,7 +310,7 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
     );
     appendPmsProjectProvisioningJournalStep_(central, operation, 'CREATOR_ASSIGNMENT_CREATED', 4, timestamp);
 
-    var registryRecord = buildPmsProjectProvisioningCentralRegistryRecord_(operation, timestamp, manifest);
+    var registryRecord = buildPmsProjectProvisioningCentralRegistryRecord_(operation, timestamp, projectManifest);
     appendAndVerifyPmsProjectProvisioningCentralRecord_(
       central, 'Project_Database_Registry', registryRecord, 'Project_ID',
       Object.keys(registryRecord)
