@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07C 8/8 isolated V8 behavior checks; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07D 10/10 isolated V8 behavior checks; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -79,6 +79,7 @@ This workstream now has source/mock compatibility evidence. Do not describe it a
 |---|---|---|---|---|
 | 2026-12-26 | Prior MDB07 checkpoint | Selected 17-suite compatibility baseline | 129/129 | Isolated shared-global V8 harness with mocked Node/Apps Script services; not rerun cumulatively at the latest head |
 | 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | MDB07-07C Client Project Options behavior checks | 8/8 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
+| 2026-12-26 | `cb1bf6c2a230052bdc0d57f2123cb415bdd46272` | MDB07-07D Progress / Weekly Reports behavior checks | 10/10 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | GitHub Actions push runs | No runs returned | Not executed / not evidenced |
 
 Native Node checkout/test execution was blocked because the environment could not resolve `github.com`. No Apps Script runtime, browser, live Sheets/Drive/Script Properties, permission, migration, trigger, email, merge, deployment or cutover operation was performed.
@@ -87,7 +88,7 @@ Native Node checkout/test execution was blocked because the environment could no
 
 - WP-MDB01–WP-MDB06 are Closed / Accepted design packages.
 - WP-MDB07 remains In Progress — Controlled Source/Mock Implementation. MDB07-01–MDB07-04 foundational increments, MDB07-06 gateway/auth increments, MDB07-07A bootstrap CENTRAL reads, MDB07-07B project reference names and MDB07-07C Client project options are recorded in the implementation matrix.
-- MDB07-07C is limited to one CENTRAL-owned `Projects` read for the Client project selector. It does not open PROJECT workbooks.
+- MDB07-07C is limited to one CENTRAL-owned `Projects` read for the Client project selector. MDB07-07D is a single-Project Progress/Weekly Reports read using CENTRAL `Projects` plus PROJECT-owned progress/WBS tables. Both use typed contexts; 07D passes PROJECT-local progress evidence explicitly into the calculation helpers.
 - The public non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` alias remains unchanged pending external compatibility confirmation.
 - Cross-project Team Workload remains blocked because global Employee_ID uniqueness/stability is NOT PROVEN; never merge by Employee_Name.
 - The remaining domain endpoint set is not bulk-converted. Each next service requires a separate static source/helper/UI/permission/storage audit before selection.
@@ -1511,3 +1512,16 @@ The allowlist inventory regression remains 8/8 and now places this endpoint in t
 - Checked-in regression: `tests/multi_database_client_project_options_read_service.test.js` (seven Node test cases added). The committed endpoint source was exercised in an isolated V8 compatibility harness: 8/8 behavior checks passed at `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`.
 - The checked-in Node test file was not run by Node; native checkout was blocked by DNS resolution for `github.com`. No Actions run was returned. The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
 - Continue with one static service dependency audit before another conversion. All live/runtime/migration/merge/deployment gates remain closed.
+
+
+## 143. MDB07-07D — Progress and Weekly Reports PROJECT read — 2026-12-26
+
+- Converted `apiGetProgressAndWeeklyReports(projectId)` to use the request-scoped CENTRAL context and registry-selected PROJECT context. CENTRAL `Projects`; PROJECT `Progress_Updates`, optional `Weekly_Reports`, `Module`, `Activity`, `Task`.
+- Preserved Progress.view and WBS_Schedule.view authorization, optional Weekly_Reports.view behavior, Project Team Member log filtering, UI caller, response shape and calculation semantics.
+- Explicitly passes the PROJECT Progress_Updates snapshot to both `buildProjectWbsProgressProjection_()` and `getEffectiveTaskActualProgress_()`, eliminating the hidden generic active-workbook evidence fallback.
+- Whitespace-only Project_ID is rejected before context creation; duplicate CENTRAL Project_ID fails closed.
+- Added nine checked-in Node test cases. Ten deterministic checks passed against committed endpoint source in isolated V8 compatibility harness at `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`.
+- Native Node test runner was not executed; checkout was blocked by DNS resolution for `github.com`. No Actions run was returned. The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+Next: statically audit one bounded read-only service before selecting another conversion. Do not batch-convert endpoints or reroute generic readers globally.
