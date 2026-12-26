@@ -310,6 +310,7 @@ function assertPmsUniqueProvisioningJournalEvidence_(journalRows, registry) {
   var maxSequence = 0;
   var requestKey = '';
   var fingerprint = '';
+  var operationType = '';
   var activated = [];
   var succeeded = [];
 
@@ -323,7 +324,10 @@ function assertPmsUniqueProvisioningJournalEvidence_(journalRows, registry) {
 
     var rowRequestKey = String(row.Request_Key || '').trim();
     var rowFingerprint = String(row.Request_Fingerprint || '').trim();
-    if (!rowRequestKey || !rowFingerprint) throw new Error('PROJECT_PROVISIONING_JOURNAL_FINGERPRINT_MISSING');
+    var rowOperationType = String(row.Operation_Type || '').trim();
+    if (!rowRequestKey || !rowFingerprint || !rowOperationType) throw new Error('PROJECT_PROVISIONING_JOURNAL_FINGERPRINT_MISSING');
+    if (operationType && operationType !== rowOperationType) throw new Error('PROJECT_PROVISIONING_JOURNAL_OPERATION_TYPE_CONFLICT');
+    operationType = rowOperationType;
     if (requestKey && requestKey !== rowRequestKey) throw new Error('PROJECT_PROVISIONING_JOURNAL_REQUEST_KEY_CONFLICT');
     if (fingerprint && fingerprint !== rowFingerprint) throw new Error('PROJECT_PROVISIONING_JOURNAL_FINGERPRINT_CONFLICT');
     requestKey = rowRequestKey;
@@ -412,7 +416,8 @@ function resolveProjectDatabaseContext_(centralContext, authenticatedUserContext
   var boundDatabaseId = String(registry.Project_Database_ID || '').trim();
   var boundSpreadsheetId = String(registry.Spreadsheet_ID || '').trim();
   if (!boundDatabaseId || !boundSpreadsheetId ||
-      !String(registry.Provisioning_Operation_ID || '').trim()) {
+      !String(registry.Provisioning_Operation_ID || '').trim() ||
+      !String(registry.Last_Operation_ID || '').trim()) {
     throw new Error('PROJECT_REGISTRY_BINDING_INCOMPLETE');
   }
   if (registryRows.filter(function(row) {
