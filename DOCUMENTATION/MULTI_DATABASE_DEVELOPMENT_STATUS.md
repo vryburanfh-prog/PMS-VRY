@@ -1739,9 +1739,9 @@ The initial implementation matrix's ambiguous MDB07-06 and MDB07-07+ rows have b
 
 - Source: `SOURCE_CODE/ProjectProvisioningRequest.gs` (source change commit `97f53e105bed15d97677f6fd5a5cc68cae7f5ea4`; current blob `cdeefdd642ca8ee97b97ff68111a3bca5341603f`).
 - Tests: `tests/project_provisioning_request.test.js` (test change commit `ef029b8585c78313039814954d05e3adf028a987`; current blob `b1d61584e0ca5b9daac8cf652cb55a008c1ed2f1`).
-- Frozen request contract: 22 ordered business fields; explicit defaults; strict text/numeric/date/enum validation; version marker `PMS_PROJECT_PROVISIONING_REQUEST_V1`; deterministic canonical JSON; lowercase SHA-256.
+- Frozen request contract: 21 ordered business fields; explicit defaults; strict text/numeric/date/enum validation; version marker `PMS_PROJECT_PROVISIONING_REQUEST_V1`; deterministic canonical JSON; lowercase SHA-256.
 - `Request_Key` is accepted as transport/idempotency metadata but excluded from the business fingerprint. Caller-supplied `Project_ID`, `Project_Database_ID` and `Spreadsheet_ID` are rejected. Actor-derived manager fallback, generated IDs, timestamps, derived progress, and UI-only/unknown fields are excluded or rejected.
-- The pinned base vector is `df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631`.
+- The pinned base vector is `b647b8ddd84792ba600086e13cb2dcf011b3e982b3b185dd5e91b77beec54286`.
 - Six focused source checks passed in an isolated JavaScript harness: required/default normalization, canonical contract version, lowercase digest shape, Request_Key exclusion, client Project_ID rejection and invalid-date rejection. Source syntax compilation passed; static scan found no calls to SpreadsheetApp, DriveApp, PropertiesService, LockService, CacheService or Session.
 - Eight `node:test` cases are authored, including the pinned vector, property-order stability, Request_Key exclusion, Unicode NFC, forbidden IDs, unknown/derived fields, invalid inputs and SHA-256 format. **The checked-in Node suite has not been executed by a native Node runner.** The six harness checks are not a substitute for the suite.
 - No source API/UI integration, CENTRAL reservation, journal/outbox persistence, Drive/Sheets access, live data/schema changes, migration, deployment, merge or cutover occurred.
@@ -1751,7 +1751,7 @@ The initial implementation matrix's ambiguous MDB07-06 and MDB07-07+ rows have b
 
 ## E1 review update — 2026-12-26 (supersedes earlier provisional evidence)
 
-- Corrected the pinned versioned canonical SHA-256 vector to `df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631`. The earlier vector was incorrect and is superseded.
+- Corrected the pinned versioned canonical SHA-256 vector to `b647b8ddd84792ba600086e13cb2dcf011b3e982b3b185dd5e91b77beec54286`. The earlier vector was incorrect and is superseded.
 - Tightened numeric normalization to reject booleans and objects; blank strings use the approved default. Added regression assertions for those invalid types.
 - The Project Register UI still includes a caller-supplied `Project_ID` field in its submit payload. The E1 contract rejects it by design. E5 must remove it from the create request; do not weaken E1.
 - Source and test syntax compilation plus static service-boundary review passed. Eight focused Node test cases are authored. **Native `node --test` execution remains NOT RUN** because the execution environment could not resolve github.com for a branch checkout. No native test success is claimed.
@@ -1771,3 +1771,17 @@ The initial implementation matrix's ambiguous MDB07-06 and MDB07-07+ rows have b
 - This is native Node regression evidence, not Apps Script runtime, browser, Google Sheets, Drive, or live integration acceptance.
 
 **E1 disposition:** Native regression gate satisfied. E1 may be marked source/test complete subject to normal code review. Proceed to MDB07-06E2 only as a separate bounded increment: design/implement typed CENTRAL reservation and operation-journal primitives, backed by mocks and failure-path tests. Do not create live resources, alter production schema/data, migrate, deploy, merge or cut over.
+
+
+## E1 architecture-alignment correction — 2026-12-26
+
+A cross-review against the accepted MDB04 provisioning design found that `Project_Health` is a derived CENTRAL summary field, not an initial Project Register business input. The E1 request contract has therefore been corrected to reject caller-supplied `Project_Health`, alongside the already-rejected derived progress values. The Projects reservation must leave `Project_Health`, `Overall_Planned_Progress` and `Overall_Actual_Progress` blank before the first verified project-source projection; `Summary_Completeness_Status` is `UNAVAILABLE`. The reserved Project_Database_ID may populate `Summary_Source_Database_ID`; summary watermark/as-of/calculation version remain blank.
+
+- E1 now contains **21 ordered business fields**, not 22.
+- Corrected V1 fixture SHA-256: `b647b8ddd84792ba600086e13cb2dcf011b3e982b3b185dd5e91b77beec54286`. Earlier vectors are superseded.
+- Source commit: `b32ffc91306bf2701004d6ada266b657829c4a82`; exact source blob: `fffbffb897fd213a2c10f5582dc995011a0eb612`.
+- Test commit: `5aff1aa52cfb78a305f7bf80faa50bfa8d619f9b`; exact test blob: `27fe97d75dbf59331bcffc5c96e6884c524f6824`.
+- Native Node `v22.16.0`: 8 passed, 0 failed, 0 skipped, rerun against exact source and test Git blobs above.
+- This supersedes the earlier E1 evidence's 22-field description and previous fingerprint vector. E1 remains source/test complete.
+
+**E2 guardrail:** The initial CENTRAL Projects row must not seed false zero progress or a default health rating. It must honor the MDB04 summary-provenance rules above.
