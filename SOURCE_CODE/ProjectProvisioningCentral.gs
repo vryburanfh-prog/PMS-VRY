@@ -23,8 +23,7 @@ function getPmsProjectProvisioningCentralTable_(centralContext, tableName) {
   if (!Object.prototype.hasOwnProperty.call(PMS_PROJECT_PROVISIONING_CENTRAL_TABLES_, name)) {
     throw new Error('PROJECT_PROVISIONING_CENTRAL_TABLE_NOT_ALLOWED:' + name);
   }
-  var centralManifest = getPmsDatabaseRoleManifest_('CENTRAL');
-  var projectManifest = getPmsDatabaseRoleManifest_('PROJECT');
+  var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
   var tab = manifest.tabs.find(function(item) { return item.name === name; });
   if (!tab) throw new Error('PROJECT_PROVISIONING_CENTRAL_TABLE_NOT_IN_MANIFEST:' + name);
   var sheet = central.spreadsheet.getSheetByName(name);
@@ -234,7 +233,7 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
   }
   var fingerprint = fingerprintPmsProjectProvisioningRequest_(input);
   if (!/^[0-9a-f]{64}$/.test(fingerprint)) throw new Error('PROJECT_PROVISIONING_FINGERPRINT_INVALID');
-  var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
+  var projectManifest = getPmsDatabaseRoleManifest_('PROJECT');
 
   return withPmsProjectProvisioningCentralLock_(function() {
     // Validate every target CENTRAL table before the first durable write.
