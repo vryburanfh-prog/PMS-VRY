@@ -223,3 +223,14 @@ The legacy `apiDispatch` and direct-call wrappers still authenticate using `getC
 Additional discrepancies: legacy session lookup returns the first matching Token_Hash rather than requiring exactly one; legacy assignment-source failures are caught and still produce an authenticated context; legacy assignment matching accepts email OR populated User_ID; and login calls `ensureHybridAuthTables_()`, which may create or extend authentication tabs at runtime. The new MDB07 resolver has stricter duplicate-session, assignment-source and canonical User_ID behavior.
 
 The audit defines a proposed request-context lifecycle, login/logout handling, allowlist/typed-operation requirements, direct-call policy, endpoint permission preservation, no-active-workbook rule and regression gates. No gateway code or tests were changed in this audit.
+
+
+## 16. Global RPC gateway transition design plan — 2026-12-26
+
+**Audit:** `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`  
+**Design plan:** `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`  
+**Disposition:** Design/audit complete; source implementation NOT STARTED.
+
+The target is one private CENTRAL authenticated request context per dashboard dispatch, shared by the dispatcher, wrappers and endpoint-level authorization helpers. It preserves the allowlist, login/logout exceptions and existing endpoint-specific page/module/action checks; fails closed for duplicate/expired sessions and unavailable identity/permission/assignment sources; and removes the active-workbook fallback from the authenticated RPC path.
+
+The design separates non-login request context (MDB07-06A), CENTRAL login/logout lifecycle and removal of ensure-on-login schema repair (MDB07-06B), allowlist endpoint authorization inventory (MDB07-06C), and conversion of the three existing pilots to reuse the request context (MDB07-06D). These remain unimplemented. Do not combine into one large refactor or combine with another endpoint conversion.
