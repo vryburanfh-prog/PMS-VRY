@@ -798,3 +798,14 @@ The existing Projects.view and composite source-view permission checks remain be
 Twelve checked-in Node regression cases were added. Twelve deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `31e0dea30dc541022160859db68f11b2b7990797` (source commit `8fb6c66c62e4e476fcd7fb1a94262bc5590729e6`). The endpoint also preserves legacy `yyyy-MM-dd` serialization for Date-valued source fields. The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit one additional bounded read-only service before another conversion. Do not batch-convert or reroute generic readers globally.
+
+
+### MDB07-07H Project Module Report read/export — 2026-12-26
+
+`apiGetProjectModuleReportData(projectId, moduleKey)` now reads CENTRAL `Projects` and its selected module source through the typed CENTRAL/PROJECT contexts. Existing view/export permissions, Project Progress WBS_Schedule.view gate, module map, response shape and UI export/print caller remain unchanged.
+
+Project Progress passes the full PROJECT Progress_Updates snapshot explicitly to the WBS projection while preserving the Project Team Member output filter. Procurement/Financial normalization uses a PROJECT V2 manifest-derived contract rather than the hidden active-workbook `getPhase10StorageContract_()` helper; existing alias normalization and mutation lock remain. Date-valued fields preserve legacy `yyyy-MM-dd` serialization.
+
+Twelve checked-in Node regression cases were added. Twelve deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `4208742d9a7ae5510ebcede2ea2414e9c9874d5d` (source commit `28cc8ecf6e5ed8e32250fb712aa4eacf8307bfe5`). The checked-in Node test file was not run under Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: statically audit one additional bounded read-only service before another conversion. Do not batch-convert or reroute generic readers globally.
