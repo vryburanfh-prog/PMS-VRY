@@ -216,6 +216,11 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
   var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
 
   return withPmsProjectProvisioningCentralLock_(function() {
+    // Validate every target CENTRAL table before the first durable write.
+    ['Projects', 'Project_Assignments', 'Project_Database_Registry',
+     'Database_Operation_Journal'].forEach(function(tableName) {
+      getPmsProjectProvisioningCentralTable_(central, tableName);
+    });
     var journalRows = getPmsContextTableRecords_(central, 'Database_Operation_Journal');
     var existing = findPmsProjectProvisioningRequestOperation_(journalRows, requestKey);
     if (existing) {
