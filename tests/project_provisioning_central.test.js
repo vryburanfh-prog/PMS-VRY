@@ -18,6 +18,8 @@ const HEADERS = {
   Database_Operation_Journal: ['Journal_Entry_ID','Operation_ID','Step_Sequence','Request_Key','Request_Fingerprint','Operation_Type','Project_ID','Project_Database_ID','Spreadsheet_ID','Step_Name','Step_Status','Attempt_Number','Actor_User_ID','Actor_Email','Started_At','Completed_At','Correlation_ID','Result_Code','Error_Code','Error_Message_Redacted','Evidence_Reference','Reconciliation_Status','Reconciled_By','Reconciled_At']
 };
 
+function projectManifestHashForTest_() { return '984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51'; }
+
 const BASE = {
   Project_Name: 'Coastal Fiber Upgrade',
   Client: 'Example Telecom',
@@ -70,6 +72,12 @@ function loadHarness(options = {}) {
     manifestHash: 'e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7',
     tabs: Object.keys(HEADERS).map(name => ({ name, headers: HEADERS[name].slice(), required: true }))
   };
+  const projectManifest = {
+    schemaFamily: 'V9', databaseRole: 'PROJECT',
+    contractVersion: 'PMS_PROJECT_V2',
+    manifestHash: '984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51',
+    tabs: []
+  };
   const sheets = new Map();
   Object.keys(HEADERS).forEach(name => {
     const headers = HEADERS[name].slice();
@@ -104,8 +112,9 @@ function loadHarness(options = {}) {
     return user;
   };
   sandbox.getPmsDatabaseRoleManifest_ = role => {
-    if (role !== 'CENTRAL') throw new Error('UNSUPPORTED_DATABASE_ROLE');
-    return manifest;
+    if (role === 'CENTRAL') return manifest;
+    if (role === 'PROJECT') return projectManifest;
+    throw new Error('UNSUPPORTED_DATABASE_ROLE');
   };
   sandbox.getPmsContextTableRecords_ = (context, tableName) => {
     sandbox.assertPmsDatabaseContext_(context, 'CENTRAL');
@@ -142,6 +151,8 @@ test('creates CENTRAL Project, creator assignment, REQUESTED registry and five j
   assert.equal(h.rows('Project_Database_Registry')[0].Lifecycle_State, 'REQUESTED');
   assert.equal(h.rows('Project_Database_Registry')[0].Verification_Status, 'PENDING');
   assert.equal(h.rows('Project_Database_Registry')[0].Spreadsheet_ID, '');
+  assert.equal(h.rows('Project_Database_Registry')[0].Schema_Contract_Version, 'PMS_PROJECT_V2');
+  assert.equal(h.rows('Project_Database_Registry')[0].Schema_Manifest_Hash, projectManifestHashForTest_());
   assert.equal(h.flushes.count, 8);
   assert.equal(h.isLocked(), false);
 });
