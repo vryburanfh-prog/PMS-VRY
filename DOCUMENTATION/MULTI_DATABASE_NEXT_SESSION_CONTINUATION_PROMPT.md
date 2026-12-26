@@ -463,3 +463,19 @@ A broader `progress_measurement_contract.test.js` compatibility run returned 10/
 Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain unverified/not performed.
 
 **Next bounded increment:** inspect one further read-only service and its full helper/table dependency graph, or separately design the legacy global-auth gateway transition. Do not combine these workstreams and do not bulk-convert APIs. Read the two new MDB07 decision records before continuing.
+
+
+## Latest continuation checkpoint — MDB07-05C WBS/schedule pilot verified (2026-12-26)
+
+Three read-only service pilots now use the CENTRAL-authenticated PROJECT resolver:
+- `apiGetProjectEmployeeDirectory`: `Team_Workload.view`; PROJECT `Team_Workload`.
+- `apiGetGanttAndBaselines`: `Gantt_Chart.view`; CENTRAL `Projects`; PROJECT `Module`, `Activity`, `Task`, `Progress_Updates`, `Schedule_Dependencies`, `Project_Baselines`.
+- `apiGetProjectWbsAndSchedule`: `WBS_Schedule.view`; CENTRAL `Projects`; PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies`, `Progress_Updates`.
+
+For Gantt/WBS, milestone evidence rows are explicitly loaded from PROJECT `Progress_Updates`. WBS now reuses `progressProjection.activityProgressById` for Task values rather than calling the evidence helper a second time. The legacy fallback remains only for unconverted callers that omit the optional rows argument.
+
+All eight dedicated multi-database suites pass **64/64** in the isolated V8 compatibility harness. This is not native Node or Apps Script runtime evidence; Actions were not triggered. The broader `progress_measurement_contract.test.js` compatibility attempt remains 10/12 because two assertions expect old schema V7 migration labels; don't claim it passes. Full project-progress-integrity suite not conclusively run; only its focused Gantt assertion passed.
+
+The existing global `apiDispatch` and direct-call wrapper still perform the legacy auth pre-check. Do not infer global gateway migration. Native runtime, browser, live Script Properties/Sheets/Drive, migration, merge, deployment and cutover remain untested/not performed.
+
+**Next bounded increment:** continue the read-only endpoint inventory and choose one small service only after tracing its entire helper/table dependency graph. The global auth gateway is a separate design decision; do not combine with another endpoint conversion or bulk-convert APIs.
