@@ -689,3 +689,19 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Existing UI caller and response contract are unchanged. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** audit one additional read-only service end-to-end before selecting another conversion. Do not batch-convert, redirect generic readers globally, or alter the deferred Alert Thresholds identity/portfolio blocker.
+
+
+## Latest continuation checkpoint — MDB07-07H Project Module Report read/export (2026-12-26)
+
+`apiGetProjectModuleReportData(projectId, moduleKey)` now reads CENTRAL `Projects` and the selected report source from the registry-selected PROJECT context. Existing module view/export gates and the Project Progress WBS_Schedule.view gate remain before PROJECT resolution. The supported module map, report response, and UI export/print caller are unchanged.
+
+- Source commit: `28cc8ecf6e5ed8e32250fb712aa4eacf8307bfe5`.
+- Test commit / source-test checkpoint: `4208742d9a7ae5510ebcede2ea2414e9c9874d5d`.
+- New test file: `tests/multi_database_project_module_report_read_service.test.js` (twelve Node test cases).
+- Twelve deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Checked-in Node test file and native Node runner: NOT RUN. No Actions run was returned.
+- Project Progress preserves the full PROJECT Progress_Updates evidence snapshot for calculations while applying the existing Team Member filter only to report rows.
+- Procurement/Financial normalization now uses the PROJECT V2 manifest-derived contract instead of the legacy active-workbook storage-contract helper. Alias normalization and mutation lock remain. Date-valued source fields retain legacy `yyyy-MM-dd` serialization.
+- No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit one additional read-only service and trace its full UI/helper/permission/storage dependencies. Do not batch-convert or redirect generic readers globally.
