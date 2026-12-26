@@ -639,3 +639,18 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - No Apps Script runtime, browser, live Sheets/Drive/Script Properties, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit one additional read-only service and trace its full UI caller, permissions, direct/hidden helper reads, storage ownership, and cross-project implications. Select one conversion only if its entire boundary is proven. Do not batch-convert endpoints, redirect generic readers globally, alter Team Workload identity semantics, or remove the public import-preview alias. Keep zero-cost and branch isolation.
+
+
+## Latest continuation checkpoint — MDB07-07E User Administration CENTRAL read (2026-12-26)
+
+`apiGetUsersList()` now reads `Auth_Credentials`, `Project_Assignments` and `Users` only through the same request-scoped CENTRAL context. The existing `Users_Admin.view` check remains first and denies before context creation/table reads. Active credential logic, assignment grouping/deduplication, explicit safe-field projection, actor field, response structure and existing UI callers are unchanged. No PROJECT database is opened.
+
+- Source commit: `88c5104314f48b615efadb639692e932fcab8cdb`.
+- Test commit / source-test checkpoint: `9fa7a119de42e6500c33d96a21193b6a91d73e75`.
+- New test file: `tests/multi_database_users_admin_central_read_service.test.js` (seven Node test cases).
+- Seven deterministic behavior checks against committed endpoint source passed in an isolated V8 compatibility harness.
+- Checked-in Node tests and native Node runner: NOT RUN. Checkout could not resolve `github.com`; no Actions run was returned.
+- Prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit one additional read-only service and trace its UI caller, permission gates, direct/hidden helper reads, exact CENTRAL/PROJECT table ownership, response behavior and cross-project implications. Do not batch-convert, redirect generic readers globally, alter Team Workload identity semantics, or remove the public import-preview alias. Keep zero-cost and branch isolation.
