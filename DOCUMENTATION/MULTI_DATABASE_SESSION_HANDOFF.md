@@ -1101,3 +1101,12 @@ The existing dashboard calls `apiDispatch(method, args, token)`, but the dispatc
 The audit also records: duplicate token hash rows are not rejected by legacy `findValidAuthSession_()`; legacy assignment read failures are caught; email matches can override a conflicting populated User_ID; and login calls `ensureHybridAuthTables_()`, which can create/extend auth tabs.
 
 Next bounded step: design and test the gateway request-context change as a separate increment. It must preserve the closed method allowlist and endpoint-specific page/module/action permissions, centralize bearer/session validation and fail closed, handle login/logout separately, remove active-workbook fallback, and avoid opening a PROJECT database before CENTRAL checks. Gateway source has not been changed.
+
+
+## 49. Global RPC gateway design plan — 2026-12-26
+
+Read `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` and `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`.
+
+The audit found that the global dispatcher/direct-call wrappers still use `getCurrentUserContext_()`, whose session/user/role/assignment reads use the legacy active-workbook resolver. This path does not yet use the trusted CENTRAL Script Property and duplicates authentication with the explicit central checks inside the three new service pilots.
+
+The proposed next sequence is MDB07-06A central request context for authenticated dispatch, 06B CENTRAL password/Google login and logout lifecycle without ensure-on-login schema repair, 06C allowlist endpoint authorization inventory, and 06D pilot reuse of the dispatcher context. No gateway source changes have been made; the work is design-only at this handoff point. Do not combine it with additional endpoint conversions.
