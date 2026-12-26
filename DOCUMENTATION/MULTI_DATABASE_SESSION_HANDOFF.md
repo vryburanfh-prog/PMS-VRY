@@ -1137,3 +1137,16 @@ A separate progress-measurement-contract compatibility run is 10/12 because two 
 The prior six-test exclusion is superseded. The isolated compatibility harness now emulates Apps Script's shared global namespace across .gs files, so the Security.gs cross-file reference to the authenticated-user assertion helper resolves as it does in the Apps Script global namespace. All 20 tests in `multi_database_authorization.test.js` pass, including the legacy current-user view and API dispatcher context/token/cache cleanup tests.
 
 The selected ten-suite total is now **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current-user/apiDispatch 20, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, page access 4. This is still compatibility/mock evidence, not native Node or Apps Script runtime. Live Google operations, browser acceptance, Actions and deployment remain unperformed.
+
+
+## 48. Request-scoped CENTRAL context reuse — 2026-12-26
+
+Read `WP-MDB07_IMPLEMENTATION_MATRIX.md` Section 16 and the updated source/test files.
+
+The four converted read services now call `getOrCreatePmsCentralRequestContext_()`. When the dispatcher/direct-call guard has already authenticated the current request, this helper returns the exact existing branded/frozen CENTRAL/principal context. It bootstraps and verifies a new context only for trusted internal calls without one. This avoids re-opening CENTRAL and reauthenticating inside each endpoint.
+
+The helper suite passes 6/6. The authorization suite passes 21/21, including a new dispatcher-to-endpoint assertion that verifies the same context object is reused and only one CENTRAL spreadsheet open occurs. All four service suites remain 24/24.
+
+The full eleven-suite selected compatibility set passes **88/88**. This is still an isolated V8 harness with mocked Node/Apps Script services and a shared-global compatibility shim, not native Node or Apps Script runtime. No live Google operations, browser, Actions or deployment occurred.
+
+Team Workload remains intentionally blocked due unresolved global employee identity; see the Team Workload audit decision. Continue bounded work only; do not batch-convert endpoints.
