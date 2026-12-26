@@ -41,3 +41,6 @@ All project records and supporting documents are grouped here. Retain existing n
 
 ## Separation rule
 The multi-database workstream remains isolated on `pms-multidb/project-isolated-databases`. Its tracking documents do not replace or update the active structural-integrity/UX workstream's tracking records. No merge, deployment, live Sheets mutation or migration is authorized by the existence of these documents.
+
+
+- **WP-MDB07 Executive Dashboard audit:** `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md` — deferred conversion due unresolved cross-Project identity and portfolio provenance requirements. Project Register already uses typed contexts; no duplicate conversion.
