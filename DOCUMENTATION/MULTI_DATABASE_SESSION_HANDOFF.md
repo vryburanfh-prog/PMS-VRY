@@ -1090,3 +1090,14 @@ Read `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`.
 No fourth read endpoint was converted. Project Overview was too broad (ten source tables/composite permissions); Team Workload remains blocked by NOT PROVEN global Employee_ID uniqueness and the forbidden name fallback; Project Register requires complete portfolio fan-out/coverage semantics; Schedule Risk needs a Phase 15 adapter/helper ownership map.
 
 Keep the three current pilots as bounded examples. The next planned audit is the legacy global RPC authentication gateway transition, without changing it in the audit stage and without combining that work with another endpoint conversion.
+
+
+## 48. Global RPC authentication gateway audit — 2026-12-26
+
+Read `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`.
+
+The existing dashboard calls `apiDispatch(method, args, token)`, but the dispatcher and direct-call wrapper still authenticate via legacy `getCurrentUserContext_()`. Legacy session/user/role/assignment reads use `getMasterSpreadsheet_()`, currently based on `SpreadsheetApp.getActiveSpreadsheet()`, not the Script Property-selected CENTRAL context. The converted three read-only pilots then perform a second, explicit CENTRAL authentication/resolution inside their endpoint bodies. Do not describe global auth as migrated.
+
+The audit also records: duplicate token hash rows are not rejected by legacy `findValidAuthSession_()`; legacy assignment read failures are caught; email matches can override a conflicting populated User_ID; and login calls `ensureHybridAuthTables_()`, which can create/extend auth tabs.
+
+Next bounded step: design and test the gateway request-context change as a separate increment. It must preserve the closed method allowlist and endpoint-specific page/module/action permissions, centralize bearer/session validation and fail closed, handle login/logout separately, remove active-workbook fallback, and avoid opening a PROJECT database before CENTRAL checks. Gateway source has not been changed.
