@@ -384,3 +384,10 @@ MDB07-01 added:
 After MDB07-01 verification, proceed to MDB07-02: deterministically define the immutable Project_Event_Outbox Event_Hash canonical representation, SHA-256 algorithm and known vectors for empty/committed/multiple/Unicode/null/timestamp/mutation-state cases. The writer and reader must share one implementation. Do not claim integrity verification before matching vector evidence. Then design typed context primitives and central-first authorization gates before any PROJECT open.
 
 All work stays on `pms-multidb/project-isolated-databases`, zero-cost, without live Sheets/Drive operations, trigger/email/snapshot/ledger actions, browser/runtime testing, benchmark, migration, merge, deployment or cutover.
+
+
+### MDB07-01 focused mock result — 2026-12-26
+
+The actual V8 schema + role manifest source was executed in an isolated V8 compatibility harness with a mock SHA-256 service. The known `abc` vector passed; CENTRAL 15/222 and PROJECT 21/373 hashes matched the approved V2 values; PROJECT/CENTRAL PMO_Snapshots remained 14/18 fields; retired Client Presentation tables were excluded; contract tampering was rejected. No spreadsheet/Drive/property/cache/lock/network service calls were present in executable manifest code.
+
+This is not native Node runner evidence and not Apps Script runtime validation. The repository Node test `tests/multi_database_manifest.test.js` is still NOT RUN; no Actions workflow was triggered. Keep MDB07-01 In Progress until native test execution and exact-head review.
