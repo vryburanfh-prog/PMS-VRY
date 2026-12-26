@@ -587,3 +587,12 @@ No source or test changes were made by this matrix reconciliation.
 | Increment | Source / tests | Evidence | Disposition / next gate |
 |---|---|---|---|
 | MDB07-06E1 | `SOURCE_CODE/ProjectProvisioningRequest.gs`; `tests/project_provisioning_request.test.js` | 22-field ordered V1 request contract; defaults and strict validation; versioned canonical JSON; pinned SHA-256 vector `df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631`; six focused source checks passed; source syntax and no-forbidden-service scan passed. Eight native Node test cases authored but NOT RUN. | In Progress — source authored, native suite and evidence review pending. No API/UI integration or resource writes. Run the checked-in Node test and review exact diff before MDB07-06E2. |
+
+
+## E1 review update — 2026-12-26 (supersedes earlier provisional evidence)
+
+- Corrected the pinned versioned canonical SHA-256 vector to `df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631`. The earlier vector was incorrect and is superseded.
+- Tightened numeric normalization to reject booleans and objects; blank strings use the approved default. Added regression assertions for those invalid types.
+- The Project Register UI still includes a caller-supplied `Project_ID` field in its submit payload. The E1 contract rejects it by design. E5 must remove it from the create request; do not weaken E1.
+- Source and test syntax compilation plus static service-boundary review passed. Eight focused Node test cases are authored. **Native `node --test` execution remains NOT RUN** because the execution environment could not resolve github.com for a branch checkout. No native test success is claimed.
+- E1 remains In Progress. Do not begin MDB07-06E2 until native execution is available and the corrected vector/tests are reviewed.
