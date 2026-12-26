@@ -658,3 +658,12 @@ The seven dedicated multi-database suites pass 58/58 in the isolated compatibili
 The existing `apiGetProjectWbsAndSchedule(projectId)` now resolves CENTRAL authentication and `WBS_Schedule.view`, reads CENTRAL `Projects`, and reads PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies` and `Progress_Updates` only through the selected PROJECT context. Task effective actual progress reuses the evidence-aware WBS projection output to avoid a second legacy fallback.
 
 Six focused WBS-service tests pass. The eight dedicated MDB07 suites pass 64/64 in the isolated compatibility harness. The broader progress-measurement test still reports 10/12 due stale V7 migration expectations. Native Node/runtime, browser and live operations remain untested. The global legacy API pre-auth wrapper remains a transition dependency.
+
+
+
+
+### MDB07 endpoint candidate screen — 2026-12-26
+
+No fourth endpoint was selected. `apiGetProjectOverviewData` is too broad for a single bounded conversion; `apiGetTeamWorkloadData` remains blocked by unproven global Employee_ID uniqueness/no-name-merge; `apiGetProjectRegisterData` requires portfolio-wide completeness-aware fan-out; and `apiGetScheduleRiskData` requires a separate Safe Phase 15 adapter audit. See `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`.
+
+Next bounded step: static audit/design of the legacy global RPC authentication gateway transition. Keep that work separate from further endpoint conversion. No gateway source change is authorized by this screening note.
