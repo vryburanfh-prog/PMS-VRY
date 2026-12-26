@@ -622,3 +622,10 @@ The actual Project resolver and endpoint authorization-before-open path remain n
 Added private CENTRAL auth/permission/assignment resolution and a PROJECT registry/journal resolver. It enforces permission/assignment before registry reads, unique Project/registry/database/file/provisioning Operation IDs, ACTIVE/VERIFIED/SUCCEEDED, V9/PROJECT V2, terminal provisioning evidence, and exact project workbook open only after the CENTRAL gate. Uses existing session token hash behavior, canonical User_ID assignment precedence and canonical Assignment_Status precedence. The Project context factory requires branded server-only authorization evidence.
 
 Final test fixtures have been updated after hardening, but exact-head full-suite verification remains pending; earlier mock results are not carried forward as final proof. No endpoint migration, runtime, live operations, Actions, migration, merge or deployment occurred.
+
+
+
+
+### MDB07-04 resolver hardening checkpoint — 2026-12-26
+
+The private resolver now uses existing bearer hash semantics and canonical assignment precedence; enforces unique Project_ID / Project_Database_ID / Spreadsheet_ID / Provisioning_Operation_ID; requires one central Projects row; and verifies consistent provisioning journal operation/request identities with matching activation and terminal file bindings. PROJECT contexts require branded authorization evidence. Final current-HEAD regression verification is pending; no endpoint/CRUD conversion or runtime operation has yet occurred.
