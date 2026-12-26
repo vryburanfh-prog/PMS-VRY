@@ -124,3 +124,12 @@ Additional compatibility safeguards:
 **Evidence status:** tests have been authored and test fixtures updated for the hardened journal and registry rules. The earliest mock pass was against an earlier revision; the latest hardened test revision still requires a complete rerun at the exact current HEAD before claiming MDB07-04 verification. Native Node and Apps Script runtime remain untested. No GitHub Actions workflow was triggered. No live workbook/property/Drive access was performed.
 
 **Explicit non-claim:** no existing browser endpoint, legacy Security wrapper, generic Database.gs CRUD helper, report, or domain mutation has been switched to the resolver. The first read-only service conversion remains the next increment after MDB07-04 test evidence.
+
+
+### MDB07-04 final hardening checkpoint — 2026-12-26
+
+The implementation now preserves existing token and assignment semantics by using `hashToken_()`, preferring populated User_ID and using email only when blank, and prioritizing Assignment_Status over Is_Active. Registry uniqueness covers Project_ID, Project_Database_ID, Spreadsheet_ID and Provisioning_Operation_ID. Exactly one CENTRAL Projects record is required. The provisioning journal checks consistent Operation_Type / Request_Key / Request_Fingerprint, matching identity fields and prior matching registry activation before terminal success.
+
+The checked-in resolver test was expanded for token-hash parity, canonical User_ID precedence, legacy email-only fallback, duplicate provisioning-operation binding and zero PROJECT opens on denied/incomplete cases. The PROJECT context factory now requires a private branded authorization-evidence object and a nonblank Last_Operation_ID while preserving its distinction from the original Provisioning_Operation_ID.
+
+**Verification gate:** earlier compatibility checks were against prior revisions; the full final suite after these hardening edits is not recorded as passed. Keep MDB07-04 In Progress until a complete suite result and exact-head review are established. Native Node and Apps Script runtime remain untested.
