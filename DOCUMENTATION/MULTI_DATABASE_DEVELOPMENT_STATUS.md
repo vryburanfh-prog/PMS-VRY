@@ -1412,3 +1412,18 @@ Proposed bounded work:
 - MDB07-06D: update the three converted pilots to reuse dispatcher-created context.
 
 **Source implementation NOT STARTED.** No gateway source or test file was changed in the audit/design. The global security boundary is kept separate from further endpoint conversion.
+
+
+## 133. MDB07-05D Project Register pilot and Team Workload identity blocker — 2026-12-26
+
+Converted `apiGetProjectRegisterData(filters)` to use the new trusted page-level authorization helper `assertPmsPageAccess_()` and a per-project `WBS_Schedule.view` PROJECT resolver. The page gate checks the CENTRAL-derived branded authenticated-user context before listing CENTRAL Projects. Non-admin users see only assigned projects; duplicate central Project_ID values fail closed.
+
+Each visible project is independently resolved and reads only its own Module, Activity, Task and Progress_Updates tables. The existing response `{ success, projects, includeArchived }`, archive filter and UI caller are preserved. When one project's access or data source is unavailable, the central project row remains visible with null progress and an explicit `PERMISSION_DENIED` or `UNAVAILABLE` status/reason. No false zero is substituted.
+
+Added `assertPmsPageAccess_()` to `SOURCE_CODE/MultiDatabaseAuthorization.gs` and its four-case direct helper suite `tests/multi_database_page_access.test.js` (4/4). Project Register service tests pass 6/6. The existing full authorization test file now contains 20 tests; the 13 resolver/auth policy cases and the added page-helper case passed in the selected harness. Six older current-user/`apiDispatch` cases were excluded because this compatibility harness does not model their complete dispatcher/cache runtime; do not claim those six pass or fail from this run.
+
+Audited `apiGetTeamWorkloadData(projectId)` and deliberately blocked conversion. Its resource rollup merges across project databases by Employee_ID or Employee_Name, while global Employee_ID uniqueness remains unproven. See `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`; no source changes were made to this endpoint.
+
+The consolidated selected compatibility set passed **75/75** across ten suites: manifest 7, Event_Hash 9, context 11, authorization/resolver/page helper 14, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and dedicated page access 4. This is isolated V8 compatibility execution with mocked Node/Apps Script services, not native Node or Apps Script runtime evidence. The separate progress contract suite remains 10/12 in the compatibility harness due to two stale V7 schema/migration assertions.
+
+Native Node, Apps Script runtime, browser, live Sheets/Drive/Script Properties, GitHub Actions, migrations, merges, deployments and cutover remain unperformed.
