@@ -468,3 +468,17 @@ The endpoint now reads CENTRAL `Projects` and resolves each visible Project inde
 The legacy `safePhase15Rows_()` active-workbook path has been removed from this endpoint. Required resolution/source-read failures propagate rather than silently omitting risks. Existing lookahead, date-event, fallback, actual-date suppression, status exclusions, permit rules, sorting, counts, digest and response contract remain unchanged.
 
 Thirteen focused Node tests were added. The committed endpoint source passed **13/13 deterministic behavior checks** in an isolated V8 compatibility harness at `38dffc1c0caca8730c9175a4316ce5310d245bac` (source commit `2d6e6d52239567afffde0bdaa3fbc7434077fc10`). The checked-in Node test file was not run under Node; no Actions run was returned.
+
+
+## 30. MDB07-07L — Cross-Module Work multi-Project context read
+
+**Decision:** `WP-MDB07_CROSS_MODULE_WORK_PROJECT_CONTEXT_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetCrossModuleWorkData(activeProjectId, options)`  
+**UI caller:** Cross-Module Work panel/modal in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_cross_module_work_project_context.test.js`
+
+The endpoint now reads CENTRAL `Projects` and resolves each visible Project independently for PROJECT-owned `Activity`, `Milestones`, `Deliverables` and `Permits`. Existing privileged management, Projects.view and composite source-view gates remain before resolution. Global-viewer/assigned visibility and activeProjectId behavior are preserved.
+
+Legacy Phase 11/15 active-workbook source helpers have been removed from this endpoint. Required resolution/source-read failures propagate instead of silently substituting empty arrays. Existing module mappings, date field priority, owner/progress selection, done-status/100% behavior, risk-state calculations, lookahead, item shape, counts and response contract remain unchanged.
+
+Thirteen focused Node test cases were added. The committed endpoint source passed **13/13 deterministic behavior checks** in an isolated V8 compatibility harness at `55779c41589e75c4acd51388a86e261364be6ff6` (source commit `575db35f25ba528726ccee1f92a9afcfb317e7fa`). The checked-in Node test file was not run under Node; no Actions run was returned.
