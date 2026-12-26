@@ -24,6 +24,7 @@ All project records and supporting documents are grouped here. Retain existing n
 - `WP-MDB07_PORTFOLIO_PROJECT_CONTEXT_AGGREGATION_DECISION.md` — MDB07-07I Portfolio per-Project context aggregation decision and compatibility evidence.
 - `WP-MDB07_TYPED_CONTEXT_READER_DATE_COMPATIBILITY_DECISION.md` — MDB07-07J typed-reader Date serialization compatibility decision and regression evidence.
 - `WP-MDB07_SCHEDULE_RISK_PROJECT_CONTEXT_READ_DECISION.md` — MDB07-07K Schedule Risk per-Project context read decision and compatibility evidence.
+- `WP-MDB07_CROSS_MODULE_WORK_PROJECT_CONTEXT_READ_DECISION.md` — MDB07-07L Cross-Module Work per-Project context read decision and compatibility evidence.
 - `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` — deferred Team Workload / Executive Dashboard identity and source-coverage audit.
 - `WP-MDB07_PROJECT_OVERVIEW_COMPOSITE_READ_DECISION.md` — MDB07-07G Project Overview composite read-service decision and compatibility evidence.
 - `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` — deferred multi-project Alert Thresholds audit and identity/portfolio blockers.
