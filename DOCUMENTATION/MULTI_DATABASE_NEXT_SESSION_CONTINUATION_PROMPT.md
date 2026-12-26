@@ -827,3 +827,15 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source/UI changes were made.
 
 **Next bounded action:** audit another business-data endpoint, preserving the one-endpoint-at-a-time rule. System Readiness remains deferred until its separate diagnostic contract is approved.
+
+
+## Latest continuation checkpoint — Executive Dashboard portfolio read audit (2026-12-26)
+
+The audit of `apiGetExecutiveDashboardData(activeProjectId)` is complete and the endpoint is deliberately deferred. Although the UI passes the active Project_ID, the endpoint aggregates all visible Projects. It still uses legacy active-workbook readers for CENTRAL Projects and PROJECT-owned Team_Workload, financial, procurement, progress, weekly report and WBS data. It deduplicates employees by `Employee_ID || Employee_Name`; neither global Employee_ID uniqueness nor name-based identity is safe. Its progress calculation also omits explicit per-Project Progress_Updates evidence, and Phase 10 schema inspection is still active-workbook based.
+
+- Audit document: `DOCUMENTATION/WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`.
+- Existing Projects.view/composite permissions and optional financial/procurement view gates were reviewed; no permission changes made.
+- Project Register candidate was checked and already uses typed CENTRAL/PROJECT contexts, explicit local progress evidence, duplicate-ID fail-closed behavior and explicit unavailable states; no duplicate conversion made.
+- No source/UI/schema/test/live-data changes; no tests or runtime verification were run.
+
+**Next:** audit one bounded read service at a time. Executive Dashboard, Team Workload and Alert Thresholds remain deferred until identity and portfolio completeness/provenance decisions are accepted. Do not change generic readers globally.
