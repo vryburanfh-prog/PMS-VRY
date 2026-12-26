@@ -738,3 +738,12 @@ The existing `apiGetBootstrapData()` uses the shared request-scoped CENTRAL cont
 Five focused tests pass, with User Admin path, authorization and allowlist regression suites also passing. The selected MDB07 compatibility set is 123/123 across 16 suites. Native/runtime/browser/live/Actions gates remain untested. The import-preview alias remains a separate compatibility question; generic database readers remain unchanged.
 
 Next bounded increment: static audit one narrow PROJECT-only read service and its full helper/table/UI dependency set before deciding whether to convert it.
+
+
+
+
+### MDB07-07B Project Reference Names read-only pilot — implemented/source-mock verified
+
+`apiGetProjectReferenceNames(projectId)` now authorizes `Team_Workload.view` then resolves `WBS_Schedule.view` through CENTRAL before reading any PROJECT data. CENTRAL Projects and PROJECT Module/Activity/Task/Team_Workload are read through their correct contexts. Existing details-modal caller and response contract are preserved. Two-project collision tests confirm local ID separation.
+
+Six focused service cases pass; the allowlist inventory remains 8/8 with this endpoint reclassified as PROJECT-resolver. The selected MDB07 test baseline is 129/129 across 17 suites in the shared-global compatibility harness. Native/runtime/browser/live/Actions remain untested.
