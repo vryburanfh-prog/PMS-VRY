@@ -100,6 +100,27 @@ function normalizePmsProjectEventTimestamp_(value) {
 }
 
 /**
+ * Serialize normalized JSON without relying on object enumeration order for
+ * integer-like keys. Nested object keys sort explicitly; arrays retain order.
+ */
+function serializePmsProjectEventCanonicalJsonValue_(value) {
+  if (value === null) return 'null';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return '[' + value.map(serializePmsProjectEventCanonicalJsonValue_).join(',') + ']';
+  }
+  if (value && typeof value === 'object') {
+    var keys = Object.keys(value).sort();
+    return '{' + keys.map(function(key) {
+      return JSON.stringify(key) + ':' + serializePmsProjectEventCanonicalJsonValue_(value[key]);
+    }).join(',') + '}';
+  }
+  throw new Error('EVENT_CANONICAL_JSON_TYPE_INVALID');
+}
+
+/**
  * Return the one canonical, ordered immutable event envelope JSON string.
  * No lifecycle/delivery fields are read or serialized.
  */
