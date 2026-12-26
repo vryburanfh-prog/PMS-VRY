@@ -454,3 +454,17 @@ Fourteen focused Node test cases were added. The committed endpoint source passe
 The typed context reader now formats Date-valued cells to the same `yyyy-MM-dd` strings as the legacy generic database reader. This closes the serialization/compatibility gap for all endpoints using the typed reader. Non-Date values, row indexes, blank-row omission, role ownership and exact header checks remain unchanged.
 
 Eight focused Node tests were added. The committed reader source passed **8/8 deterministic behavior checks** in an isolated V8 compatibility harness at `89580fee41b4a98983ee3edecc6727eabc313771` (source commit `cc227ca390180067e64ae645d273aceb95169347`). The checked-in Node test file was not run under Node; no Actions run was returned.
+
+
+## 29. MDB07-07K — Schedule Risk multi-Project context read
+
+**Decision:** `WP-MDB07_SCHEDULE_RISK_PROJECT_CONTEXT_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetScheduleRiskData(activeProjectId, options)`  
+**UI caller:** Schedule Risk panel/modal in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_schedule_risk_project_context.test.js`
+
+The endpoint now reads CENTRAL `Projects` and resolves each visible Project independently for PROJECT-owned `Activity`, `Task`, `Milestones`, `Deliverables` and `Permits`. Existing privileged management, Projects.view and composite source-view gates remain before resolution. activeProjectId remains a focus marker; portfolio visibility and risk scan behavior are preserved.
+
+The legacy `safePhase15Rows_()` active-workbook path has been removed from this endpoint. Required resolution/source-read failures propagate rather than silently omitting risks. Existing lookahead, date-event, fallback, actual-date suppression, status exclusions, permit rules, sorting, counts, digest and response contract remain unchanged.
+
+Thirteen focused Node tests were added. The committed endpoint source passed **13/13 deterministic behavior checks** in an isolated V8 compatibility harness at `38dffc1c0caca8730c9175a4316ce5310d245bac` (source commit `2d6e6d52239567afffde0bdaa3fbc7434077fc10`). The checked-in Node test file was not run under Node; no Actions run was returned.
