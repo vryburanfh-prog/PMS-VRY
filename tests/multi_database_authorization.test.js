@@ -164,9 +164,13 @@ function loadSystem(options) {
     Utilities: {
       DigestAlgorithm: { SHA_256: 'SHA_256' },
       Charset: { UTF_8: 'UTF-8' },
-      computeDigest() { return []; },
+      computeDigest(_algorithm, value) {
+        return Array.from(crypto.createHash('sha256').update(String(value), 'utf8').digest())
+          .map(byte => byte > 127 ? byte - 256 : byte);
+      },
       base64EncodeWebSafe(value) {
-        return Array.from(value || []).map(byte => String.fromCharCode(byte & 255)).join('');
+        const bytes = Array.from(value || []).map(byte => byte < 0 ? byte + 256 : byte);
+        return Buffer.from(bytes).toString('base64').replace(/\\+/g, '-').replace(/\\//g, '_');
       }
     },
     PropertiesService: { getScriptProperties: () => properties },
@@ -377,7 +381,7 @@ test('Administrator may use established global access policy but cannot bypass r
     Position: 'Admin', Department: 'PMO', Role_Name: 'Administrator', Is_Active: 'TRUE'
   };
   const adminSession = {
-    Session_ID: 'SES-ADMIN', Token_Hash: 'admin-token-hash', User_ID: 'USR-ADMIN',
+    Session_ID: 'SES-ADMIN', Token_Hash: crypto.createHash('sha256').update('admin-token', 'utf8').digest('base64').replace(/\\+/g, '-').replace(/\\//g, '_'), User_ID: 'USR-ADMIN',
     Username: '', Identity_Email: 'admin@example.com', Auth_Method: 'GOOGLE_OAUTH',
     Created_At: '2026-12-26T00:00:00.000Z', Expires_At: '2099-12-31T23:59:59.000Z', Revoked_At: ''
   };
