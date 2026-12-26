@@ -89,7 +89,13 @@ function createLifecycleHarness(options) {
   const dependencies = {
     DB_CONFIG: { TABS: { AUTH_CREDENTIALS: 'Auth_Credentials', AUTH_SESSIONS: 'Auth_Sessions', USERS: 'Users' } },
     AUTH_SESSION_HOURS_: 8,
-    Utilities: { sleep() { calls.push('sleep'); } },
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'SHA_256' },
+      Charset: { UTF_8: 'UTF-8' },
+      sleep() { calls.push('sleep'); },
+      computeDigest() { return [1, 2, 3, 4]; },
+      base64EncodeWebSafe() { return 'TEST-SALT'; }
+    },
     PropertiesService: {
       getScriptProperties() {
         return { getProperty(name) { return name === 'GOOGLE_OAUTH_CLIENT_ID' ? 'OAUTH-CLIENT-ID' : null; } };
