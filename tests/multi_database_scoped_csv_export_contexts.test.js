@@ -91,7 +91,7 @@ function makeHarness(options) {
     }
   };
   const endpoint = new Function(
-    'globalThis', 'DB_CONFIG', 'assertPermission_', 'resolvePhase12TabName_',
+    'globalThis', 'DB_CONFIG', 'assertPermission_', 'resolvePhase10PermCtx_', 'resolvePhase12TabName_',
     'resolvePhase10TabName_', 'isPhase12AdminCtx_', 'isTruthySheetFlag_',
     'buildProjectWbsProgressProjection_', 'calculateProjectProgressSummaryFromProjection_',
     'getProjectRollupWeightBasis_', 'getScopedCsvHeaders_', 'convertRecordsToCsv_',
@@ -103,6 +103,11 @@ function makeHarness(options) {
     (moduleName, action, projectId) => {
       calls.push({ type: 'permission', moduleName, action, projectId });
       if (opts.permissionError === moduleName) throw new Error('PERMISSION_DENIED:' + moduleName);
+      return auditContext;
+    },
+    (action, projectId, moduleNames) => {
+      calls.push({ type: 'phase10-permission', action, projectId, moduleNames });
+      if (opts.permissionError === moduleNames[0]) throw new Error('PERMISSION_DENIED:' + moduleNames[0]);
       return auditContext;
     },
     kind => ({ projects: 'Projects', workload: 'Team_Workload', procurement: 'Procurement_Logistics', financials: 'Financial_Monitoring' }[kind]),
