@@ -727,3 +727,14 @@ The current 81-method dispatcher allowlist is mapped across 12 source modules wi
 The 15-suite selected MDB07 set is 118/118 in the shared-global compatibility harness. MDB07-06A, 06B, 06D and 06C now have source/mock or audit evidence. Native/runtime/live/browser/Actions remain untested.
 
 Next bounded source task: route only the CENTRAL-owned display reads within `apiGetBootstrapData` (System_Settings, Users, Project_Assignments) through the explicit CENTRAL request context while preserving existing response/privacy/Users_Admin.view behavior. Do not redirect generic table readers globally. Resolve the import-preview alias in a separate decision.
+
+
+
+
+### MDB07-07A CENTRAL bootstrap reads — implemented/source-mock verified
+
+The existing `apiGetBootstrapData()` uses the shared request-scoped CENTRAL context for System_Settings, Users, Project_Assignments and Auth_Credentials. It retains its response shape, client-visible setting whitelist, Users_Admin.view user-data gate, user-field sanitization and assignment/password-login display behavior. No generic table/cache reader remains in this endpoint.
+
+Five focused tests pass, with User Admin path, authorization and allowlist regression suites also passing. The selected MDB07 compatibility set is 123/123 across 16 suites. Native/runtime/browser/live/Actions gates remain untested. The import-preview alias remains a separate compatibility question; generic database readers remain unchanged.
+
+Next bounded increment: static audit one narrow PROJECT-only read service and its full helper/table/UI dependency set before deciding whether to convert it.
