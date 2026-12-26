@@ -91,3 +91,4 @@ The PROJECT resolver's pre-open reads use CENTRAL context only. A PROJECT table 
 - local metadata mismatch after the single authorized project open.
 
 Native Node runner and Apps Script runtime execution are not claimed here. GitHub Actions were not triggered. The test file must be executed at a known exact head before MDB07-04 is marked complete.
+undefined
