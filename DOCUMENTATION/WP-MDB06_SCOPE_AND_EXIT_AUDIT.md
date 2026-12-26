@@ -212,3 +212,14 @@ The audit report is `DOCUMENTATION/WP-MDB06_EXIT_GATE_AUDIT.md`.
 The cross-document review reconciled the target scheduler with MDB02: one bounded global scheduler, CENTRAL `PMO_Digest_Configurations`, no per-project triggers, and Script Properties restricted to global trigger identity/cursor/lock metadata. T29 was corrected accordingly; F06-14 now describes legacy transition/partial-state risk only.
 
 **Audit decision: HOLD — internal consistency audit complete; owner acceptance pending.** Employee_ID uniqueness remains NOT PROVEN/BLOCKED; Event_Hash writer/reader semantics remain an MDB07 prerequisite; numeric performance limits remain MDB08-only. These are disclosed dependencies, not silently passed execution evidence. F06-01–F06-14 remain open / 0 closed. MDB06 remains In Progress — Design Only. No source/test/schema/workflow edits, tests, live operations, triggers, email, snapshot capture, reconciliation, performance measurement, migration, merge or deployment occurred.
+
+## 18. Owner acceptance and formal package closure — 2026-12-26
+
+
+## WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+**Owner decision: ACCEPTED.** The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the documented residual risks and later-stage dependencies. WP-MDB06 is **Closed / Accepted — Design Complete**. This supersedes the audit-time HOLD / owner-acceptance-pending disposition.
+
+The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
+
+This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
