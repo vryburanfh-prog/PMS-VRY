@@ -191,3 +191,12 @@ The endpoint now reuses `progressProjection.activityProgressById[Activity_ID]` f
 Six tests pass in `tests/multi_database_wbs_read_service.test.js`. Coverage includes CENTRAL-before-PROJECT detail ordering, table ownership, two-project local-ID collision isolation, denial before detail reads, blank Project_ID rejection and response/source compatibility.
 
 The current eight-suite multi-database test set passes 64/64 in the isolated compatibility harness. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain untested/not performed. The global API gateway's legacy authentication pre-check remains a transitional dependency.
+
+
+## 17. Next endpoint candidate screening — 2026-12-26
+
+Added `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`. No further endpoint was converted.
+
+Project overview was deferred due its ten-source-table and composite-permission footprint. Team workload was blocked by the unresolved global Employee_ID uniqueness gate and its cross-project `Employee_ID || Employee_Name` aggregation. Project Register was deferred because full authorized-project fan-out and portfolio completeness semantics are required. Schedule Risk was deferred pending a complete Safe Phase 15 adapter/alias helper map.
+
+This is a deliberate scope-control disposition, not an implementation failure. The three existing read-only pilots remain the bounded reference pattern. The next work item should separately inspect the global RPC authentication gateway transition or identify a genuinely narrow single-project read service. Do not combine gateway redesign with another endpoint conversion.
