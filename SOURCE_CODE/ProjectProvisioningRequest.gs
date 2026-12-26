@@ -73,8 +73,9 @@ function normalizePmsProjectProvisioningRequest_(payload) {
   if (typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('PROJECT_REQUEST_OBJECT_REQUIRED');
   }
-  var prototype = Object.getPrototypeOf(input);
-  if (prototype !== Object.prototype && prototype !== null) {
+  // Accept ordinary objects across JavaScript realms (Node vm tests and Apps Script),
+  // while still rejecting arrays, dates and other non-record objects.
+  if (Object.prototype.toString.call(input) !== '[object Object]') {
     throw new Error('PROJECT_REQUEST_OBJECT_TYPE_INVALID');
   }
 
