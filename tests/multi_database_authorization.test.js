@@ -258,16 +258,12 @@ test('module permission denial happens before registry read and PROJECT open', (
     }]
   });
   const user = authenticate(system);
-  const original = system.sandbox.getPmsContextTableRecords_;
-  let registryReadCount = 0;
-  system.sandbox.getPmsContextTableRecords_ = function(context, tableName) {
-    if (tableName === 'Project_Database_Registry') registryReadCount++;
-    return original(context, tableName);
+  system.centralSpreadsheet.getSheetByName('Project_Database_Registry').getRange = () => {
+    throw new Error('registry must not be read before authorization');
   };
   assert.throws(() => system.sandbox.resolveProjectDatabaseContext_(
     system.centralContext, user, PROJECT_ID, 'WBS_Schedule', 'view'
   ), /PROJECT_MODULE_ACTION_DENIED/);
-  assert.equal(registryReadCount, 0);
   assert.equal(system.openCalls.length, 0);
 });
 
@@ -277,16 +273,12 @@ test('non-admin without canonical active assignment is denied before registry an
     User_Email: 'pm@example.com', Assignment_Status: 'Inactive', Is_Active: 'TRUE'
   }] });
   const user = authenticate(system);
-  let registryReadCount = 0;
-  const original = system.sandbox.getPmsContextTableRecords_;
-  system.sandbox.getPmsContextTableRecords_ = function(context, tableName) {
-    if (tableName === 'Project_Database_Registry') registryReadCount++;
-    return original(context, tableName);
+  system.centralSpreadsheet.getSheetByName('Project_Database_Registry').getRange = () => {
+    throw new Error('registry must not be read before assignment authorization');
   };
   assert.throws(() => system.sandbox.resolveProjectDatabaseContext_(
     system.centralContext, user, PROJECT_ID, 'WBS_Schedule', 'view'
   ), /PROJECT_ASSIGNMENT_DENIED/);
-  assert.equal(registryReadCount, 0);
   assert.equal(system.openCalls.length, 0);
 });
 
