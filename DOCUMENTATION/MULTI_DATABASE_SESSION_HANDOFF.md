@@ -1432,3 +1432,19 @@ The latest branch review found the MDB07 implementation matrix had stale initial
 The new audit `DOCUMENTATION/WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` confirms that `apiCreateProjectLocked_()` still uses legacy active-workbook helpers, accepts caller Project_ID and has no Request_Key/fingerprint, registry/journal reservation, dedicated PROJECT workbook initialization/verification or activation. The browser Save Project flow also sends no Request_Key. `apiGetProjectRegisterData()` reads ACTIVE project WBS via typed contexts but does not return the actor-scoped pending/partial provisioning status collection. `apiUpdateProject()` remains a separate legacy CENTRAL metadata write path.
 
 Next: start MDB07-06E1 only — pure request normalization and deterministic SHA-256 fingerprinting, with tests and no spreadsheet/Drive/Properties/lock side effects. Then proceed in separate bounded increments for CENTRAL reservation/journal, PROJECT initializer/verifier, Drive orchestration/recovery and API/UI/status wiring. No live resource operations, migration, merge, deployment or cutover.
+
+ 
+## Latest continuation checkpoint — MDB07-06E1 request fingerprint (2026-12-26)
+
+The first bounded provisioning increment now has a pure request-normalization/fingerprint module and a focused checked-in Node test specification:
+
+- `SOURCE_CODE/ProjectProvisioningRequest.gs`
+- `tests/project_provisioning_request.test.js`
+- Source commit: `97f53e105bed15d97677f6fd5a5cc68cae7f5ea4`.
+- Test commit: `ef029b8585c78313039814954d05e3adf028a987`.
+- Frozen contract: 22 ordered business fields, defaults, field/type/range/date/enum validation, versioned canonical JSON and SHA-256. Request_Key is excluded from the business fingerprint; client-supplied project/database identifiers and unrecognized fields are rejected.
+- Six focused source-level checks passed in an isolated JavaScript harness; source syntax compilation and forbidden-service static scan passed. The eight-case checked-in Node test suite remains NOT RUN by native Node.
+
+No API/UI integration or CENTRAL/PROJECT writes were made. No Drive, Sheets, Properties, locks, live resources, migration, deployment, merge or cutover were used.
+
+**Next:** execute `node --test tests/project_provisioning_request.test.js` in a repository checkout, review the exact E1 source/test diff and record the result. Do not start MDB07-06E2 or Drive creation until E1 evidence is reviewed. Continue on this branch only.
