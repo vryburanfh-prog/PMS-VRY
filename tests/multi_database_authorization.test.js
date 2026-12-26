@@ -521,3 +521,107 @@ test('wrong local metadata or physical project schema fails after opening only t
   ), /PROJECT_METADATA_BINDING_MISMATCH/);
   assert.deepEqual(system.openCalls, [PROJECT_SPREADSHEET_ID]);
 });
+
+
+test('legacy current-user view is centrally authenticated and exposes no private workbook handle or bearer token', () => {
+  const system = loadSystem();
+  system.sandbox.AUTH_CALL_TOKEN_ = TOKEN;
+  system.sandbox.getMasterSpreadsheet_ = () => {
+    throw new Error('LEGACY_ACTIVE_WORKBOOK_LOOKUP_FORBIDDEN');
+  };
+
+  const user = system.sandbox.getCurrentUserContext_();
+  assert.equal(user.authenticated, true);
+  assert.equal(user.user.userId, 'USR-001');
+  assert.deepEqual(Array.from(user.assignedProjectIds), [PROJECT_ID]);
+  assert.deepEqual(system.openCalls, [CENTRAL_ID]);
+  assert.equal(JSON.stringify(user).includes(TOKEN), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(user, 'spreadsheet'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(user, 'spreadsheetId'), false);
+
+  const requestContext = system.sandbox.getPmsCurrentCentralRequestContext_();
+  assert.equal(requestContext.centralContext.kind, 'CENTRAL');
+  assert.equal(requestContext.authenticatedUserContext.user.userId, 'USR-001');
+  assert.equal(Object.keys(requestContext).length, 0);
+  assert.equal(JSON.stringify(requestContext), '{}');
+});
+
+test('central current-user authentication rejects duplicate bearer Token_Hash records', () => {
+  const seed = loadSystem();
+  const sessions = seed.sandbox.getPmsContextTableRecords_(seed.centralContext, 'Auth_Sessions');
+  const duplicate = loadSystem({ sessions: sessions.concat([Object.assign({}, sessions[0])]) });
+  duplicate.sandbox.AUTH_CALL_TOKEN_ = TOKEN;
+
+  const user = duplicate.sandbox.getCurrentUserContext_();
+  assert.equal(user.authenticated, false);
+  assert.match(user.error, /session has expired or is invalid/i);
+  assert.equal(duplicate.sandbox.getPmsCurrentCentralRequestContext_(), null);
+  assert.deepEqual(duplicate.openCalls, [CENTRAL_ID]);
+});
+
+test('central current-user authentication fails closed when Project_Assignments is unavailable', () => {
+  const system = loadSystem();
+  system.sandbox.AUTH_CALL_TOKEN_ = TOKEN;
+  system.centralSpreadsheet.getSheetByName('Project_Assignments').getRange = () => {
+    throw new Error('assignment source unavailable');
+  };
+
+  const user = system.sandbox.getCurrentUserContext_();
+  assert.equal(user.authenticated, false);
+  assert.match(user.error, /Authentication could not be verified/i);
+  assert.equal(system.sandbox.getPmsCurrentCentralRequestContext_(), null);
+  assert.deepEqual(system.openCalls, [CENTRAL_ID]);
+});
+
+test('current-user central authentication is cached once per bearer-token request', () => {
+  const system = loadSystem();
+  system.sandbox.AUTH_CALL_TOKEN_ = TOKEN;
+  const first = system.sandbox.getCurrentUserContext_();
+  const second = system.sandbox.getCurrentUserContext_();
+
+  assert.equal(first.authenticated, true);
+  assert.equal(second.authenticated, true);
+  assert.equal(first.user.userId, second.user.userId);
+  assert.deepEqual(system.openCalls, [CENTRAL_ID]);
+  assert.equal(system.sandbox.getPmsCurrentCentralRequestContext_().authenticatedUserContext.user.userId, 'USR-001');
+});
+
+test('apiDispatch creates one central request context and clears token/cache/context after success', () => {
+  const system = loadSystem();
+  assert.ok(system.sandbox.PMS_API_ALLOWLIST_.includes('apiGetProjectEmployeeDirectory'));
+  system.sandbox.apiGetProjectEmployeeDirectory = function(projectId) {
+    const current = system.sandbox.getCurrentUserContext_();
+    const privateContext = system.sandbox.getPmsCurrentCentralRequestContext_();
+    return {
+      success: true,
+      projectId: projectId,
+      userId: current.user.userId,
+      centralId: privateContext.centralContext.spreadsheetId
+    };
+  };
+
+  const result = system.sandbox.apiDispatch('apiGetProjectEmployeeDirectory', [PROJECT_ID], TOKEN);
+  assert.deepEqual(result, {
+    success: true, projectId: PROJECT_ID, userId: 'USR-001', centralId: CENTRAL_ID
+  });
+  assert.deepEqual(system.openCalls, [CENTRAL_ID]);
+  assert.equal(system.sandbox.AUTH_CALL_TOKEN_, '');
+  assert.equal(system.sandbox.AUTH_CONTEXT_CACHE_, null);
+  assert.equal(system.sandbox.getPmsCurrentCentralRequestContext_(), null);
+});
+
+test('apiDispatch clears private central request context after endpoint exceptions', () => {
+  const system = loadSystem();
+  system.sandbox.apiGetProjectEmployeeDirectory = function() {
+    assert.ok(system.sandbox.getPmsCurrentCentralRequestContext_());
+    throw new Error('SIMULATED_ENDPOINT_FAILURE');
+  };
+
+  assert.throws(
+    () => system.sandbox.apiDispatch('apiGetProjectEmployeeDirectory', [PROJECT_ID], TOKEN),
+    /SIMULATED_ENDPOINT_FAILURE/
+  );
+  assert.equal(system.sandbox.AUTH_CALL_TOKEN_, '');
+  assert.equal(system.sandbox.AUTH_CONTEXT_CACHE_, null);
+  assert.equal(system.sandbox.getPmsCurrentCentralRequestContext_(), null);
+});
