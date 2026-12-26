@@ -1447,3 +1447,14 @@ Added the first global gateway transition source increment in `SOURCE_CODE/Secur
 Added six dispatcher-lifecycle test cases to `tests/multi_database_authorization.test.js` (19 total): request context non-serialization, duplicate Token_Hash fail-closed, assignment source failure, same-request reuse, cleanup after success and cleanup after endpoint exception.
 
 **Verification disposition:** final full 19-case suite has not yet been recorded as PASS at exact current source/test HEAD. Keep 06A in progress until conclusive re-execution. Login/logout still use the legacy path and remain MDB07-06B; allowlist method-level authorization inventory is MDB07-06C; duplicate CENTRAL resolution in the three pilots is MDB07-06D. No generic data helper or domain endpoint was redirected in 06A.
+
+
+## 135. Request-scoped CENTRAL context reuse — 2026-12-26
+
+Added `getOrCreatePmsCentralRequestContext_()` to the authorization layer. It reuses the private branded/frozen request context already created by `apiDispatch` or the direct-call guard. If no context exists, it resolves the trusted CENTRAL database, authenticates the current principal using the active bearer token, sets the request context and confirms it can be read back. A missing/invalid result fails closed.
+
+Updated all four converted read services to consume this shared context rather than independently reopening and reauthenticating CENTRAL. This ensures that endpoint-specific permission checks use the principal authenticated by the RPC boundary and avoids duplicate CENTRAL spreadsheet opens/auth reads within one request.
+
+Added `tests/multi_database_request_context_reuse.test.js` (6/6) and a new `apiDispatch` integration test in `multi_database_authorization.test.js` proving that the endpoint receives the same request context and only one CENTRAL workbook open occurs. The full eleven-suite selected regression run passed **88/88**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch/request reuse 21, employee directory 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6, page access 4 and request-context helper 6.
+
+This remains mocked compatibility execution with a shared-global Apps Script shim, not native Node test-runner or deployed Apps Script runtime evidence. Live Google operations, browser acceptance and GitHub Actions were not run.
