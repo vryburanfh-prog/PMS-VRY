@@ -613,3 +613,12 @@ The V8 single-workbook schema remains unchanged. No database schema, live Sheets
 Added trusted CENTRAL config lookup, exact role-manifest physical verification, and private branded/frozen/non-enumerable CENTRAL/PROJECT context constructors. Ten checked-in tests passed in isolated compatibility harness. The new central resolver uses only the configured Script Property and has no active-workbook fallback. The Project factory checks ACTIVE/VERIFIED/SUCCEEDED registry, metadata, manifest, spreadsheet ID, terminal provisioning journal and same-project authorization evidence.
 
 The actual Project resolver and endpoint authorization-before-open path remain not started. The Project factory does not prove call ordering; it must only be used by the later private resolver after central authorization/registry validation and exact project open. Native Node/runtime remain untested; no live resources or Actions were used.
+
+
+
+
+## WP-MDB07 checkpoint — MDB07-04 central authorization and project resolver — 2026-12-26
+
+Added private CENTRAL auth/permission/assignment resolution and a PROJECT registry/journal resolver. It enforces permission/assignment before registry reads, unique Project/registry/database/file/provisioning Operation IDs, ACTIVE/VERIFIED/SUCCEEDED, V9/PROJECT V2, terminal provisioning evidence, and exact project workbook open only after the CENTRAL gate. Uses existing session token hash behavior, canonical User_ID assignment precedence and canonical Assignment_Status precedence. The Project context factory requires branded server-only authorization evidence.
+
+Final test fixtures have been updated after hardening, but exact-head full-suite verification remains pending; earlier mock results are not carried forward as final proof. No endpoint migration, runtime, live operations, Actions, migration, merge or deployment occurred.
