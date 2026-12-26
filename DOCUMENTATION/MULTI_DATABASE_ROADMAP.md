@@ -787,3 +787,14 @@ Six checked-in Node regression cases were added. Six deterministic behavior chec
 The Alert Thresholds endpoint was audited and deferred: it aggregates multiple visible projects, uses legacy active-workbook reads for project-local Team_Workload and merges people by Employee_ID or Employee_Name. The global identity contract remains unresolved; it requires a separately designed portfolio service with coverage/provenance controls. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`.
 
 Next: audit one bounded CENTRAL-only or single-Project read service before another conversion. Do not batch-convert or reroute generic readers globally.
+
+
+### MDB07-07G Project Overview composite read — 2026-12-26
+
+`apiGetProjectOverviewData(projectId)` now uses the request-scoped CENTRAL context for the `Projects` identity row and the registry-selected PROJECT context for execution/reporting records: Module, Activity, Task, Progress_Updates, Deliverables, Risks, Issues, Milestones and Weekly_Reports. Approvals remains a conditional PROJECT read for Administrator or explicit Approvals.view.
+
+The existing Projects.view and composite source-view permission checks remain before PROJECT resolution. Blank Project_ID is rejected before context creation. The PROJECT-local Progress_Updates snapshot is passed explicitly to the progress projection to prevent hidden legacy active-workbook evidence reads. Existing UI caller, response shape and progress/reporting calculations are preserved.
+
+Eleven checked-in Node regression cases were added. Eleven deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`. The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: statically audit one additional bounded read-only service before another conversion. Do not batch-convert or reroute generic readers globally.
