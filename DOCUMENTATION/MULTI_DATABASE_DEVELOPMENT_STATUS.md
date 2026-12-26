@@ -1361,3 +1361,16 @@ Added `tests/progress_evidence_context.test.js` (6/6) and `tests/multi_database_
 The consolidated seven-suite multi-database compatibility run passed **58/58**: manifest 7, Event_Hash 9, context 11, authorization/resolver 13, employee directory 6, progress evidence 6, Gantt 6. This is checked-in test source executed through an isolated V8 compatibility harness with mocked Node/Apps Script APIs, not native Node or Apps Script runtime. GitHub Actions were not triggered.
 
 The existing global `apiDispatch` and direct-call wrapper still perform the legacy authentication pre-check; no global gateway migration is claimed. No live property, spreadsheet, Drive object, permission, runtime, browser, migration, merge, deployment or cutover operation occurred.
+
+
+## 133. MDB07-05C WBS/schedule read-only pilot — 2026-12-26
+
+Converted `apiGetProjectWbsAndSchedule(projectId)` in `SOURCE_CODE/Code.gs` to use CENTRAL authentication and the server-selected `WBS_Schedule.view` PROJECT context. CENTRAL `Projects` is the only central detail table read by the endpoint; PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies` and `Progress_Updates` are read only through that context.
+
+Task effective actual progress now comes from `progressProjection.activityProgressById`, reusing the same progress projection/evidence snapshot instead of calling the milestone evidence helper again. This prevents duplicate/implicit legacy evidence reads. Existing response surface, WBS hierarchy, progress/dependency diagnostics, capability flags and UI caller remain unchanged.
+
+Added `tests/multi_database_wbs_read_service.test.js`: 6/6 compatibility PASS. It covers central authorization before detail reads, exact table ownership, same local Module/Activity/Task/Dependency IDs across two projects, denial before detail reads, blank Project_ID handling, and response/source compatibility.
+
+The eight dedicated multi-database suites now pass **64/64** in the isolated V8 compatibility harness: manifest 7, Event_Hash 9, context 11, authorization/resolver 13, employee directory 6, progress evidence 6, Gantt 6, WBS/schedule 6. This remains mocked compatibility evidence, not native Node or Apps Script runtime evidence. No Actions or live Google operation occurred.
+
+The global `apiDispatch` / direct-call legacy authentication pre-check remains in place. No global gateway, mutation endpoint, generic CRUD helper or other endpoint conversion is claimed. No live property, spreadsheet, Drive object, permission, migration, merge, deployment or cutover occurred.
