@@ -424,6 +424,10 @@ function resolveProjectDatabaseContext_(centralContext, authenticatedUserContext
   if (registryRows.filter(function(row) {
     return String(row.Spreadsheet_ID || '').trim() === boundSpreadsheetId;
   }).length !== 1) throw new Error('PROJECT_REGISTRY_SPREADSHEET_ID_COLLISION');
+  var provisioningOperationId = String(registry.Provisioning_Operation_ID || '').trim();
+  if (registryRows.filter(function(row) {
+    return String(row.Provisioning_Operation_ID || '').trim() === provisioningOperationId;
+  }).length !== 1) throw new Error('PROJECT_REGISTRY_PROVISIONING_OPERATION_COLLISION');
 
   var terminalJournal = assertPmsUniqueProvisioningJournalEvidence_(journalRows, registry);
 
