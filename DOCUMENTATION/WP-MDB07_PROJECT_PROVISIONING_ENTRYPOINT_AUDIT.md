@@ -65,3 +65,18 @@ The order above is a bounded implementation plan within accepted MDB04/MDB07 sco
 **Decision:** Provisioning remains an open MDB07 implementation obligation. The existing Project Register read service is context-bound for ACTIVE project progress, but that does not satisfy the new-project Save Project provisioning design. No scope expansion is required: this work is expressly included by accepted MDB04 and MDB07.
 
 **Next action:** begin MDB07-06E1 only after recording the precise normalized business-field contract and its test vectors. Do not start Drive/Sheets writes, create a test workbook, or change live configuration as part of this first pure increment.
+
+ 
+## 8. MDB07-06E1 result — 2026-12-26
+
+The pure request contract and focused regression specification are now committed:
+
+- Source commit `97f53e105bed15d97677f6fd5a5cc68cae7f5ea4`.
+- Test commit `ef029b8585c78313039814954d05e3adf028a987`.
+- Files: `SOURCE_CODE/ProjectProvisioningRequest.gs`, `tests/project_provisioning_request.test.js`.
+- Six isolated source-level checks passed; source syntax compilation passed; static scan found no forbidden Apps Script service calls.
+- Native Node suite: NOT RUN. API/UI integration, CENTRAL reservation, Drive creation and all live operations remain untouched.
+
+The V1 contract freezes the ordered business allowlist/defaults and rejects caller-controlled storage IDs, unknown fields, derived progress fields and invalid input. Request_Key is excluded from the business fingerprint.
+
+**Next gate:** run and review the eight-case native Node suite and exact source/test diff. Do not proceed to MDB07-06E2 until that evidence is reviewed.
