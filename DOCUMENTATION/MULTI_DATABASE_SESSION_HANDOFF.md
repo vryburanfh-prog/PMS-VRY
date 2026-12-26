@@ -1007,3 +1007,14 @@ Read `WP-MDB07_IMPLEMENTATION_MATRIX.md` and `WP-MDB07_EVENT_HASH_CANONICALIZATI
 Added `SOURCE_CODE/ProjectEventIntegrity.gs` and `tests/project_event_integrity.test.js`. The selected contract is `PMS_EVENT_SHA256_V1`: lowercase SHA-256 over UTF-8 canonical JSON with the 15 exact immutable event fields in fixed order. Text and JSON strings normalize to NFC; nested object keys sort; arrays preserve order; timestamps require UTC millisecond ISO; Event_Sequence must be a positive safe integer; snapshots normalize blank/null to JSON null; nonfinite/unsupported values reject. Lifecycle/delivery state is excluded from Event_Hash but Mutation_Status remains in the separate OUTBOX_WM_V1 digest.
 
 Eight checked-in cases passed through the isolated V8 compatibility harness. Base/Unicode vectors are pinned. This is not native Node execution or Apps Script runtime proof. Container GitHub DNS prevented an exact native Node checkout; no Actions workflow was triggered. No writer/reader integration, outbox mutation, central ingestion or watermark API change has been made yet. Reuse the helper in those future paths.
+
+
+## 41. MDB07-03 typed context foundation — 2026-12-26
+
+New files: `SOURCE_CODE/MultiDatabaseContext.gs`, `tests/multi_database_context.test.js`, `WP-MDB07_CONTEXT_PRIMITIVES_DECISION.md`.
+
+The new `resolveCentralDatabaseContext_()` reads only Script Property `PMS_CENTRAL_SPREADSHEET_ID`, opens the exact CENTRAL workbook and validates the full V9/CENTRAL V2 tab order and headers without repair. Context objects are frozen, privately branded and non-enumerable. The PROJECT context factory checks matching ACTIVE/VERIFIED/SUCCEEDED registry, V2 manifest, local metadata, file identity and terminal provisioning journal evidence plus same-project authorization evidence.
+
+All 10 checked-in context test cases passed under the isolated compatibility harness. The PROJECT factory is not the resolver: it receives a workbook handle from a trusted caller and does not establish that authorization preceded openById. Next increment must implement central-only authorization/registry reads and the Project resolver, with explicit tests that denied, unassigned, stale, duplicate, suspended, non-ACTIVE and journal-incomplete projects cause zero project open calls.
+
+No live properties, spreadsheets, Drive ACL, migration, runtime, deployment or merge.
