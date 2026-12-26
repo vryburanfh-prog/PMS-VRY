@@ -1295,3 +1295,17 @@ Added `SOURCE_CODE/ProjectEventIntegrity.gs`, `tests/project_event_integrity.tes
 - All eight checked-in Event_Hash test cases passed in an isolated V8 compatibility harness with mocked Node/Apps Script APIs. Base and Unicode test vectors are pinned; hash tamper, malformed input, duplicate IDs/sequences, NFC key collisions and `__proto__` safety are covered.
 
 Native Node execution was not possible because the container could not resolve github.com to obtain an exact repository checkout; GitHub Actions were not triggered. This is compatibility/mock evidence, not native Node or Apps Script runtime proof. The helper is not yet wired into a project mutation writer, central event ingestion or the portfolio watermark reader. Future writer and reader code must call the same helper. No live Google resources were accessed.
+
+
+## 128. MDB07-03 trusted configuration and typed contexts — 2026-12-26
+
+Added `SOURCE_CODE/MultiDatabaseContext.gs`, `tests/multi_database_context.test.js` and decision record `WP-MDB07_CONTEXT_PRIMITIVES_DECISION.md`.
+
+- `PMS_CENTRAL_SPREADSHEET_ID` is the only source of central workbook identity in the new resolver; malformed/missing values fail before openById.
+- CENTRAL resolver validates exact V9/CENTRAL V2 physical tabs and ordered headers without creating or repairing anything.
+- Context objects are frozen, privately branded and non-enumerable so Spreadsheet handles and identifiers are not serialized into API responses.
+- PROJECT factory requires ACTIVE/VERIFIED/SUCCEEDED registry state, exact V9/PROJECT V2 registry/metadata binding, matching spreadsheet ID, terminal provisioning journal record and same-project authorization evidence.
+- Provisioning_Operation_ID remains distinct from Last_Operation_ID; later successful operations may advance the latest-operation pointer.
+- All ten checked-in context tests passed in isolated compatibility harness.
+
+Limitations remain: no central-only identity/assignment reader or Project resolver has been implemented; no current endpoint has been routed through these contexts; PROJECT factory relies on its trusted caller to have performed authorization before opening the workbook. Native Node runner and Apps Script runtime were not executed. No live property/workbook/Drive/permission operation occurred.
