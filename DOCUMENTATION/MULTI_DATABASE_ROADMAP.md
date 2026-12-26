@@ -698,3 +698,12 @@ Team Workload was audited but not converted. Its cross-project utilization rollu
 The selected ten-suite compatibility total is 75/75. Six older current-user/apiDispatch tests are excluded from this total because the isolated harness does not implement their full dispatcher/cache runtime. The separate progress contract suite remains 10/12 due two stale V7 schema/migration assertions. Native Node, Apps Script runtime, browser, live Google resource operations, GitHub Actions and deployment remain untested/not performed.
 
 Next gate: obtain a runtime-faithful validation path for the six current-user/apiDispatch tests, then assess global auth gateway transition separately. Do not batch-convert endpoints or bypass Employee_ID identity uncertainty.
+
+
+
+
+## WP-MDB07 verification correction — full authorization and dispatcher suite — 2026-12-26
+
+The previously excluded six current-user/`apiDispatch` tests now pass. The isolated compatibility harness was corrected to emulate Apps Script's shared global namespace across .gs files and resolve the Security.gs reference to the trusted authenticated-user assertion helper. The full authorization suite passes 20/20.
+
+The complete selected ten-suite set passes 81/81: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch 20, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and page access 4. This remains mock/compatibility evidence, not native Node or Apps Script runtime verification. The Team Workload endpoint remains blocked until its cross-project employee identity contract is settled.
