@@ -1397,3 +1397,19 @@ See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source or UI change was 
 - See `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. No source/test/live changes.
 
 **Next:** audit another bounded read endpoint; keep multi-Project aggregation endpoints deferred.
+
+
+## 71. MDB07 Project Employee Directory read audit — 2026-12-26
+
+**Audit:** `WP-MDB07_PROJECT_EMPLOYEE_DIRECTORY_READ_AUDIT.md`  
+**Endpoint:** `apiGetProjectEmployeeDirectory(projectId)`  
+**UI caller:** `loadResponsibleEmployeeOptions_(targetInput)` in `SOURCE_CODE/index.html`  
+**Decision:** already PROJECT-context-bound; no source conversion required.
+
+The endpoint uses the request-scoped CENTRAL/authenticated context, resolves the selected Project through `resolveProjectDatabaseContext_(..., 'Team_Workload', 'view')`, asserts PROJECT context, and reads only PROJECT `Team_Workload` through the typed context reader. The resolver provides the authorization/assignment, registry uniqueness/state and provisioning-journal gates before selecting the Project workbook. The endpoint filters to the requested Assigned_Project_ID and excludes inactive assignment states. Its name grouping is limited to one Project and is not a cross-Project employee merge.
+
+The UI validates the response envelope and required fields, protects against late responses for a different selected Project, clears malformed stale suggestions and permits retry. Existing F61 tests cover these UI contracts; source was reviewed but tests were not run. Same-name employees within one Project collapse to one autocomplete option under the existing behavior; this is recorded, not changed, because it is outside the bounded database-routing correction.
+
+No source/test/schema/permission/data changes. Static audit only; no native Node, Actions, Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation.
+
+**Next:** continue one bounded, non-context-bound read audit at a time. Keep portfolio Team Workload and Executive Dashboard deferred pending global identity and portfolio completeness/provenance decisions.
