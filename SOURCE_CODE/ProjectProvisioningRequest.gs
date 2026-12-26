@@ -14,7 +14,7 @@ var PMS_PROJECT_PROVISIONING_REQUEST_FIELDS_ = [
   'Approved_Budget', 'Currency', 'Contract_Start_Date', 'Contract_Completion_Date',
   'Actual_Start_Date', 'Forecast_Completion_Date', 'Actual_Completion_Date',
   'Progress_Method', 'Rollup_Weight_Basis', 'WBS_Hierarchy_Depth',
-  'Project_Status', 'Project_Health', 'Priority', 'Remarks'
+  'Project_Status', 'Priority', 'Remarks'
 ];
 
 var PMS_PROJECT_PROVISIONING_REQUEST_DEFAULTS_ = {
@@ -24,7 +24,7 @@ var PMS_PROJECT_PROVISIONING_REQUEST_DEFAULTS_ = {
   Actual_Start_Date: '', Forecast_Completion_Date: '', Actual_Completion_Date: '',
   Progress_Method: 'Approved Activity Weights',
   Rollup_Weight_Basis: 'TECHNICAL_WBS_WEIGHT', WBS_Hierarchy_Depth: 2,
-  Project_Status: 'Planning', Project_Health: 'On Track', Priority: 'Medium', Remarks: ''
+  Project_Status: 'Planning', Priority: 'Medium', Remarks: ''
 };
 
 function normalizePmsProjectProvisioningText_(value, field, defaultValue) {
