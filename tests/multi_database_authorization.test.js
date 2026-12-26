@@ -139,6 +139,7 @@ function defaultCentralData(sandbox, options) {
     Last_Operation_Status: 'SUCCEEDED'
   }];
   return {
+    Projects: options && options.projects !== undefined ? options.projects : [{ Project_ID: PROJECT_ID, Is_Archived: 'FALSE' }],
     Users: options && options.users !== undefined ? options.users : [user],
     Auth_Sessions: options && options.sessions !== undefined ? options.sessions : [session],
     Role_Permissions: options && options.permissions !== undefined ? options.permissions : [],
@@ -314,6 +315,42 @@ function defaultRegistry(manifest, id) {
     Last_Operation_Status: 'SUCCEEDED'
   };
 }
+
+
+test('registry collisions on database ID or Spreadsheet_ID and missing CENTRAL Project records block before open', () => {
+  const duplicateDatabase = loadSystem({
+    registry: [
+      defaultRegistry(systemPlaceholderManifest(), PROJECT_ID),
+      defaultRegistry(systemPlaceholderManifest(), 'PRJ-OTHER')
+    ]
+  });
+  const duplicateDatabaseUser = authenticate(duplicateDatabase);
+  assert.throws(() => duplicateDatabase.sandbox.resolveProjectDatabaseContext_(
+    duplicateDatabase.centralContext, duplicateDatabaseUser, PROJECT_ID, 'WBS_Schedule', 'view'
+  ), /PROJECT_REGISTRY_DATABASE_ID_COLLISION/);
+  assert.equal(duplicateDatabase.openCalls.length, 0);
+
+  const duplicateSpreadsheet = loadSystem({
+    registry: [
+      defaultRegistry(systemPlaceholderManifest(), PROJECT_ID),
+      Object.assign(defaultRegistry(systemPlaceholderManifest(), 'PRJ-OTHER'), {
+        Project_Database_ID: 'PDB-OTHER'
+      })
+    ]
+  });
+  const duplicateSpreadsheetUser = authenticate(duplicateSpreadsheet);
+  assert.throws(() => duplicateSpreadsheet.sandbox.resolveProjectDatabaseContext_(
+    duplicateSpreadsheet.centralContext, duplicateSpreadsheetUser, PROJECT_ID, 'WBS_Schedule', 'view'
+  ), /PROJECT_REGISTRY_SPREADSHEET_ID_COLLISION/);
+  assert.equal(duplicateSpreadsheet.openCalls.length, 0);
+
+  const missingProject = loadSystem({ projects: [] });
+  const missingProjectUser = authenticate(missingProject);
+  assert.throws(() => missingProject.sandbox.resolveProjectDatabaseContext_(
+    missingProject.centralContext, missingProjectUser, PROJECT_ID, 'WBS_Schedule', 'view'
+  ), /CENTRAL_PROJECT_MISSING_OR_DUPLICATE/);
+  assert.equal(missingProject.openCalls.length, 0);
+});
 
 test('non-ACTIVE, stale-verification-state and incompatible registry entries block before PROJECT open', () => {
   const cases = [
