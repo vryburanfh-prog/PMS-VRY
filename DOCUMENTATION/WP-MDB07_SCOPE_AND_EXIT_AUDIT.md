@@ -255,3 +255,14 @@ Updated `SOURCE_CODE/Security.gs` so authenticated non-login current-user resolu
 Six new dispatcher-context regression tests were appended to `multi_database_authorization.test.js` (suite currently 19 cases). They cover context non-serialization, duplicate sessions, assignment-source failure, request reuse and cleanup after both success and endpoint exception. The updated exact-head suite has not yet been recorded as a final PASS in this audit. MDB07-06A remains In Progress — test verification pending.
 
 No login/logout handler, allowlist, endpoint authorization rule, generic table reader or domain storage helper was changed. MDB07-06B/C/D remain not started. No live Google resource or runtime operation occurred.
+ 
+
+## 20. Request-scoped CENTRAL context reuse — 2026-12-26
+
+Added `getOrCreatePmsCentralRequestContext_()`. It reuses the private branded/frozen request context established by `apiDispatch` or the direct-call authentication guard; only calls without an existing context bootstrap CENTRAL resolution, authenticate the current principal, set the context and verify it is observable. The helper fails closed if context establishment fails.
+
+The four converted services—employee directory, Gantt/baselines, WBS/schedule and Project Register—now use this shared request context. This removes repeated CENTRAL open/authentication work within a single RPC and ensures service-level project authorization uses the same authenticated principal as the RPC boundary.
+
+Added six direct helper tests and an additional authorization/API-dispatch integration test. The four service suites remain 24/24. The full eleven-suite compatibility run is now **88/88**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch/request reuse 21, employee directory 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6, page access 4 and request-context helper 6.
+
+This is still isolated V8 compatibility execution using mocked Node and Apps Script services. Native Node, deployed Apps Script, browser and live Google runtime remain unverified.
