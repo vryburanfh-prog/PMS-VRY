@@ -1458,3 +1458,16 @@ Updated all four converted read services to consume this shared context rather t
 Added `tests/multi_database_request_context_reuse.test.js` (6/6) and a new `apiDispatch` integration test in `multi_database_authorization.test.js` proving that the endpoint receives the same request context and only one CENTRAL workbook open occurs. The full eleven-suite selected regression run passed **88/88**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch/request reuse 21, employee directory 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6, page access 4 and request-context helper 6.
 
 This remains mocked compatibility execution with a shared-global Apps Script shim, not native Node test-runner or deployed Apps Script runtime evidence. Live Google operations, browser acceptance and GitHub Actions were not run.
+
+
+## 139. MDB07-06C allowlist authorization inventory and regression — 2026-12-26
+
+Static inventory completed for all 81 names in `PMS_API_ALLOWLIST_` across 12 server-side modules. All names resolve to an implementation. Category results: 42 module/action, 16 composite module/action, 5 Administrator, 11 database-transfer Administrator, 4 PROJECT context resolver, 2 authenticated bootstrap/session, 1 Google credential login exception.
+
+The dispatcher remains closed to the allowlist plus explicit password login, Google credential login and logout exceptions. The direct-call guard wraps allowlisted methods, with Google credential login handled by its dedicated flow. Locked underscore-suffixed handlers are excluded. The published-deck token route is a separate intentional public endpoint. One non-allowlisted public import-preview alias remains documented as a compatibility exception; it delegates to the Administrator-gated allowlisted preview target and is unused by the current UI.
+
+Added `tests/multi_database_allowlist_authorization.test.js`: 8/8 pass. The current 15-suite MDB07 regression set passes **118/118** in the isolated shared-global V8 compatibility harness: manifest 7, Event_Hash 9, context 11, authorization 21, page access 4, context reuse 6, CENTRAL auth lifecycle 10, auth storage 8, User Admin auth paths 4, employee read 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6, allowlist 8.
+
+Source/mock status: MDB07-06A, 06B, 06D and 06C have implementation/audit evidence. Remaining follow-ups are the import-preview alias compatibility decision and explicit CENTRAL routing for bootstrap display-data reads. The wider legacy project-domain endpoint set remains unconverted; Team Workload stays blocked until global employee identity is separately resolved.
+
+This 118/118 result is not native Node, deployed Apps Script, browser or live Google runtime evidence. GitHub Actions were not triggered. No live auth or spreadsheet operation, migration, merge, deployment or cutover occurred.
