@@ -17,6 +17,7 @@ All project records and supporting documents are grouped here. Retain existing n
 - `WP-MDB01_SCOPE_AND_EXIT_AUDIT.md` through `WP-MDB08_SCOPE_AND_EXIT_AUDIT.md` — individual WP scope, inclusions, exclusions, deliverables, acceptance criteria and forward gates.
 - `WP-MDB07_CLIENT_PROJECT_OPTIONS_CENTRAL_READ_DECISION.md` — MDB07-07C CENTRAL read-service decision and compatibility evidence.
 - `WP-MDB07_PROGRESS_WEEKLY_REPORTS_READ_DECISION.md` — MDB07-07D Progress/Weekly Reports PROJECT read-service decision and compatibility evidence.
+- `WP-MDB07_USERS_ADMIN_CENTRAL_READ_DECISION.md` — MDB07-07E User Administration CENTRAL read-service decision and compatibility evidence.
 
 ## Other work-package evidence
 - `WP-SI01_*` through `WP-SI07_*` — structural-integrity audits, decisions and exit records.
