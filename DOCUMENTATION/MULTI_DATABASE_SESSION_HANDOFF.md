@@ -1054,3 +1054,19 @@ The first existing project read endpoint, `apiGetProjectEmployeeDirectory(projec
 Six service tests pass in the compatibility harness. A two-project test deliberately reuses the same local Assignment_ID and Employee_ID in both project databases, with different employee names/positions, and verifies each request receives only the matching project-local result. Auth/authorization denial happens before a project table read; no client storage ID or active-workbook fallback is used.
 
 The exact-branch five-suite total is 46/46 compatibility cases passing (manifest 7, Event_Hash 9, context 11, authorization 13, read service 6). Native Node/Apps Script/browser/runtime evidence is still absent. The existing global gateway/direct-call wrapper still authenticates via its legacy pre-check; this pilot does not convert the whole gateway. No other endpoint was migrated.
+
+
+## 45. MDB07-05B Gantt and progress evidence context pilot — 2026-12-26
+
+Read:
+- `WP-MDB07_GANTT_READ_ONLY_ENDPOINT_PILOT_DECISION.md`
+- `WP-MDB07_PROGRESS_EVIDENCE_CONTEXT_DECISION.md`
+- `WP-MDB07_IMPLEMENTATION_MATRIX.md`
+
+The existing `apiGetGanttAndBaselines(projectId)` now uses CENTRAL auth and the `Gantt_Chart.view` PROJECT resolver. It reads CENTRAL `Projects`, then PROJECT `Module`, `Activity`, `Task`, `Progress_Updates`, `Schedule_Dependencies` and `Project_Baselines` only from the selected project database. Its response fields and access requirement are preserved.
+
+The hidden milestone evidence lookup was fixed by adding optional evidence rows to `hasApprovedProgressEvidenceForTask_`, `getEffectiveTaskActualProgress_` and `buildProjectWbsProgressProjection_`. Gantt passes its PROJECT-local `Progress_Updates` rows. Explicit arrays are authoritative, invalid explicit inputs fail closed, and omitted arguments retain the legacy fallback for other callers.
+
+Seven multi-database test suites pass 58/58 in the isolated compatibility harness. The focused Gantt consumer assertion in the broader project-integrity file also passes. A separate broader `progress_measurement_contract.test.js` run returned 10/12 in the compatibility harness; both failures are stale schema-v7 / V2-to-V7 assertions unrelated to this change, and this wider suite must not be represented as passing. Native Node and Apps Script runtime remain untested.
+
+The global dispatcher and direct-call wrapper retain the legacy auth pre-check. No browser, live Google resources, Actions, migration, merge or deployment were used.
