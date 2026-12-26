@@ -1070,3 +1070,14 @@ The hidden milestone evidence lookup was fixed by adding optional evidence rows 
 Seven multi-database test suites pass 58/58 in the isolated compatibility harness. The focused Gantt consumer assertion in the broader project-integrity file also passes. A separate broader `progress_measurement_contract.test.js` run returned 10/12 in the compatibility harness; both failures are stale schema-v7 / V2-to-V7 assertions unrelated to this change, and this wider suite must not be represented as passing. Native Node and Apps Script runtime remain untested.
 
 The global dispatcher and direct-call wrapper retain the legacy auth pre-check. No browser, live Google resources, Actions, migration, merge or deployment were used.
+
+
+## 46. MDB07-05C WBS/schedule read-only pilot — 2026-12-26
+
+Read `WP-MDB07_WBS_SCHEDULE_READ_ONLY_ENDPOINT_PILOT_DECISION.md` and `WP-MDB07_IMPLEMENTATION_MATRIX.md`.
+
+Converted the existing `apiGetProjectWbsAndSchedule(projectId)` to resolve CENTRAL authentication, require `WBS_Schedule.view`, and read through a server-selected PROJECT context. CENTRAL `Projects` is read centrally; PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies` and `Progress_Updates` are read locally.
+
+Task effective actual progress now comes from `progressProjection.activityProgressById`; this reuses the evidence-aware projection and avoids a second helper call with a possible legacy global fallback. Existing WBS response, hierarchy, progress/dependency integrity and UI caller are preserved.
+
+Six tests pass. The two-project test deliberately reuses local Module/Activity/Task/Dependency IDs and checks that results remain project-specific. The consolidated dedicated multi-database suites now pass 64/64 in the isolated compatibility harness. Native Node / Apps Script runtime, browser and live Google operations remain untested. The global dispatcher/direct-call legacy auth pre-check remains; this is not a gateway migration.
