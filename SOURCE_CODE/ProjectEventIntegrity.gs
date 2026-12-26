@@ -11,24 +11,6 @@
 
 var PMS_PROJECT_EVENT_HASH_ALGORITHM_ = 'PMS_EVENT_SHA256_V1';
 
-var PMS_PROJECT_EVENT_IMMUTABLE_FIELDS_ = [
-  'Event_ID',
-  'Operation_ID',
-  'Event_Sequence',
-  'Project_ID',
-  'Project_Database_ID',
-  'Entity_Type',
-  'Record_ID',
-  'Event_Type',
-  'Event_Version',
-  'Actor_User_ID',
-  'Actor_Email',
-  'Occurred_At',
-  'Previous_Value_JSON',
-  'Updated_Value_JSON',
-  'Reason'
-];
-
 /** Normalize a string field without converting arbitrary values to text. */
 function normalizePmsProjectEventText_(value, fieldName, required, lowerCase) {
   if (value === undefined || value === null) {
@@ -149,7 +131,7 @@ function canonicalizePmsProjectEventEnvelope_(event) {
     Reason: normalizePmsProjectEventText_(event.Reason, 'Reason', false, false)
   };
 
-  return JSON.stringify(canonical);
+  return '{' + Object.keys(canonical).map(function(key) {\n    return JSON.stringify(key) + ':' + serializePmsProjectEventCanonicalJsonValue_(canonical[key]);\n  }).join(',') + '}';
 }
 
 /** Compute the version-pinned SHA-256 hash as lowercase hexadecimal UTF-8. */
