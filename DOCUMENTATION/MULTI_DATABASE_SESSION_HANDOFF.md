@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `b5de8bf6a767265823ade8740713523b05bdfd63`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `f27be6cfe3604d2169b2906ea602bcb448a5c526`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1339,3 +1339,16 @@ See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** audit Phase 10 reconciliation CSV export independently.
+
+
+## 66. MDB07-07N — Phase 10 reconciliation CSV PROJECT export — 2026-12-26
+
+**Latest source/test checkpoint:** `f27be6cfe3604d2169b2906ea602bcb448a5c526`.
+
+- `apiExportPhase10ReconciliationReport(projectId)` now reads Procurement_Logistics and Financial_Monitoring through the registry-selected PROJECT context after both existing view permission checks.
+- Phase 10 contracts use the PROJECT V2 role manifest; mutation lock and physical row indexes for diagnostics remain.
+- Existing reconciliation issue classifications, recommended actions, metadata-only CSV privacy, escaping, truncation/example cap and response fields remain.
+- Ten deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** audit one remaining read-only service end-to-end before selecting another conversion.
