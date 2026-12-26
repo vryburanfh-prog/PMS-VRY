@@ -4157,16 +4157,26 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
  */
 
 function apiGetProgressAndWeeklyReports(projectId) {
-  if (!projectId) throw new Error('Project_ID is required.');
-  const pid = String(projectId).trim();
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
 
+  const centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
   const progCtx = assertPermission_('Progress', 'view', pid);
   // WBS lookup rows are a separate source domain; Progress.view alone does not grant WBS visibility.
   assertCompositeSourcePermissions_(progCtx, ['WBS_Schedule']);
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralRequestContext.centralContext,
+    centralRequestContext.authenticatedUserContext,
+    pid,
+    'WBS_Schedule',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
   const canViewWeekly = Boolean(progCtx.permissions['Weekly_Reports'] && progCtx.permissions['Weekly_Reports'].view);
+  const progressEvidenceRows = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.PROGRESS_UPDATES) || [];
 
   const isTeamMember = normalizeRoleName_(progCtx.role) === 'Project Team Member';
-  const logs = getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES)
+  const logs = progressEvidenceRows
     .filter(r => {
       if (String(r.Project_ID || '').trim() !== pid) return false;
       if (!isTeamMember) return true;
@@ -4183,22 +4193,25 @@ function apiGetProgressAndWeeklyReports(projectId) {
 
   let weeklyReports = [];
   if (canViewWeekly) {
-    weeklyReports = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
+    weeklyReports = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.WEEKLY_REPORTS)
       .filter(r => String(r.Project_ID || '').trim() === pid)
       .map(normalizeWeeklyReportRecord_)
       .sort((a, b) => String(b.Reporting_Week || '').localeCompare(String(a.Reporting_Week || '')) || String(b.Report_ID || '').localeCompare(String(a.Report_ID || '')));
   }
 
-  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!proj) throw new Error('Project not found: ' + pid);
+  const centralProjectRows = globalThis.getPmsContextTableRecords_(centralRequestContext.centralContext, DB_CONFIG.TABS.PROJECTS) || [];
+  const projectMatches = centralProjectRows.filter(row => String(row.Project_ID || '').trim() === pid);
+  if (!projectMatches.length) throw new Error('Project not found: ' + pid);
+  if (projectMatches.length !== 1) throw new Error('Project record is duplicated: ' + pid);
+  const proj = projectMatches[0];
   const progressMethod = normalizeProgressMethod_(proj.Progress_Method);
-  const mainWbsRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  const mainWbsRows = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived));
-  const subWbsRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbsRows = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && !isTruthySheetFlag_(s.Is_Archived));
-  const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  const taskRows = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived));
-  const progressProjection = buildProjectWbsProgressProjection_(proj, mainWbsRows, subWbsRows, taskRows);
+  const progressProjection = buildProjectWbsProgressProjection_(proj, mainWbsRows, subWbsRows, taskRows, progressEvidenceRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(proj, mainWbsRows, subWbsRows, taskRows, progressProjection);
   const mainWbs = mainWbsRows.map(m => {
     const id = String(m.Main_WBS_ID || '').trim();
@@ -4223,7 +4236,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
   });
 
   const allActivities = taskRows.map(a => {
-    const effectiveProgress = getEffectiveTaskActualProgress_(a, progressMethod);
+    const effectiveProgress = getEffectiveTaskActualProgress_(a, progressMethod, progressEvidenceRows);
     return {
       id: a.Activity_ID,
       name: a.Activity_Name,
