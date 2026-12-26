@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `9fa7a119de42e6500c33d96a21193b6a91d73e75`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1215,3 +1215,17 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** statically audit one bounded read-only service, including its UI caller, permissions, direct/hidden helper reads, exact table ownership and cross-project implications. Do not batch-convert, change generic readers globally, or alter the Team Workload identity blocker or import-preview alias decision.
+
+
+## 57. MDB07-07E — User Administration CENTRAL read — 2026-12-26
+
+**Latest source/test checkpoint:** `9fa7a119de42e6500c33d96a21193b6a91d73e75`.
+
+- `apiGetUsersList()` now reads Auth_Credentials, Project_Assignments and Users through the same request-scoped CENTRAL context.
+- The existing Users_Admin.view permission check remains first and blocks before context creation/table reads.
+- Active credential status, assignment grouping/deduplication, safe-field projection, actor field, response contract and existing User Administration UI callers are unchanged.
+- Seven Node test cases were added; the committed endpoint source passed 7/7 deterministic behavior checks in an isolated V8 compatibility harness.
+- Native Node test execution was not performed because checkout could not resolve `github.com`; no Actions run was returned. The prior 129/129 MDB07 selected baseline was not rerun cumulatively.
+- No PROJECT workbook, live Google resource, schema, permission, role, persisted data, migration, merge, deployment or cutover operation was changed or performed.
+
+**Next:** statically audit one bounded read-only service, including UI caller, authorization, all direct/hidden helper reads, storage ownership and cross-project implications. Continue one increment at a time.
