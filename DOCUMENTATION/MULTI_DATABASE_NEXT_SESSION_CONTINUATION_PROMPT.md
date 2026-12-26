@@ -591,3 +591,19 @@ All results are isolated compatibility/mock evidence, not native Node or deploye
 Regression: bootstrap 5/5, User Admin storage path 4/4, authorization 21/21, allowlist inventory 8/8. Changed source/test syntax checks pass. Selected MDB07 suite baseline: **123/123 across 16 suites**, all compatibility/mock execution. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain untested/not performed.
 
 **Next bounded task:** statically audit one narrow read-only endpoint whose full storage/helper set is owned by a single PROJECT database; identify its page/module/action gate, exact table ownership, UI caller and hidden helper reads before conversion. Avoid portfolio-wide or composite sources. Keep Team Workload blocked by the unresolved cross-project person identity contract. Keep `apiPreviewDatabaseImportFromGoogleSheet` unchanged pending external compatibility confirmation. Do not redirect generic readers.
+
+
+## Latest continuation checkpoint — MDB07-07B reference-name service verified (2026-12-26)
+
+Five read-only project endpoints are now context-bound:
+- Employee directory — `Team_Workload.view`
+- Gantt/baselines — `Gantt_Chart.view`
+- WBS/schedule — `WBS_Schedule.view`
+- Project Register — `Project_Register` page gate plus per-project resolution
+- Project Reference Names — `Team_Workload.view` checked before `WBS_Schedule.view` resolver
+
+The reference-name endpoint reads CENTRAL Projects and only PROJECT Module, Activity, Task and Team_Workload. It retains the details-modal UI caller and response shape. Six focused tests pass, including two-project ID collisions and no detail read on permission/registry failure. The allowlist suite still passes 8/8 and now classifies this as the fifth PROJECT resolver endpoint.
+
+Bootstrap now uses explicit CENTRAL context reads for System_Settings, Users, Project_Assignments and Auth_Credentials; its five focused tests pass. Current selected MDB07 baseline: **129/129 across 17 suites**, all isolated compatibility/mock tests. Native/runtime/browser/live/Actions remain untested.
+
+Next bounded task: static audit one more read-only service with a strictly bounded single-project table set. Avoid composite/portfolio fan-out. Keep `apiPreviewDatabaseImportFromGoogleSheet` unchanged pending external compatibility confirmation. Do not change generic table readers globally.
