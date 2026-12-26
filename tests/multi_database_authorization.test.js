@@ -245,6 +245,41 @@ test('central authentication resolves token, role permissions and canonical assi
   assert.equal(system.openCalls.length, 0);
 });
 
+
+test('new resolver reuses the legacy bearer-token hash and canonical User_ID assignment precedence', () => {
+  const system = loadSystem();
+  assert.equal(system.sandbox.hashPmsAuthBearerToken_(TOKEN), system.sandbox.hashToken_(TOKEN));
+
+  const conflictingId = loadSystem({ assignments: [{
+    Assignment_ID: 'ASG-CONFLICT',
+    Project_ID: PROJECT_ID,
+    User_ID: 'USR-OTHER',
+    User_Email: 'pm@example.com',
+    Assignment_Status: 'Active',
+    Is_Active: 'TRUE'
+  }] });
+  const conflictingUser = authenticate(conflictingId);
+  assert.throws(() => conflictingId.sandbox.resolveProjectDatabaseContext_(
+    conflictingId.centralContext, conflictingUser, PROJECT_ID, 'WBS_Schedule', 'view'
+  ), /PROJECT_ASSIGNMENT_DENIED/);
+  assert.equal(conflictingId.openCalls.length, 0);
+
+  const legacyEmailOnly = loadSystem({ assignments: [{
+    Assignment_ID: 'ASG-LEGACY',
+    Project_ID: PROJECT_ID,
+    User_ID: '',
+    User_Email: 'PM@EXAMPLE.COM',
+    Assignment_Status: 'Active',
+    Is_Active: 'FALSE'
+  }] });
+  const legacyUser = authenticate(legacyEmailOnly);
+  const project = legacyEmailOnly.sandbox.resolveProjectDatabaseContext_(
+    legacyEmailOnly.centralContext, legacyUser, PROJECT_ID, 'WBS_Schedule', 'view'
+  );
+  assert.equal(project.projectId, PROJECT_ID);
+  assert.deepEqual(legacyEmailOnly.openCalls, [PROJECT_SPREADSHEET_ID]);
+});
+
 test('assignment source failure is not converted into an empty assignment list', () => {
   const system = loadSystem();
   const sheet = system.centralSpreadsheet.getSheetByName('Project_Assignments');
