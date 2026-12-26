@@ -44,7 +44,9 @@ The existing rule remains unchanged: Administrators may view approvals; other ca
 
 The existing UI caller, endpoint signature, response keys, project fields, WBS/Task projections, narrative selection, weekly-report normalization, status summaries, approval summary and record projections remain unchanged.
 
-Eleven focused Node test cases were added. At source/test checkpoint `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`, the committed endpoint source passed **11/11 deterministic behavior checks** in an isolated V8 compatibility harness with mocked typed contexts and table readers. Coverage includes CENTRAL/PROJECT ownership, blank ID, permission ordering, duplicate project rejection, explicit progress evidence, conditional approvals, read-failure propagation and response compatibility.
+The typed context reader returns native Date values, whereas the legacy generic reader formatted Date cells as `yyyy-MM-dd`. To preserve the existing `google.script.run` response contract and avoid exposing Date objects in report records, the endpoint now normalizes Date-valued fields to the same `yyyy-MM-dd` representation before calculations and response construction.
+
+Twelve focused Node test cases were added. At source commit `8fb6c66c62e4e476fcd7fb1a94262bc5590729e6` and test checkpoint `31e0dea30dc541022160859db68f11b2b7990797`, the committed endpoint source passed **12/12 deterministic behavior checks** in an isolated V8 compatibility harness with mocked typed contexts and table readers. Coverage includes CENTRAL/PROJECT ownership, blank ID, permission ordering, duplicate project rejection, explicit progress evidence, conditional approvals, read-failure propagation, response compatibility and legacy date serialization.
 
 The checked-in Node test file was not run under the native Node test runner. GitHub checkout could not resolve `github.com` in the prior execution environment; no Actions run is claimed. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
 
