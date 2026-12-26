@@ -673,3 +673,19 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 `apiGetAlertThresholdsData()` was statically audited but deliberately not converted. It aggregates multiple visible projects, reads project-local Team_Workload through legacy active-workbook helpers, and merges people by `Employee_ID || Employee_Name`. The accepted global identity contract is not proven; the endpoint also requires portfolio coverage/provenance handling. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`. Do not treat it as a single-Project read or merge by name.
 
 **Next bounded action:** audit one additional CENTRAL-only or single-Project read service with complete UI/helper/permission/storage trace. Do not batch-convert or reroute generic readers globally.
+
+
+## Latest continuation checkpoint — MDB07-07G Project Overview composite read (2026-12-26)
+
+`apiGetProjectOverviewData(projectId)` is now converted to typed CENTRAL/PROJECT reads. CENTRAL owns `Projects`; the selected PROJECT database owns `Module`, `Activity`, `Task`, `Progress_Updates`, `Deliverables`, `Risks`, `Issues`, `Milestones`, `Weekly_Reports`, and conditionally `Approvals`.
+
+- Source commit: `f6151a673215a143162bdf5e5d6970af9b021770`.
+- Test commit / source-test checkpoint: `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`.
+- New test file: `tests/multi_database_project_overview_composite_read_service.test.js` (eleven Node test cases).
+- Eleven deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Checked-in Node test file and native Node runner: NOT RUN. No Actions run was returned; native checkout remains unavailable due GitHub DNS resolution.
+- Existing Projects.view and composite source-view checks remain before PROJECT resolution; blank Project_ID is rejected before context creation.
+- PROJECT-local Progress_Updates snapshot is passed explicitly to the progress projection, preventing hidden generic-reader fallback. Approvals remains conditional on Administrator or Approvals.view.
+- Existing UI caller and response contract are unchanged. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** audit one additional read-only service end-to-end before selecting another conversion. Do not batch-convert, redirect generic readers globally, or alter the deferred Alert Thresholds identity/portfolio blocker.
