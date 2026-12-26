@@ -292,3 +292,21 @@ Added `getOrCreatePmsCentralRequestContext_()` to `MultiDatabaseAuthorization.gs
 The four converted read services now consume this request context rather than independently resolving CENTRAL and authenticating again. This keeps the permission/resolver path tied to the same principal authenticated at the RPC boundary and avoids duplicate CENTRAL workbook opens/authentication reads. The employee, Gantt, WBS schedule and Project Register service suites each remain 6/6. Added a six-case helper suite and an API-dispatch integration regression proving object reuse, one CENTRAL open, and dispatcher cleanup.
 
 The full eleven-suite selected compatibility set passes **88/88**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch/request reuse 21, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, page access 4 and request-context helper 6. This remains mocked compatibility execution, not native Node or deployed Apps Script runtime evidence.
+
+
+## 18. MDB07-06A/06B/06D and 06C — current implementation disposition — 2026-12-26
+
+The gateway/auth work has progressed beyond the earlier planning-only and verification-pending notes:
+
+| Increment | Current source disposition | Regression evidence |
+|---|---|---|
+| MDB07-06A — CENTRAL request principal | Implemented in `Security.gs`; dispatcher token/cache/context setup and cleanup are explicit; current-user view is JSON-safe; context is private and reusable | Authorization suite 21/21 |
+| MDB07-06B — CENTRAL login/logout and auth storage | Implemented in `Security.gs`, `MultiDatabaseAuthorization.gs`, and selected User Admin auth paths in `Code.gs`; no login-time schema repair | Lifecycle 10/10; auth storage 8/8; User Admin paths 4/4 |
+| MDB07-06D — pilot request-context reuse | Four context-bound services use `getOrCreatePmsCentralRequestContext_()` and reuse the same dispatcher principal | Request reuse 6/6; the four service suites remain 24/24 |
+| MDB07-06C — allowlist authorization inventory | Static review of all 81 allowlisted public methods across 12 source modules; no source authorization changes | New allowlist suite 8/8 |
+
+The 06C static inventory classifies all 81 methods: 42 module/action, 16 composite module/action, 5 Administrator, 11 database-transfer Administrator, 4 PROJECT resolver, 2 authenticated bootstrap/session and 1 Google credential login exception. It also documents the non-allowlisted public import-preview alias as an unresolved compatibility exception and the intentional published-deck token endpoint.
+
+The full selected current MDB07 set passes **118/118 across 15 suites**: manifest 7, Event_Hash 9, contexts 11, auth/resolver/dispatch 21, page access 4, request reuse 6, CENTRAL auth lifecycle 10, central auth storage 8, User Admin auth paths 4, employee directory 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6 and allowlist inventory 8. This is isolated shared-global compatibility execution with mocks, not native Node or deployed Apps Script evidence.
+
+Remaining work is not a reason to broaden scope: the public import-preview alias needs a compatibility decision; bootstrap still reads some CENTRAL-owned display tables via legacy generic readers; most domain handlers remain on legacy project storage paths; Team Workload aggregation remains blocked by the unresolved cross-project employee identity contract. Native/runtime/browser/live/Actions gates remain open.
