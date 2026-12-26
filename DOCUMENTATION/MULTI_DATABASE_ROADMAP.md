@@ -875,3 +875,14 @@ Contracts derive from the PROJECT V2 role manifest; physical row indexes remain 
 Ten checked-in Node regression cases were added. Ten deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `f27be6cfe3604d2169b2906ea602bcb448a5c526` (source commit `49dd71efb781c6efd019fb1639161b6f7360814b`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: audit another bounded read-only endpoint before conversion.
+
+
+### MDB07-07O Scoped CSV export context binding — 2026-12-26
+
+All four `apiExportScopedDatasetCsv(datasetKey, projectId)` paths now use typed contexts: selected PROJECT Team_Workload, Procurement_Logistics and Financial_Monitoring, plus CENTRAL Projects and per-visible-Project Module/Activity/Task/Progress_Updates for Portfolio.
+
+Existing permission gates, filenames, row filters, CSV headers, audit labels and response contract remain. Portfolio progress evidence is project-local; duplicate CENTRAL IDs fail closed; required source failures abort preparation. CSV serialization still precedes success audit; audit persistence failure remains uncertain/not verified.
+
+Fourteen checked-in Node regression cases were added. Fourteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe` (source commit `1719fb2e7c758dee820a5ed39229a8c1bcd40e98`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: audit the system readiness/status endpoint separately from business-data reads.
