@@ -198,3 +198,14 @@ MDB06 regression inventory now contains T01–T29. F06-01–F06-14 remain open; 
 The formal internal audit is recorded in `DOCUMENTATION/WP-MDB06_EXIT_GATE_AUDIT.md`. It reconciles MDB02–MDB05 ownership, authorization, lifecycle, schema, snapshot, digest and health contracts against MDB06 matrix Sections 3–18. The audit found the target scheduler regression wording needed one correction: T29 now tests the accepted single bounded global scheduler and CENTRAL `PMO_Digest_Configurations`, not legacy per-project trigger replacement. `Config_Status` / `Config_Error_Code` remain the existing configuration-state fields; no new schema is introduced.
 
 **Audit result: HOLD — internal consistency review complete; owner acceptance pending.** Design-level metric mapping, central-first access, coverage/partial semantics and T01–T29 specification pass. Numeric fan-out/row-volume limits remain unmeasured for separately authorized MDB08 validation. Employee_ID global uniqueness remains NOT PROVEN/BLOCKED; Event_Hash writer/reader canonicalization remains an MDB07 prerequisite. F06-01–F06-14 remain 14 open / 0 closed; no test or source remediation is claimed. MDB06 remains In Progress — Design Only.
+
+## 18. Owner acceptance and package closure — 2026-12-26
+
+
+## WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+**Owner decision: ACCEPTED.** The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the documented residual risks and later-stage dependencies. WP-MDB06 is **Closed / Accepted — Design Complete**. This supersedes the audit-time HOLD / owner-acceptance-pending disposition.
+
+The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
+
+This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
