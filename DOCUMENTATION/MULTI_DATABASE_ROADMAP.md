@@ -795,6 +795,6 @@ Next: audit one bounded CENTRAL-only or single-Project read service before anoth
 
 The existing Projects.view and composite source-view permission checks remain before PROJECT resolution. Blank Project_ID is rejected before context creation. The PROJECT-local Progress_Updates snapshot is passed explicitly to the progress projection to prevent hidden legacy active-workbook evidence reads. Existing UI caller, response shape and progress/reporting calculations are preserved.
 
-Eleven checked-in Node regression cases were added. Eleven deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`. The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+Twelve checked-in Node regression cases were added. Twelve deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `31e0dea30dc541022160859db68f11b2b7990797` (source commit `8fb6c66c62e4e476fcd7fb1a94262bc5590729e6`). The endpoint also preserves legacy `yyyy-MM-dd` serialization for Date-valued source fields. The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit one additional bounded read-only service before another conversion. Do not batch-convert or reroute generic readers globally.
