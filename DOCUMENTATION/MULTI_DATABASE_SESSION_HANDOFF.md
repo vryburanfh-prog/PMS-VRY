@@ -991,3 +991,10 @@ MDB07-01 added `SOURCE_CODE/MultiDatabaseManifest.gs` and `tests/multi_database_
 Tests are authored but NOT RUN; no Actions workflow was triggered. Static evidence only. Next is executable verification of MDB07-01 at a known repository head. After that, MDB07-02 freezes the Event_Hash canonicalization and vectors. Do not begin the project resolver/provisioning changes as one broad change; retain the increment gates and the central authorization-before-open rule.
 
 No live Sheets/Drive operations, provisioning, trigger/email/snapshot/ledger actions, runtime/browser checks, performance testing, migration, merge, deployment or cutover were performed.
+
+
+### MDB07-01 mock verification note — 2026-12-26
+
+The actual `DatabaseSchema.gs` + `MultiDatabaseManifest.gs` source executed in an isolated V8 compatibility harness with a mocked `Utilities.computeDigest`. Approved CENTRAL/PROJECT totals and hashes matched; `abc` SHA-256 vector passed; PROJECT/CENTRAL snapshot headers were 14/18; retired presentation tables were absent; version tampering failed closed. Executable source contained no SpreadsheetApp/DriveApp/PropertiesService/CacheService/LockService/UrlFetchApp calls.
+
+Do not call the Node suite passed: `tests/multi_database_manifest.test.js` remains NOT RUN under native Node, and no GitHub Actions workflow was launched. MDB07-01 remains In Progress pending native suite execution and exact-head review.
