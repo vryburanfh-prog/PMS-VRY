@@ -716,3 +716,14 @@ The complete selected ten-suite set passes 81/81: manifest 7, Event_Hash 9, cont
 All four converted read services now reuse the branded/frozen CENTRAL request context established by `apiDispatch` or the direct-call guard through `getOrCreatePmsCentralRequestContext_()`. The helper bootstraps a context only when none exists, verifies that it is observable, and fails closed otherwise. This avoids duplicate CENTRAL database opens and authentication reads inside one request.
 
 The helper passes 6/6; the full authorization/current-user/API dispatch suite passes 21/21, including the same-context/one-CENTRAL-open integration assertion. The four service suites remain 24/24. The full eleven-suite selected compatibility set passes **88/88**. This is mocked compatibility evidence only; native Node and Apps Script runtime remain untested. Team Workload remains blocked pending global person-identity policy.
+
+
+
+
+### MDB07-06C allowlist inventory complete — next bootstrap read ownership follow-up
+
+The current 81-method dispatcher allowlist is mapped across 12 source modules with eight new static regression cases passing. The inventory records the permission gate for every method, the four PROJECT-context services, authenticated bootstrap/session routes, lifecycle exceptions and the intentional public tokenized deck route. One public non-allowlisted import-preview alias remains documented as a compatibility exception; it delegates to the Administrator-gated allowlisted target and is not used by the current UI.
+
+The 15-suite selected MDB07 set is 118/118 in the shared-global compatibility harness. MDB07-06A, 06B, 06D and 06C now have source/mock or audit evidence. Native/runtime/live/browser/Actions remain untested.
+
+Next bounded source task: route only the CENTRAL-owned display reads within `apiGetBootstrapData` (System_Settings, Users, Project_Assignments) through the explicit CENTRAL request context while preserving existing response/privacy/Users_Admin.view behavior. Do not redirect generic table readers globally. Resolve the import-preview alias in a separate decision.
