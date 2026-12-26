@@ -1427,3 +1427,14 @@ Audited `apiGetTeamWorkloadData(projectId)` and deliberately blocked conversion.
 The consolidated selected compatibility set passed **75/75** across ten suites: manifest 7, Event_Hash 9, context 11, authorization/resolver/page helper 14, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and dedicated page access 4. This is isolated V8 compatibility execution with mocked Node/Apps Script services, not native Node or Apps Script runtime evidence. The separate progress contract suite remains 10/12 in the compatibility harness due to two stale V7 schema/migration assertions.
 
 Native Node, Apps Script runtime, browser, live Sheets/Drive/Script Properties, GitHub Actions, migrations, merges, deployments and cutover remain unperformed.
+
+
+## 134. Full authorization / API dispatcher compatibility rerun — 2026-12-26
+
+The earlier note that six current-user/`apiDispatch` tests were excluded is superseded. The compatibility harness was corrected to emulate Apps Script's shared global namespace across .gs files; the prior harness evaluated each file in a separate function scope and did not resolve one cross-file Security.gs helper reference.
+
+With the corrected harness, all 20 checked-in authorization tests pass, including request-context privacy, duplicate/expired session handling, CENTRAL assignment-source failure, bearer-token request caching, and `apiDispatch` cleanup on both success and endpoint exception.
+
+The full ten-suite multi-database regression set now passes **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch 20, employee directory 6, explicit progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, and dedicated page access 4.
+
+This remains isolated V8 compatibility execution with mocked Node and Apps Script APIs, not native Node or deployed Apps Script runtime evidence. Native Node, browser, live Sheets/Drive/Script Properties, GitHub Actions and production operations remain unperformed.
