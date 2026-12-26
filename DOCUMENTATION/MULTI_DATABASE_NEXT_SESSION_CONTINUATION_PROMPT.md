@@ -784,3 +784,18 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit `apiExportPhase10ReconciliationReport(projectId)` independently. Do not batch-convert it with the read endpoint.
+
+
+## Latest continuation checkpoint — MDB07-07N Phase 10 reconciliation CSV PROJECT export (2026-12-26)
+
+`apiExportPhase10ReconciliationReport(projectId)` now resolves the selected PROJECT context after Procurement_Logistics.view and Financial_Monitoring.view checks. It reads Procurement_Logistics and Financial_Monitoring through typed PROJECT reads only.
+
+- Source commit: `49dd71efb781c6efd019fb1639161b6f7360814b`.
+- Test commit / source-test checkpoint: `f27be6cfe3604d2169b2906ea602bcb448a5c526`.
+- New test file: `tests/multi_database_phase10_reconciliation_project_export.test.js` (ten Node test cases).
+- Ten deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Phase 10 contracts derive from the PROJECT V2 role manifest; lock remains; physical row indexes remain for diagnostics.
+- Existing reconciliation issue classifications, metadata-only CSV privacy, escaping, row count, truncation/example cap and response fields remain. Blank/whitespace Project_ID fails before authorization; required read failures propagate.
+- Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit another read-only endpoint and all its UI/helper/permission/storage dependencies. Do not batch-convert.
