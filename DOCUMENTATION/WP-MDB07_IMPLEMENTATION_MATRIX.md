@@ -543,3 +543,15 @@ The endpoint is a visible-portfolio aggregation despite receiving an active Proj
 **Related candidate:** `apiGetProjectRegisterData(filters)` already uses typed CENTRAL/PROJECT contexts and explicit local progress evidence, fails closed on duplicate central Project_ID values, and returns explicit unavailable states. No duplicate conversion was created.
 
 Static audit only; no tests or live operations.
+
+
+## 35. MDB07 Bootstrap CENTRAL context read audit
+
+**Audit:** `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`  
+**Endpoint:** `apiGetBootstrapData()`  
+**UI caller:** `initApp()` in `SOURCE_CODE/index.html`  
+**Decision:** already CENTRAL-context-bound; no conversion required.
+
+The current authentication path establishes a branded CENTRAL/principal request context. Users, Auth_Sessions (bearer path), Role_Permissions and Project_Assignments are typed CENTRAL reads. System_Settings is also typed; only the explicitly allowlisted `enable_financial_module` setting is sent to the browser. The optional Users_Admin.view user list is redacted and exposes only a boolean password-login indicator, never credential hashes/salts or sessions. The UI checks bootstrap request sequence, sign-out state and auth-token continuity before accepting the response. No PROJECT DB is opened during bootstrap by design.
+
+Static audit only; no source or test changes.
