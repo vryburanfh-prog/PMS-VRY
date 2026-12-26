@@ -538,25 +538,42 @@ function summarizeProjectApprovals_(records, projectId) {
 
 
 function apiGetProjectOverviewData(projectId) {
-  const ctx = assertPermission_('Projects', 'view', projectId);
-  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Deliverables', 'Risks', 'Issues', 'Milestones', 'Weekly_Reports']);
   const pid = String(projectId || '').trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!pid) throw new Error('Project_ID is required.');
+
+  const centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const ctx = assertPermission_('Projects', 'view', pid);
+  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Deliverables', 'Risks', 'Issues', 'Milestones', 'Weekly_Reports']);
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralRequestContext.centralContext,
+    centralRequestContext.authenticatedUserContext,
+    pid,
+    'WBS_Schedule',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const centralProjectRows = globalThis.getPmsContextTableRecords_(centralRequestContext.centralContext, DB_CONFIG.TABS.PROJECTS) || [];
+  const projectMatches = centralProjectRows.filter(function (row) { return String(row.Project_ID || '').trim() === pid; });
+  if (!projectMatches.length) throw new Error('Project not found: ' + pid);
+  if (projectMatches.length !== 1) throw new Error('Project record is duplicated: ' + pid);
+  const project = projectMatches[0];
   if (!project || (isTruthySheetFlag_(project.Is_Archived) && !isPrivilegedProjectRole_(ctx.role))) throw new Error('Project not found or archived.');
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const rawSubWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const rawActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const progressEvidenceRows = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.PROGRESS_UPDATES) || [];
+  const mainWbs = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const rawSubWbs = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.SUB_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const rawActivities = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ACTIVITIES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const taskValidation = validateTaskParentChain_(pid, mainWbs, rawSubWbs, rawActivities);
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, rawSubWbs, rawActivities);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, rawSubWbs, rawActivities, progressEvidenceRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, rawSubWbs, rawActivities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
-  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const deliverables = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const risks = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const issues = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const milestoneRecords = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
-  const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS)
+  const weekly = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.WEEKLY_REPORTS)
     .filter(function (r) { return String(r.Project_ID || '').trim() === pid; })
     .map(normalizeWeeklyReportRecord_)
     .filter(function (r) { return r.Report_Status !== 'Voided'; });
@@ -619,7 +636,7 @@ function apiGetProjectOverviewData(projectId) {
   // Project Overview KPI consistent with that authorization contract. Other roles
   // must still hold the explicit Approvals.view permission.
   const canViewApprovals = ctx.isAdmin === true || Boolean(ctx.permissions && ctx.permissions.Approvals && ctx.permissions.Approvals.view === true);
-  const approvalSourceRecords = canViewApprovals ? getTableRecords_(DB_CONFIG.TABS.APPROVALS) : null;
+  const approvalSourceRecords = canViewApprovals ? globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.APPROVALS) : null;
   const approvalRecords = canViewApprovals
     ? approvalSourceRecords.filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; })
     : null;
