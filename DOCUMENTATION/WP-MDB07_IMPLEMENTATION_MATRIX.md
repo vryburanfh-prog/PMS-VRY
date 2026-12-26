@@ -580,3 +580,10 @@ The initial increment table above is superseded where it conflicts with the late
 The first source increment must remain pure/deterministic and have no Drive/Sheets side effects: implement and test the approved normalized payload fingerprint/request-key validation contract before any reservation or orchestration. Subsequent bounded increments may add typed CENTRAL reservation/journal writes, PROJECT initializer and independent verifier, event/outbox mutation integration, then existing API/UI wiring and reload-safe status recovery. Each stage requires failure-injection tests and exact source/test evidence. Do not create a generic active-workbook writer or use the full V8 template builder as the PROJECT initializer.
 
 No source or test changes were made by this matrix reconciliation.
+
+ 
+## MDB07-06E1 — Project Register request fingerprint — 2026-12-26
+
+| Increment | Source / tests | Evidence | Disposition / next gate |
+|---|---|---|---|
+| MDB07-06E1 | `SOURCE_CODE/ProjectProvisioningRequest.gs`; `tests/project_provisioning_request.test.js` | 22-field ordered V1 request contract; defaults and strict validation; versioned canonical JSON; pinned SHA-256 vector `e746769e5f8c8c5d27ef4e7a0005e69023a3bc507f4e77ec974b98ed8db69964`; six focused source checks passed; source syntax and no-forbidden-service scan passed. Eight native Node test cases authored but NOT RUN. | In Progress — source authored, native suite and evidence review pending. No API/UI integration or resource writes. Run the checked-in Node test and review exact diff before MDB07-06E2. |
