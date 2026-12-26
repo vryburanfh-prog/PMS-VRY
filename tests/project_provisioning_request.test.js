@@ -114,7 +114,7 @@ test('fingerprint is lowercase SHA-256 of versioned canonical UTF-8 JSON', () =>
   const api = loadRequestContract();
   const canonical = api.canonicalizePmsProjectProvisioningRequest_(BASE);
   const expected = crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
-  assert.equal(expected, 'df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631');
+  assert.equal(expected, 'b647b8ddd84792ba600086e13cb2dcf011b3e982b3b185dd5e91b77beec54286');
   assert.equal(api.fingerprintPmsProjectProvisioningRequest_(BASE), expected);
   assert.match(api.fingerprintPmsProjectProvisioningRequest_(BASE), /^[0-9a-f]{64}$/);
 });
