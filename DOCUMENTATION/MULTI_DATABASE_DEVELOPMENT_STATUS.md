@@ -1699,3 +1699,15 @@ Next: audit the system readiness/status endpoint independently; keep operational
 - Audit: `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. Static inspection only; no tests or live operations.
 
 **Next:** continue one bounded read endpoint at a time; keep portfolio aggregations deferred until identity/provenance contracts are accepted.
+
+
+## 36. MDB07 Project Employee Directory read audit — 2026-12-26
+
+- Audited `apiGetProjectEmployeeDirectory(projectId)` and its lazy responsible-person autocomplete UI caller.
+- Decision: already PROJECT-context-bound. It resolves the selected project using the CENTRAL request/authentication context and the `Team_Workload.view` gate, then reads only PROJECT `Team_Workload` through the typed context reader. No active-workbook or client-supplied spreadsheet-ID fallback remains.
+- The endpoint returns only name, employee ID and position; filtering and name grouping are confined to the selected Project. It does not merge employees across Projects.
+- UI response validation and stale-project protection are covered by existing F61 frontend alignment tests. Those tests were reviewed but not executed in this audit.
+- No source, test, permission, schema, data or live resource changes. No runtime/browser/Actions validation, migration, merge, deployment or cutover.
+- Audit: `DOCUMENTATION/WP-MDB07_PROJECT_EMPLOYEE_DIRECTORY_READ_AUDIT.md`.
+
+**Next:** continue auditing only remaining non-context-bound bounded read services; do not repeat already-context-bound endpoints or weaken the unresolved cross-Project employee identity/provenance blockers.
