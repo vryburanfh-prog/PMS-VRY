@@ -137,6 +137,70 @@ function getOrCreatePmsCentralRequestContext_() {
   return created;
 }
 
+
+function getPmsCentralAuthWritableTable_(centralContext, tableName) {
+  var central = assertPmsDatabaseContext_(centralContext, 'CENTRAL');
+  var allowed = ['Auth_Credentials', 'Auth_Sessions', 'Audit_Logs'];
+  var name = String(tableName || '').trim();
+  if (allowed.indexOf(name) === -1) throw new Error('CENTRAL_AUTH_TABLE_NOT_ALLOWED:' + name);
+  var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
+  var tab = manifest.tabs.find(function(item) { return item.name === name; });
+  if (!tab) throw new Error('CENTRAL_AUTH_TABLE_NOT_IN_MANIFEST:' + name);
+  var sheet = central.spreadsheet.getSheetByName(name);
+  if (!sheet) throw new Error('CENTRAL_AUTH_TABLE_UNAVAILABLE:' + name);
+  var lastColumn = sheet.getLastColumn();
+  if (lastColumn !== tab.headers.length) throw new Error('CENTRAL_AUTH_HEADER_COUNT_MISMATCH:' + name);
+  var headers = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0].map(function(value) {
+    return String(value == null ? '' : value).trim();
+  });
+  if (JSON.stringify(headers) !== JSON.stringify(tab.headers)) throw new Error('CENTRAL_AUTH_HEADER_MISMATCH:' + name);
+  return { context: central, sheet: sheet, headers: headers };
+}
+
+function withPmsCentralAuthWriteLock_(callback) {
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try { return callback(); }
+  finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function insertPmsCentralAuthRecord_(centralContext, tableName, record, idSpec) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('CENTRAL_AUTH_RECORD_INVALID');
+  return withPmsCentralAuthWriteLock_(function() {
+    var table = getPmsCentralAuthWritableTable_(centralContext, tableName);
+    var headers = table.headers;
+    Object.keys(record).forEach(function(key) {
+      if (headers.indexOf(key) === -1) throw new Error('CENTRAL_AUTH_FIELD_NOT_IN_SCHEMA:' + tableName + ':' + key);
+    });
+    var existing = getPmsContextTableRecords_(table.context, tableName);
+    var output = Object.assign({}, record);
+    if (idSpec) {
+      var idColumn = String(idSpec.idColumn || '').trim();
+      var prefix = String(idSpec.prefix || '').trim();
+      var padLength = Math.max(1, Number(idSpec.padLength) || 3);
+      if (!idColumn || headers.indexOf(idColumn) === -1 || !/^[A-Z][A-Z0-9_]*$/.test(prefix)) throw new Error('CENTRAL_AUTH_ID_SPEC_INVALID');
+      if (!String(output[idColumn] || '').trim()) {
+        var maxId = 0;
+        existing.forEach(function(row) {
+          var value = String(row[idColumn] || '').trim();
+          var prefixText = prefix + '-';
+          if (value.indexOf(prefixText) === 0) maxId = Math.max(maxId, Number(value.slice(prefixText.length)) || 0);
+        });
+        output[idColumn] = prefix + '-' + String(maxId + 1).padStart(padLength, '0');
+      }
+      if (existing.some(function(row) { return String(row[idColumn] || '').trim() === String(output[idColumn]).trim(); })) {
+        throw new Error('CENTRAL_AUTH_RECORD_ID_DUPLICATE:' + tableName + ':' + idColumn);
+      }
+    }
+    var rowValues = headers.map(function(header) {
+      return output[header] === undefined || output[header] === null ? '' : output[header];
+    });
+    table.sheet.getRange(table.sheet.getLastRow() + 1, 1, 1, headers.length).setValues([rowValues]);
+    return output;
+  });
+}
+
 function assertPmsPageAccess_(authenticatedUserContext, pageName) {
   var userContext = assertPmsAuthenticatedUserContext_(authenticatedUserContext);
   var pageKey = String(pageName || '').trim();
