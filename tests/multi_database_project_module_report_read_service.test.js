@@ -95,7 +95,7 @@ function makeHarness(options) {
     } },
     (moduleName, action, projectId) => {
       calls.push({ type: 'permission', moduleName, action, projectId });
-      if (opts.permissionError === action) throw new Error('PERMISSION_DENIED:' + action);
+      if (opts.permissionError === action || opts.permissionError === moduleName + ':' + action) throw new Error('PERMISSION_DENIED:' + moduleName + ':' + action);
       return ctx;
     },
     value => value === true || ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase()),
@@ -156,8 +156,8 @@ test('view and export permission checks precede PROJECT database resolution', ()
 });
 
 test('Project Progress retains its additional WBS_Schedule.view gate before PROJECT resolution', () => {
-  const h = makeHarness({ permissionError: 'view' });
-  assert.throws(() => h.endpoint('PRJ-1', 'Project Progress'), /PERMISSION_DENIED:view/);
+  const h = makeHarness({ permissionError: 'WBS_Schedule:view' });
+  assert.throws(() => h.endpoint('PRJ-1', 'Project Progress'), /PERMISSION_DENIED:WBS_Schedule:view/);
   assert.equal(h.calls.some(call => call.type === 'resolve'), false);
 });
 
