@@ -26,6 +26,13 @@ function createEndpointHarness(options) {
 
   const host = {
     AUTH_CALL_TOKEN_: 'test-bearer-token',
+    getOrCreatePmsCentralRequestContext_() {
+      const centralContext = this.resolveCentralDatabaseContext_();
+      const authenticatedUserContext = this.getPmsCentralAuthenticatedUserContext_(
+        centralContext, { token: String(this.AUTH_CALL_TOKEN_ || '') }
+      );
+      return { centralContext, authenticatedUserContext };
+    },
     resolveCentralDatabaseContext_() {
       calls.push({ step: 'central' });
       return centralContext;
