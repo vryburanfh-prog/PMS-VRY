@@ -160,6 +160,16 @@ test('JSON key normalization rejects NFC collisions and safely preserves __proto
   })), /EVENT_JSON_OBJECT_KEY_COLLISION/);
 });
 
+
+test('nested numeric-like JSON keys use lexical canonical order', () => {
+  const sandbox = loadEventIntegrity();
+  const event = Object.assign({}, BASE_EVENT, {
+    Updated_Value_JSON: '{"2":"two","10":"ten"}'
+  });
+  const canonical = sandbox.canonicalizePmsProjectEventEnvelope_(event);
+  assert.match(canonical, /"Updated_Value_JSON":\{"10":"ten","2":"two"\}/);
+});
+
 test('empty and non-array event sets are distinguished', () => {
   const sandbox = loadEventIntegrity();
   assert.deepEqual(sandbox.validatePmsProjectEventSet_([]), { valid: true, eventCount: 0, errors: [] });
