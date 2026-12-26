@@ -1438,3 +1438,12 @@ With the corrected harness, all 20 checked-in authorization tests pass, includin
 The full ten-suite multi-database regression set now passes **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch 20, employee directory 6, explicit progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, and dedicated page access 4.
 
 This remains isolated V8 compatibility execution with mocked Node and Apps Script APIs, not native Node or deployed Apps Script runtime evidence. Native Node, browser, live Sheets/Drive/Script Properties, GitHub Actions and production operations remain unperformed.
+
+
+## 137. MDB07-06A CENTRAL RPC request-context source increment — 2026-12-26
+
+Added the first global gateway transition source increment in `SOURCE_CODE/Security.gs`. Authenticated non-login `getCurrentUserContext_()` now resolves the configured CENTRAL context and uses the strict MDB07 central authentication/session/role/assignment logic. The request principal and CENTRAL context are held in a private frozen/non-enumerable object and shared across nested current-user/wrapper calls during one dispatcher execution. Existing consumers receive a JSON-safe legacy-compatible view without Spreadsheet handle or bearer token. Dispatcher entry and `finally` explicitly set/reset the token, cache and private request holder using `globalThis`.
+
+Added six dispatcher-lifecycle test cases to `tests/multi_database_authorization.test.js` (19 total): request context non-serialization, duplicate Token_Hash fail-closed, assignment source failure, same-request reuse, cleanup after success and cleanup after endpoint exception.
+
+**Verification disposition:** final full 19-case suite has not yet been recorded as PASS at exact current source/test HEAD. Keep 06A in progress until conclusive re-execution. Login/logout still use the legacy path and remain MDB07-06B; allowlist method-level authorization inventory is MDB07-06C; duplicate CENTRAL resolution in the three pilots is MDB07-06D. No generic data helper or domain endpoint was redirected in 06A.
