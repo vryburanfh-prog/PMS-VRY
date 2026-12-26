@@ -20,8 +20,8 @@
 
 | Increment | Scope | Planned source/test artifacts | Status | Evidence / limitations |
 |---|---|---|---|---|
-| MDB07-01 | Pure V9 CENTRAL/PROJECT role manifests, V2 SHA-256 and fail-closed validation | `SOURCE_CODE/MultiDatabaseManifest.gs`; `tests/multi_database_manifest.test.js` | In Progress | Canonical V2 totals/hashes reconstructed from accepted V8/V9 contracts; tests authored, not yet executed. |
-| MDB07-02 | Define deterministic immutable Event_Hash serialization and SHA-256 writer/reader test vectors | Event/outbox helper + dedicated test | Not Started | Must align mutation event envelope and OUTBOX_WM_V1; no claim of hash verification until writer and reader use same versioned canonicalizer. |
+| MDB07-01 | Pure V9 CENTRAL/PROJECT role manifests, V2 SHA-256 and fail-closed validation | `SOURCE_CODE/MultiDatabaseManifest.gs`; `tests/multi_database_manifest.test.js` | Mock cases PASS; native Node pending | 7 checked-in cases passed in compatibility harness; exact native Node checkout blocked by GitHub DNS. |
+| MDB07-02 | Freeze immutable Event_Hash canonicalization, SHA-256 and known vectors | `SOURCE_CODE/ProjectEventIntegrity.gs`; `tests/project_event_integrity.test.js`; decision record | Helper/vector tests PASS in compatibility harness; writer/reader integration pending | 8 cases passed; native Node pending; later writer/reader must call this shared helper. |
 | MDB07-03 | Trusted central config and immutable typed context primitives | New narrowly scoped infrastructure module + tests | Not Started | No storage access in the manifest increment. |
 | MDB07-04 | Central authentication/assignment/registry/journal/metadata gate and exact project resolver | Security/context layer + negative tests | Not Started | Must assert no PROJECT open on denied, stale, duplicate, incomplete or incompatible bindings. |
 | MDB07-05 | First read-only service conversion | Selected source service + two-project collision/isolation tests | Not Started | No write path until access and source snapshot contract passes. |
@@ -67,3 +67,16 @@ The current V8 source reports 30 tabs / 469 header positions. Existing `tests/da
 The checked-in `DatabaseSchema.gs` and `MultiDatabaseManifest.gs` source were executed together in an isolated V8 compatibility harness with a mocked `Utilities.computeDigest` implementation. The SHA-256 `abc` known vector passed. The builder returned valid CENTRAL (15/222, approved hash) and PROJECT (21/373, approved hash) manifests; PROJECT/CENTRAL `PMO_Snapshots` remained 14/18 headers respectively; retired Client Presentation tables were absent; and contract-version tampering was rejected. Static call inspection found no SpreadsheetApp, DriveApp, PropertiesService, CacheService, LockService or URL-fetch service calls in executable code.
 
 This is a focused mock execution of the actual manifest source, **not** execution of the checked-in Node test file or Google Apps Script runtime. The Node test file remains NOT RUN at a native Node runner. No Actions workflow was triggered. MDB07-01 remains In Progress pending native regression execution and review.
+
+
+## 6. MDB07-02 — Event_Hash canonicalization
+
+**Decision record:** `DOCUMENTATION/WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md`  
+**Source:** `SOURCE_CODE/ProjectEventIntegrity.gs`  
+**Tests:** `tests/project_event_integrity.test.js`
+
+Selected algorithm: `PMS_EVENT_SHA256_V1` — lowercase SHA-256 over UTF-8 canonical JSON for the exact ordered immutable event envelope. Required field order and normalization rules are frozen in the decision record. Mutation/delivery lifecycle fields are excluded from Event_Hash; Mutation_Status remains included in the separate MDB06 outer `OUTBOX_WM_V1` digest. No schema fields or status values were added.
+
+The source exposes the common canonicalizer/hash/verifier/set-validation functions for both future writer and reader paths. Redaction remains caller responsibility under MDB02; the helper does not inspect or redact arbitrary business payloads.
+
+Eight checked-in cases passed in an isolated V8 compatibility harness with mocked Node/Apps Script APIs, including the pinned base/Unicode SHA vectors, lifecycle exclusion, tamper and malformed-input rejection, duplicate identity/sequence, NFC key collision and `__proto__` safety. This is not native Node or Apps Script runtime evidence. No writer/outbox persistence or reader/watermark endpoint was integrated yet; those are later bounded increments and must reuse these helpers.
