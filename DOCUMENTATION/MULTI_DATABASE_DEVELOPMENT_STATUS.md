@@ -22,7 +22,7 @@
 | Intended storage model | Central registry + one database per project |
 | Application source modified after synchronized baseline | Yes — bounded MDB07 source increments only; no live schema/data changes |
 | Tests reviewed | 35 of 35 test files |
-| Tests run for this workstream | Isolated V8/mock compatibility evidence; native Node and live runtime not run |
+| Tests run for this workstream | Isolated V8/mock compatibility evidence plus focused native Node E1/E2 suites: 20/20 PASS on Node v22.16.0; broader exact-head suite, Apps Script and live runtime not run |
 | Live Google Sheets changed | No |
 | Migration/deployment/merge | Not authorized |
 
@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | Closed / Accepted — Design Only (owner accepted 2026-12-26) | Accepted portfolio aggregation/security design, access boundaries, partial-availability/freshness controls and residual-risk register | Accepted; design only | Use as approved MDB07 implementation baseline; numeric performance and runtime behavior remain untested until separately authorized MDB08 validation |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | Foundational MDB07-01–04 and MDB07-06; bounded read conversions MDB07-07C–07O; latest 07O focused check 14/14; 139 focused 07C–07O isolated V8 behavior checks in total (not a cumulative native Node run); four later audits: two deferred (System Readiness, Executive Dashboard) and two already context-bound (Bootstrap, Project Employee Directory). | Exit audit not started | Continue only within MDB07: finish bounded read/write integration and approved failure/idempotency coverage; then exact-head regression, security/isolation review and formal exit audit. Native Node and runtime gates remain open. |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | Foundational MDB07-01–04; MDB07-06E1 request contract (native Node 8/8 PASS) and MDB07-06E2 typed CENTRAL reservation/journal (native Node 12/12 PASS); bounded read conversions MDB07-07C–07O; latest 07O focused check 14/14; 139 focused 07C–07O isolated V8 behavior checks in total (not a cumulative native Node run); four later audits: two deferred (System Readiness, Executive Dashboard) and two already context-bound (Bootstrap, Project Employee Directory). | Exit audit not started | Continue only within MDB07: finish bounded read/write integration and approved failure/idempotency coverage; then exact-head regression, security/isolation review and formal exit audit. Native Node evidence is complete for E1/E2 only; broader exact-head regression, Apps Script and live runtime gates remain open. |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
