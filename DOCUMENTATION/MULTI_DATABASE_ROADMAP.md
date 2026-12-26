@@ -853,3 +853,14 @@ Duplicate CENTRAL IDs fail closed. Required resolution/source-read failures prop
 Thirteen checked-in Node regression cases were added. Thirteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `55779c41589e75c4acd51388a86e261364be6ff6` (source commit `575db35f25ba528726ccee1f92a9afcfb317e7fa`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: audit another bounded read-only service and its complete UI/helper/permission/storage dependencies before selecting a conversion.
+
+
+### MDB07-07M Procurement and Financial Project read — 2026-12-26
+
+`apiGetProcurementFinancialData(projectId)` now uses a registry-selected PROJECT context for Procurement_Logistics, Financial_Monitoring and Module. Existing Procurement_Logistics.view and Financial_Monitoring.view checks remain before resolution; whitespace-only Project_ID is rejected. The Phase 10 mutation lock remains around reads, normalization, summaries and diagnostics.
+
+Phase 10 storage contracts derive from the immutable PROJECT V2 role manifest. The shared `getPhase10WriteCompatibility_()` helper accepts an optional supplied contract without changing existing callers; schema diagnostics retain physical row indexes. Existing alias normalization, committed/budget/actual/variance/burn calculations, procurement summaries, Module filtering, response keys and permission capabilities remain.
+
+Twelve checked-in Node regression cases were added. Twelve deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `b5de8bf6a767265823ade8740713523b05bdfd63` (source commit `8c03a3d8af60dd0de1581418a28bd6d0503aba70`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: audit the Phase 10 reconciliation CSV export independently before conversion.
