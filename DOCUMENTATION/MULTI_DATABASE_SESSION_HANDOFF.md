@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `89580fee41b4a98983ee3edecc6727eabc313771`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1285,3 +1285,17 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** audit the Executive Dashboard / Team Workload portfolio aggregations for exact source coverage and employee identity. Do not group cross-Project records by Employee_Name or assume Employee_ID is globally unique.
+
+
+## 62. MDB07-07J — Typed context reader Date compatibility — 2026-12-26
+
+**Latest source/test checkpoint:** `89580fee41b4a98983ee3edecc6727eabc313771`.
+
+- `getPmsContextTableRecords_()` now converts Date-valued cells to legacy `yyyy-MM-dd` strings using the Apps Script project time zone.
+- Non-Date values, row indexes, blank-row omission, role ownership and header validation are unchanged.
+- Eight deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred.
+
+### Deferred cross-Project aggregations
+
+See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workload and Executive Dashboard require multi-Project source fan-out and a safe global employee identity contract; neither may merge people by name or assume Employee_ID is globally unique.
