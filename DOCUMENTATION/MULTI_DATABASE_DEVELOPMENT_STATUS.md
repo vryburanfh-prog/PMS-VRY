@@ -35,8 +35,8 @@
 | MDB03 — Access Layer Design | Closed / Accepted | Gates 1–10 passed; DR-01–DR-08 accepted; formal owner closure recorded | Accepted | Use accepted context/resolver design as MDB04 dependency; F01–F29 remain downstream remediation requirements |
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
-| MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07O 14/14 isolated V8 behavior checks; 07N 10/10; 07M 12/12; 07L 13/13; 07K 13/13; 07J 8/8; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB06 — Aggregation & Security | Closed / Accepted — Design Only (owner accepted 2026-12-26) | Accepted portfolio aggregation/security design, access boundaries, partial-availability/freshness controls and residual-risk register | Accepted; design only | Use as approved MDB07 implementation baseline; numeric performance and runtime behavior remain untested until separately authorized MDB08 validation |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | Foundational MDB07-01–04 and MDB07-06; bounded read conversions MDB07-07C–07O; latest 07O focused check 14/14; 139 focused 07C–07O isolated V8 behavior checks in total (not a cumulative native Node run); four later audits: two deferred (System Readiness, Executive Dashboard) and two already context-bound (Bootstrap, Project Employee Directory). | Exit audit not started | Continue only within MDB07: finish bounded read/write integration and approved failure/idempotency coverage; then exact-head regression, security/isolation review and formal exit audit. Native Node and runtime gates remain open. |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -90,7 +90,7 @@ Native Node checkout/test execution was blocked because the environment could no
 
 ## 7. Current blockers
 
-- WP-MDB01–WP-MDB06 are Closed / Accepted design packages.
+- WP-MDB01–WP-MDB06 are Closed / Accepted design packages. MDB06 closure was owner-accepted on 2026-12-26; the former In Progress row above is superseded.
 - WP-MDB07 remains In Progress — Controlled Source/Mock Implementation. MDB07-01–MDB07-04 foundational increments, MDB07-06 gateway/auth increments, MDB07-07A bootstrap CENTRAL reads, MDB07-07B project reference names and MDB07-07C Client project options are recorded in the implementation matrix.
 - MDB07-07C is limited to one CENTRAL-owned `Projects` read for the Client project selector. MDB07-07D is a single-Project Progress/Weekly Reports read using CENTRAL `Projects` plus PROJECT-owned progress/WBS tables. MDB07-07E is a CENTRAL-only User Administration read of `Auth_Credentials`, `Project_Assignments` and `Users`; MDB07-07F is a CENTRAL-only Role Access read of `Role_Permissions` and `Users`; MDB07-07G is a Project Overview composite read using CENTRAL `Projects` and PROJECT-owned execution/reporting tables. All use typed contexts; 07D and 07G pass PROJECT-local progress evidence explicitly into the calculation helpers.
 - The public non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` alias remains unchanged pending external compatibility confirmation.
@@ -1711,3 +1711,14 @@ Next: audit the system readiness/status endpoint independently; keep operational
 - Audit: `DOCUMENTATION/WP-MDB07_PROJECT_EMPLOYEE_DIRECTORY_READ_AUDIT.md`.
 
 **Next:** continue auditing only remaining non-context-bound bounded read services; do not repeat already-context-bound endpoints or weaken the unresolved cross-Project employee identity/provenance blockers.
+
+
+## Branch-wide tracking reconciliation — 2026-12-26
+
+The current branch-wide review reconciles the status table with the accepted WP-MDB06 decision and the latest WP-MDB07 audit records. The authoritative branch is `pms-multidb/project-isolated-databases`; verified HEAD at this checkpoint is `5eefbec23c7a3a232c055a45972549ffe3370332`. The source/test checkpoint remains `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe`; all commits after that checkpoint through the current HEAD are documentation-only. The branch is 36 commits ahead of that source/test checkpoint and 0 behind it.
+
+WP-MDB07 read-service evidence includes MDB07-07C through MDB07-07O and 139 focused isolated V8 behavior checks across those increments. These checks are separate endpoint-level compatibility executions, not a cumulative native Node suite. The checked-in Node suites were not run by Node, no GitHub Actions push run was returned for the source checkpoint or current documentation checkpoint, and no Apps Script/browser/live Google verification occurred.
+
+Four later audits clarify candidate disposition: System Readiness and Executive Dashboard conversions are deferred pending separate diagnostic/portfolio contracts; Bootstrap and Project Employee Directory are already context-bound and require no duplicate conversion. Project Register is also already context-bound. Team Workload and Alert Thresholds remain deferred pending a safe global employee identity and portfolio provenance contract.
+
+**Remaining WP-MDB07 exit work:** finish the approved bounded read/write integration scope, including writer/reader integration and required idempotency/failure-recovery evidence; run the required regression and security/isolation suites at an exact verified head; complete the criterion-by-criterion exit audit; and obtain owner acceptance. Do not close MDB07 based solely on read-service conversions or documentation audits. MDB08, PG-01, live validation, migration, deployment, merge and production cutover remain separately gated.
