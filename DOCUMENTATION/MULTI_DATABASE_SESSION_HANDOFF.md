@@ -1029,3 +1029,17 @@ Added the CENTRAL-only auth/assignment/permission layer and private PROJECT reso
 Token hashing now delegates to the existing `hashToken_()`; User_ID is canonical, email only fallback when blank; Assignment_Status is canonical, Is_Active only fallback when blank. Last_Operation_ID does not equal/replace the original Provisioning_Operation_ID.
 
 Final fixture and source hardening continued after initial mock tests. Do not claim the entire current resolver suite passed until rerun at exact current HEAD. Native Node/runtime and live Google resources remain untested. Next work: complete exact-head regression verification and review resolver diff, then only after that migrate a narrowly scoped read-only endpoint/service.
+
+
+## 43. Resolver hardening note — 2026-12-26
+
+Latest MDB07-04 source review must include:
+- `hashPmsAuthBearerToken_()` delegates to `hashToken_()`;
+- populated User_ID is authoritative; email is fallback only when assignment User_ID is blank;
+- Assignment_Status is authoritative over Is_Active;
+- registry Project_ID, Project_Database_ID, Spreadsheet_ID and Provisioning_Operation_ID are each globally unique;
+- the CENTRAL Projects record is unique;
+- provisioning journal Operation_Type / Request_Key / Request_Fingerprint are present and consistent; activation and terminal event must carry the same database/file identity; append-only activation retries are supported, but terminal success is unique;
+- authorization evidence is private branded context, not plain caller object.
+
+The current exact-head resolver suite must be executed/reviewed after these changes; earlier mock results refer to older revisions. Continue to keep page-level permission and endpoint-specific checks at their server-side service boundary before resolver invocation. No page-specific endpoint or generic CRUD conversion is claimed yet.
