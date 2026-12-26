@@ -353,3 +353,19 @@ Existing Client-only role restriction, `Projects.view` check, assigned Project_I
 Seven focused Node test cases were added. The committed endpoint source was compiled and exercised in an isolated V8 compatibility harness with mocked request-context and table readers: **8/8 behavior checks passed** at `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`. This does not mean the checked-in Node test file ran under Node. Native checkout/test execution was blocked by DNS resolution for `github.com`; no GitHub Actions run was returned.
 
 No schema, manifest, permissions, API response, UI caller, persisted record or live database changed. The prior selected 129/129 baseline was not rerun cumulatively. Continue with a separate static audit before selecting another service; no bulk conversion or global reader reroute.
+
+
+## 22. MDB07-07D — Progress and Weekly Reports PROJECT read service
+
+**Decision:** `WP-MDB07_PROGRESS_WEEKLY_REPORTS_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProgressAndWeeklyReports(projectId)`  
+**UI caller:** Project Progress / Weekly Reports loader in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_progress_weekly_reports_read_service.test.js`
+
+The endpoint is a bounded single-Project read service. It now obtains the request-scoped CENTRAL context, retains Progress.view and WBS_Schedule.view checks, resolves the registry-selected PROJECT context, and reads CENTRAL Projects plus PROJECT Progress_Updates, optional Weekly_Reports, Module, Activity and Task through typed context readers.
+
+The source audit found and closed a hidden context leak: the WBS progress projection and task progress calculation can use a generic Progress_Updates fallback when the evidence array is omitted. The endpoint now passes the same PROJECT-local Progress_Updates snapshot explicitly to both calculation paths. The endpoint also rejects blank/whitespace Project_ID values before CENTRAL context creation and fails closed on duplicate CENTRAL Project_ID rows.
+
+Nine focused Node test cases were added. The committed endpoint source passed **10/10 deterministic behavior checks** in an isolated V8 compatibility harness at `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`. The checked-in Node test file was not run under Node; checkout was blocked by DNS resolution for `github.com`. No Actions run was returned.
+
+The existing UI caller, response keys, Project Team Member log filtering, optional Weekly_Reports permission and progress calculations remain unchanged. No schema, manifest, permissions, live data, runtime or deployment operation occurred. The prior selected 129/129 MDB07 baseline was not rerun cumulatively.
