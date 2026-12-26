@@ -44,3 +44,6 @@ The multi-database workstream remains isolated on `pms-multidb/project-isolated-
 
 
 - **WP-MDB07 Executive Dashboard audit:** `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md` — deferred conversion due unresolved cross-Project identity and portfolio provenance requirements. Project Register already uses typed contexts; no duplicate conversion.
+
+
+- **WP-MDB07 Bootstrap audit:** `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md` — confirms `apiGetBootstrapData()` already uses typed CENTRAL context reads and returns only allowlisted/redacted bootstrap data; no duplicate conversion.
