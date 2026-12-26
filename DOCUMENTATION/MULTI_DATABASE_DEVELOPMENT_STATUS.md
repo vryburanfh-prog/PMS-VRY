@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07H 12/12 isolated V8 behavior checks; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07I 14/14 isolated V8 behavior checks; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -1579,3 +1579,16 @@ Next: statically audit one bounded read-only service before another conversion; 
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 Next: statically audit one bounded read-only service before another conversion; do not batch-convert.
+
+
+## 148. MDB07-07I — Portfolio multi-Project context aggregation — 2026-12-26
+
+- Converted `apiGetPortfolioData(filters)` to typed CENTRAL/PROJECT reads. CENTRAL owns Projects; each visible PROJECT context owns Module, Activity, Task, Progress_Updates, Milestones, Risks, Issues and Deliverables.
+- Preserved Portfolio.view/composite source-view gates, assignment visibility, filters, archive policy, response structure and KPI calculations. Duplicate CENTRAL Project_ID fails closed. Project resolution and required source-read failures abort the aggregate rather than silently undercounting visible projects.
+- Passed each Project's local Progress_Updates evidence into its WBS progress projection. Per-Project calculation unavailability continues to suppress average portfolio progress.
+- Normalized includeArchived once for both privilege gate and filtering; preserved legacy date serialization.
+- Added fourteen Node test cases; 14/14 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b` (source commit `cd4d2eecafa954d6354412d0b67b83d9873d717f`).
+- Native Node test runner was not executed; checkout failed on DNS resolution for `github.com`. No Actions run was returned. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+Next: audit a remaining multi-Project aggregation and its person identity/source coverage; do not mechanically convert employee roll-ups by name.
