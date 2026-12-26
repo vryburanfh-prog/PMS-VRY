@@ -497,3 +497,16 @@ Three project read-only endpoints are now context-bound and tested: employee dir
 The next bounded target is documented in `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`. The legacy `apiDispatch` and direct wrappers still authenticate through `getCurrentUserContext_()` and `getMasterSpreadsheet_()`, which currently use `SpreadsheetApp.getActiveSpreadsheet()`. The converted endpoints then perform a second CENTRAL auth/resolver pass. Other legacy discrepancies include duplicate token-hash acceptance, swallowed assignment-source errors, email-over-User_ID assignment matching, and runtime `ensureHybridAuthTables_()` calls during login.
 
 **Do next:** prepare the focused gateway transition design and tests, not code conversion yet. Define one private CENTRAL authenticated request context per dispatch; exact unique session validation; fail-closed Users/Role_Permissions/Project_Assignments reads; preserved allowlist/login/logout exceptions and endpoint-specific authorization; no active workbook fallback; clean request-context teardown; and zero PROJECT opens on all auth/permission failures. Do not weaken or remove direct-call guards. Keep gateway implementation separate from further endpoint conversion. No gateway source changes have been made.
+
+
+## Next implementation gate — MDB07-06 global RPC gateway transition
+
+The static audit and target plan are complete:
+- `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`
+- `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`
+
+Do not start by changing `getMasterSpreadsheet_()` or generic `getTableRecords_()`. That would redirect unconverted project-owned domain reads into CENTRAL and break storage ownership. Do not remove authentication wrappers or endpoint-specific permission checks.
+
+The proposed implementation is split into MDB07-06A (central request principal per authenticated dispatch), 06B (password/Google login and logout session lifecycle in CENTRAL with no runtime schema repair), 06C (method-level allowlist/page/module/action authorization inventory), and 06D (reuse the request context in the three existing pilots). First create focused tests for dispatcher allowlist, success/failure context cleanup, active-workbook non-use, strict unique session, assignment-source fail-closed and permission checks. Then make the smallest source increment. No bulk rewrite and no fourth endpoint conversion in the same step.
+
+Current three read-only pilots have 64/64 dedicated multi-database compatibility cases passing. Native Node, Apps Script runtime, browser, live Google resources, Actions and production deployment remain untested/not performed.
