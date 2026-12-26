@@ -138,3 +138,19 @@ Regression coverage was added for zero PROJECT opens on authentication, module-p
 **Verification limitation:** this latest hardened resolver/test revision has not yet been conclusively rerun as a complete checked-in suite at the current exact HEAD. Earlier mock checks on a prior resolver revision do not certify the final changes. Native Node and Apps Script runtime remain NOT TESTED. Do not close MDB07-04 until its full tests execute and all final changes are reviewed. No existing app endpoint or generic storage helper has been migrated yet.
 
 No live Google resources, Script Properties, permissions, trigger/email/snapshot/ledger actions, migration, deployment or merge were performed.
+
+
+## 12. MDB07-04 final hardening and verification gate — 2026-12-26
+
+The resolver and test fixtures now include:
+- exact compatibility with the legacy `hashToken_()` bearer hash;
+- populated User_ID precedence, email fallback only when User_ID is blank;
+- Assignment_Status precedence over legacy Is_Active;
+- unique Project_ID, Project_Database_ID, Spreadsheet_ID and Provisioning_Operation_ID registry bindings;
+- exactly one CENTRAL Projects record;
+- consistent Operation_Type / Request_Key / Request_Fingerprint for all provisioning journal steps;
+- same database/file identity in the activation and terminal success steps;
+- tolerance of append-only activation retries while requiring one final terminal success; and
+- private branded authorization evidence in the returned PROJECT context.
+
+The latest regression source adds negative and positive cases for token parity, conflicting User_ID/email, legacy email-only rows, binding collisions and no-open behavior. The full final suite after these edits is **not yet recorded as passed at the current exact HEAD**. MDB07-04 remains open. No existing API or generic CRUD path has been converted.
