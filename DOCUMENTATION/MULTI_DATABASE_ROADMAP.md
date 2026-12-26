@@ -809,3 +809,14 @@ Project Progress passes the full PROJECT Progress_Updates snapshot explicitly to
 Twelve checked-in Node regression cases were added. Twelve deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `4208742d9a7ae5510ebcede2ea2414e9c9874d5d` (source commit `28cc8ecf6e5ed8e32250fb712aa4eacf8307bfe5`). The checked-in Node test file was not run under Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit one additional bounded read-only service before another conversion. Do not batch-convert or reroute generic readers globally.
+
+
+### MDB07-07I Portfolio multi-Project context aggregation — 2026-12-26
+
+`apiGetPortfolioData(filters)` now reads CENTRAL Projects and resolves each visible Project independently for PROJECT-owned Module, Activity, Task, Progress_Updates, Milestones, Risks, Issues and Deliverables. Existing Portfolio.view/composite source permissions, assignment visibility, filters, archive policy, KPIs, progress semantics and response contract are preserved.
+
+Each Project's own Progress_Updates snapshot is passed explicitly to its WBS projection. Resolution or required source-read failure aborts the aggregate rather than silently undercounting visible projects. Calculation-level progress unavailability retains its per-project marker and suppresses the portfolio average. includeArchived is normalized once for both privilege and filtering; Date serialization remains legacy-compatible.
+
+Fourteen checked-in Node regression cases were added. Fourteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b` (source commit `cd4d2eecafa954d6354412d0b67b83d9873d717f`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: statically audit the Executive Dashboard and Team Workload cross-Project aggregations; keep person identity and source coverage explicit and do not merge employees by name.
