@@ -1386,3 +1386,14 @@ Static screening recorded in `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md
 - Schedule Risk was deferred: Safe Phase 15 row adapters and storage alias ownership require separate helper tracing.
 
 The current three read-only endpoint pilots remain intact. Next bounded design/audit target: the legacy global RPC authentication gateway transition, kept separate from any endpoint conversion. No code changed in this screening increment.
+
+
+## 135. MDB07 global RPC authentication gateway audit — 2026-12-26
+
+Completed a static review of `apiDispatch`, `installApiAuthenticationGuards_`, `getCurrentUserContext_`, `getCurrentUserContextUncached_`, `findValidAuthSession_`, `buildAuthenticatedUserContext_`, login/logout and the `PMS_SERVER_RUN` browser adapter.
+
+Main finding: the global dispatcher and direct-call wrappers still use legacy authentication reads through `getMasterSpreadsheet_()`, which currently resolves `SpreadsheetApp.getActiveSpreadsheet()`. The new CENTRAL/PROJECT context resolver is called only from the three converted service endpoints, after this legacy pre-auth check. The entire dashboard is therefore not yet CENTRAL-authoritative.
+
+Additional findings: legacy session lookup uses the first token-hash match instead of enforcing uniqueness; assignment source errors are logged and swallowed; legacy assignment matching uses email OR User_ID; and password/Google login calls `ensureHybridAuthTables_()`, which can create/extend authentication tabs at runtime.
+
+Created `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` with the proposed request-context lifecycle, direct-call/login/logout handling, permission-preservation requirements and test gates. No gateway source, test, schema, workflow or runtime file was changed by this audit. Gateway implementation remains NOT STARTED.
