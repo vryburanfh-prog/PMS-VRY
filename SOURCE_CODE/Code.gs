@@ -7963,9 +7963,13 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
   var ctx = assertPermission_('Projects', 'view', pid || null);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']);
 
-  var allProjs = (typeof safePhase11Records_ === 'function')
-    ? safePhase11Records_(resolvePhase11TabName_('projects'))
-    : [];
+  var centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  var centralContext = centralRequestContext.centralContext;
+  var allProjs = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.PROJECTS) || [];
+  var allProjectIds = allProjs.map(function(project) { return String(project.Project_ID || '').trim(); }).filter(Boolean);
+  if (allProjectIds.some(function(projectId, index) { return allProjectIds.indexOf(projectId) !== index; })) {
+    throw new Error('CENTRAL_PROJECT_ID_DUPLICATE');
+  }
   var projectMap = {};
   var visibleIds = new Set();
 
@@ -7986,7 +7990,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Activity',
       label: 'WBS Task',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
+      tableName: resolvePhase15TabName_('sub_wbs'), rows: [],
       idField: 'Sub_WBS_ID',
       titleField: 'Task_Name',
       // Activity schema-v7 baseline dates are authoritative; legacy aliases and actual dates remain fallbacks.
@@ -7999,7 +8003,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Milestones',
       label: 'Milestone',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [],
+      tableName: resolvePhase15TabName_('milestones'), rows: [],
       idField: 'Milestone_ID',
       titleField: 'Milestone_Name',
       startFields: ['Baseline_Date', 'Start_Date'],
@@ -8011,7 +8015,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Deliverables',
       label: 'Deliverable',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
+      tableName: resolvePhase15TabName_('deliverables'), rows: [],
       idField: 'Deliverable_ID',
       titleField: 'Deliverable_Name',
       startFields: ['Start_Date'],
@@ -8023,7 +8027,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Permits',
       label: 'Permit',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [],
+      tableName: resolvePhase15TabName_('permits'), rows: [],
       idField: 'Permit_ID',
       titleField: 'Permit_Name',
       startFields: ['Submitted_Date', 'Start_Date'],
@@ -8033,6 +8037,28 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
       statusField: 'Status'
     }
   ];
+
+  // Resolve each visible Project independently; never read another Project's tables
+  // through a shared active-workbook context.
+  visibleIds.forEach(function(projectId) {
+    var projectContext = globalThis.resolveProjectDatabaseContext_(
+      centralContext,
+      centralRequestContext.authenticatedUserContext,
+      projectId,
+      'WBS_Schedule',
+      'view'
+    );
+    globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+    specs.forEach(function(spec) {
+      var projectRows = globalThis.getPmsContextTableRecords_(projectContext, spec.tableName) || [];
+      projectRows.forEach(function(row) {
+        if (String(row.Project_ID || '').trim() !== projectId) return;
+        var copy = Object.assign({}, row);
+        delete copy._rowIndex;
+        spec.rows.push(copy);
+      });
+    });
+  });
 
   var items = [];
 
