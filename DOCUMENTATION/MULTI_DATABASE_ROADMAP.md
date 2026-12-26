@@ -842,3 +842,14 @@ Duplicate CENTRAL IDs fail closed. Required project resolution/source-read failu
 Thirteen checked-in Node regression cases were added. Thirteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `38dffc1c0caca8730c9175a4316ce5310d245bac` (source commit `2d6e6d52239567afffde0bdaa3fbc7434077fc10`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: audit Cross-Module Work separately before selecting another conversion.
+
+
+### MDB07-07L Cross-Module Work multi-Project read — 2026-12-26
+
+`apiGetCrossModuleWorkData(activeProjectId, options)` now reads CENTRAL Projects and resolves each visible Project independently for PROJECT-owned Activity, Milestones, Deliverables and Permits. Existing privileged management, Projects.view and composite source-view gates remain. Assigned/global visibility, activeProjectId input behavior, module mappings, date/owner/progress selection, done-status/risk-state calculations, lookahead and response behavior remain unchanged.
+
+Duplicate CENTRAL IDs fail closed. Required resolution/source-read failures propagate rather than silently returning empty arrays. Legacy Phase 11/15 active-workbook source helpers are removed from the endpoint.
+
+Thirteen checked-in Node regression cases were added. Thirteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `55779c41589e75c4acd51388a86e261364be6ff6` (source commit `575db35f25ba528726ccee1f92a9afcfb317e7fa`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: audit another bounded read-only service and its complete UI/helper/permission/storage dependencies before selecting a conversion.
