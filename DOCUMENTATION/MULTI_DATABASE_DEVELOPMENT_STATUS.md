@@ -1320,3 +1320,12 @@ The server-side resolver reads identity/session/role permission/assignment only 
 Compatibility corrections: use existing `hashToken_()`; User_ID is canonical when present and email is a legacy fallback only when User_ID is blank; Assignment_Status overrides Is_Active; Last_Operation_ID remains distinct from Provisioning_Operation_ID; Administrator does not bypass registry state; failed CENTRAL assignment reads remain unavailable, not empty.
 
 The final test fixtures were aligned to the journal contract and added negative cases for reused provisioning-operation bindings and canonical assignment precedence. **Final full-suite verification is pending at the exact current HEAD.** Earlier mock checks were against an earlier resolver revision and are not used to claim final pass. Native Node / Apps Script runtime not run; Actions were not triggered. No live properties, spreadsheet, Drive or permissions were touched. No existing endpoint or generic CRUD path has been converted.
+
+
+## 130. MDB07-04 resolver hardening and final verification gate — 2026-12-26
+
+Further hardening aligned the resolver with the legacy authentication/assignment contracts and strengthened multi-database binding integrity. The new auth helper delegates to `hashToken_()`; a populated User_ID is authoritative and email is fallback only for a blank User_ID; Assignment_Status overrides Is_Active. The registry is globally unique by Project_ID / Project_Database_ID / Spreadsheet_ID / Provisioning_Operation_ID and the matching central Projects row must be unique. Provisioning journal evidence now requires a consistent operation type, request key and fingerprint, with activation and terminal records bound to the same database/file. Activation retries remain append-only and non-destructive.
+
+The PROJECT context factory requires branded authorization evidence and a complete latest-operation ID, while retaining the distinction between latest-operation and original provisioning-operation IDs. Regression fixtures were expanded for these rules.
+
+**Current disposition:** MDB07-04 implementation and test source are in the branch, but final full-suite pass is not recorded after the latest changes. Do not claim the resolver increment complete yet. Native Node and Apps Script runtime are not tested. No GitHub Actions or live Google resource operations were performed.
