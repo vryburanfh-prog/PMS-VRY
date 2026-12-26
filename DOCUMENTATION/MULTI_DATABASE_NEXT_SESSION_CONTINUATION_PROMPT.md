@@ -607,3 +607,18 @@ The reference-name endpoint reads CENTRAL Projects and only PROJECT Module, Acti
 Bootstrap now uses explicit CENTRAL context reads for System_Settings, Users, Project_Assignments and Auth_Credentials; its five focused tests pass. Current selected MDB07 baseline: **129/129 across 17 suites**, all isolated compatibility/mock tests. Native/runtime/browser/live/Actions remain untested.
 
 Next bounded task: static audit one more read-only service with a strictly bounded single-project table set. Avoid composite/portfolio fan-out. Keep `apiPreviewDatabaseImportFromGoogleSheet` unchanged pending external compatibility confirmation. Do not change generic table readers globally.
+
+
+## Latest continuation checkpoint — MDB07-07C Client Project Options CENTRAL read (2026-12-26)
+
+The Client project selector endpoint `apiGetClientProjectOptions()` now uses the existing request-scoped CENTRAL context and reads CENTRAL `Projects` through `getPmsContextTableRecords_()`. Existing Client-only role restriction, Projects.view check, assignment filter/recheck, archived-project exclusion, response structure, selected fields and UI caller are unchanged. The endpoint does not open any PROJECT database.
+
+- Source commit: `fb8409d709a325e2d9c60c504eda0287455e7299`.
+- Checked-in test commit / source-test checkpoint: `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`.
+- New test file: `tests/multi_database_client_project_options_read_service.test.js` (seven Node test cases).
+- Eight deterministic behavior checks against the committed endpoint source passed in an isolated V8 compatibility harness.
+- Native Node execution of the checked-in test file: NOT RUN. The environment could not resolve `github.com` for repository checkout. No Actions run was returned.
+- The prior 129/129 selected MDB07 baseline is historical and was not rerun cumulatively at this head.
+- No live Apps Script, browser, Script Properties, Sheets, Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit one more narrowly bounded read-only service. Trace the exact UI caller, permission/page/action gates, all direct and hidden helper reads, table ownership, response contract and cross-project implications. Do not batch-convert, reroute generic readers globally, change Team Workload identity semantics, or remove the public import-preview alias. Keep zero-cost and branch isolation.
