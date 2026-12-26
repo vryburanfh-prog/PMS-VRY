@@ -679,10 +679,10 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 
 `apiGetProjectOverviewData(projectId)` is now converted to typed CENTRAL/PROJECT reads. CENTRAL owns `Projects`; the selected PROJECT database owns `Module`, `Activity`, `Task`, `Progress_Updates`, `Deliverables`, `Risks`, `Issues`, `Milestones`, `Weekly_Reports`, and conditionally `Approvals`.
 
-- Source commit: `f6151a673215a143162bdf5e5d6970af9b021770`.
-- Test commit / source-test checkpoint: `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`.
-- New test file: `tests/multi_database_project_overview_composite_read_service.test.js` (eleven Node test cases).
-- Eleven deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Source commit: `8fb6c66c62e4e476fcd7fb1a94262bc5590729e6`.
+- Test commit / source-test checkpoint: `31e0dea30dc541022160859db68f11b2b7990797`.
+- New test file: `tests/multi_database_project_overview_composite_read_service.test.js` (twelve Node test cases).
+- Twelve deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness, including preservation of legacy `yyyy-MM-dd` date serialization.
 - Checked-in Node test file and native Node runner: NOT RUN. No Actions run was returned; native checkout remains unavailable due GitHub DNS resolution.
 - Existing Projects.view and composite source-view checks remain before PROJECT resolution; blank Project_ID is rejected before context creation.
 - PROJECT-local Progress_Updates snapshot is passed explicitly to the progress projection, preventing hidden generic-reader fallback. Approvals remains conditional on Administrator or Approvals.view.
