@@ -404,3 +404,14 @@ MDB07-02 Event_Hash: added `ProjectEventIntegrity.gs` and eight checked-in regre
 The helpers are not yet wired to business mutation writers, central ingestion, or portfolio watermark readers. Future writer/reader code must call the shared canonicalizer and verifier. Next bounded work: audit the MDB03 finding map and implement central configuration plus typed server-side context primitives, with no PROJECT open before central authentication, assignment/permission and registry gates. Do not jump directly to bulk endpoint conversion or provisioning.
 
 No live Sheets/Drive operations, data migration, trigger/email/snapshot/ledger action, runtime/browser verification, merge, deployment or cutover occurred.
+
+
+## Latest checkpoint — MDB07-03 trusted context foundation added (2026-12-26)
+
+New source/test: `SOURCE_CODE/MultiDatabaseContext.gs` / `tests/multi_database_context.test.js`. Decision: `WP-MDB07_CONTEXT_PRIMITIVES_DECISION.md`.
+
+Ten checked-in context tests passed in the isolated compatibility harness. CENTRAL config is from `PMS_CENTRAL_SPREADSHEET_ID`, and the resolver validates exact V9/CENTRAL V2 physical tab/header structure. Contexts are frozen, private-branded and non-enumerable. PROJECT context factory checks matching ACTIVE/VERIFIED/SUCCEEDED registry, local V2 metadata, spreadsheet binding, terminal provisioning journal and same-project authorization evidence. Provisioning Operation_ID is checked independently from Last_Operation_ID because the latter may advance.
+
+**Next:** implement the central-only authorization and registry reader plus fail-closed Project resolver. Tests must count PROJECT open calls and prove no open on unauthenticated/unauthorized/assignment-denied, missing/duplicate registry, SUSPENDED/FAILED/UNKNOWN/ACTIVATING, stale/unverified, wrong hash/metadata, missing terminal journal or mismatched project binding. The resolver must authorize before reading registry as designed and open only the exact Spreadsheet_ID returned by the validated unique CENTRAL registry row. No client Spreadsheet_ID, active-workbook fallback or Administrator bypass.
+
+Native Node and Apps Script runtime remain untested; no live operation or Actions trigger occurred.
