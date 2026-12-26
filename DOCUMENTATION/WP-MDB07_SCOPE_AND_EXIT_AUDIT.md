@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names and MDB07-07C Client project options; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options and MDB07-07D Progress/Weekly Reports; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C endpoint source 8/8 isolated V8 behavior checks; checked-in Node suite and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8 and MDB07-07D 10/10 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -318,3 +318,18 @@ The cumulative selected MDB07 compatibility baseline is **129/129 across 17 suit
 - The prior 129/129 selected MDB07 baseline was not rerun cumulatively at this head.
 
 **Next:** statically audit one bounded read-only service and all hidden helper/UI/permission/storage dependencies before selecting another conversion. Do not bulk-convert or change generic readers globally.
+
+
+## 13. MDB07-07D — Progress and Weekly Reports PROJECT read service — 2026-12-26
+
+- `apiGetProgressAndWeeklyReports(projectId)` is now bound to the request-scoped CENTRAL context and registry-selected PROJECT context.
+- CENTRAL owns `Projects`; PROJECT owns `Progress_Updates`, optional `Weekly_Reports`, `Module`, `Activity` and `Task`. All reads use typed context readers.
+- Existing `Progress.view` and `WBS_Schedule.view` gates are preserved before PROJECT resolution; Weekly_Reports remains conditional on its existing view permission.
+- The local Progress_Updates snapshot is explicitly passed into WBS projection and task progress calculation, closing the hidden legacy active-workbook evidence fallback.
+- Blank/whitespace Project_ID is rejected before CENTRAL context creation; duplicate CENTRAL Project_ID matches fail closed.
+- Existing response contract, UI caller, Project Team Member log filtering and calculation semantics remain unchanged.
+- Nine Node test cases added; 10/10 deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`. Checked-in Node tests were not run by Node.
+- Native Node, Apps Script runtime, browser, live Google resources and Actions remain unverified; no migration, merge, deployment or cutover occurred.
+- The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+
+**Next:** statically audit one bounded read-only service and its full UI/helper/permission/storage dependency set before any next conversion.
