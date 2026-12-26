@@ -1081,3 +1081,12 @@ Converted the existing `apiGetProjectWbsAndSchedule(projectId)` to resolve CENTR
 Task effective actual progress now comes from `progressProjection.activityProgressById`; this reuses the evidence-aware projection and avoids a second helper call with a possible legacy global fallback. Existing WBS response, hierarchy, progress/dependency integrity and UI caller are preserved.
 
 Six tests pass. The two-project test deliberately reuses local Module/Activity/Task/Dependency IDs and checks that results remain project-specific. The consolidated dedicated multi-database suites now pass 64/64 in the isolated compatibility harness. Native Node / Apps Script runtime, browser and live Google operations remain untested. The global dispatcher/direct-call legacy auth pre-check remains; this is not a gateway migration.
+
+
+## 47. Next read-only endpoint screening — 2026-12-26
+
+Read `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`.
+
+No fourth read endpoint was converted. Project Overview was too broad (ten source tables/composite permissions); Team Workload remains blocked by NOT PROVEN global Employee_ID uniqueness and the forbidden name fallback; Project Register requires complete portfolio fan-out/coverage semantics; Schedule Risk needs a Phase 15 adapter/helper ownership map.
+
+Keep the three current pilots as bounded examples. The next planned audit is the legacy global RPC authentication gateway transition, without changing it in the audit stage and without combining that work with another endpoint conversion.
