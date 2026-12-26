@@ -281,5 +281,5 @@ test('PROJECT context factory does not accept unresolved timestamps or mismatche
 
   assert.throws(() => sandbox.createPmsProjectDatabaseContext_(
     buildValidProjectDescriptor(sandbox, central, { authorization: { projectId: 'PRJ-OTHER' } })
-  ), /PROJECT_AUTHORIZATION_EVIDENCE_REQUIRED/);
+  ), /PROJECT_AUTHORIZATION_EVIDENCE_INVALID/);
 });
