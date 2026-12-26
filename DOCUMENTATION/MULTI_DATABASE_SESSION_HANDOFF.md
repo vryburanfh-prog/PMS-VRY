@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `31e0dea30dc541022160859db68f11b2b7990797`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `4208742d9a7ae5510ebcede2ea2414e9c9874d5d`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1257,3 +1257,17 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred. Prior 129/129 selected MDB07 baseline not rerun cumulatively.
 
 **Next:** statically audit one bounded read-only service with complete UI/helper/permission/storage trace. Keep one increment at a time.
+
+
+## 60. MDB07-07H — Project Module Report read/export — 2026-12-26
+
+**Latest source/test checkpoint:** `4208742d9a7ae5510ebcede2ea2414e9c9874d5d`.
+
+- `apiGetProjectModuleReportData(projectId, moduleKey)` now uses CENTRAL `Projects` and the selected PROJECT source table via typed contexts.
+- Existing module view/export checks and Project Progress WBS_Schedule.view gate remain before PROJECT resolution. The supported module map and report response/UI contract are unchanged.
+- Project Progress passes the full PROJECT Progress_Updates evidence snapshot explicitly to the progress projection while preserving the Project Team Member output filter.
+- Procurement/Financial report normalization now uses the PROJECT V2 manifest-derived contract; no active-workbook helper remains in this endpoint. Alias normalization and the Phase 10 mutation lock remain.
+- Twelve deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** statically audit one bounded read-only service and all UI/helper/permission/storage dependencies before another conversion.
