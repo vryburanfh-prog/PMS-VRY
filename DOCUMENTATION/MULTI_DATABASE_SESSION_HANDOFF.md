@@ -1365,3 +1365,10 @@ See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** audit system readiness/status separately from business data reads.
+
+
+## 68. System Readiness role-aware audit — 2026-12-26
+
+`apiGetSystemReadinessStatus(activeProjectId)` remains unconverted. The endpoint still validates one active workbook using the legacy V8 single-workbook schema and does not resolve/inspect the selected PROJECT database. A simple CENTRAL reader swap would still misrepresent whole-system readiness. Its flat tab-check UI contract needs a role-aware CENTRAL/PROJECT decision; Apps Script trigger/digest checks remain separate operational diagnostics.
+
+See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source or UI change was made. Continue with another bounded business-data endpoint; do not claim this endpoint verifies multi-database readiness.
