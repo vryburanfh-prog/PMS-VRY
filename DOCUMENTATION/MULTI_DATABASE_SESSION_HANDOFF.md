@@ -998,3 +998,12 @@ No live Sheets/Drive operations, provisioning, trigger/email/snapshot/ledger act
 The actual `DatabaseSchema.gs` + `MultiDatabaseManifest.gs` source executed in an isolated V8 compatibility harness with a mocked `Utilities.computeDigest`. Approved CENTRAL/PROJECT totals and hashes matched; `abc` SHA-256 vector passed; PROJECT/CENTRAL snapshot headers were 14/18; retired presentation tables were absent; version tampering failed closed. Executable source contained no SpreadsheetApp/DriveApp/PropertiesService/CacheService/LockService/UrlFetchApp calls.
 
 Do not call the Node suite passed: `tests/multi_database_manifest.test.js` remains NOT RUN under native Node, and no GitHub Actions workflow was launched. MDB07-01 remains In Progress pending native suite execution and exact-head review.
+
+
+## 40. WP-MDB07-02 Event_Hash contract checkpoint — 2026-12-26
+
+Read `WP-MDB07_IMPLEMENTATION_MATRIX.md` and `WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md`.
+
+Added `SOURCE_CODE/ProjectEventIntegrity.gs` and `tests/project_event_integrity.test.js`. The selected contract is `PMS_EVENT_SHA256_V1`: lowercase SHA-256 over UTF-8 canonical JSON with the 15 exact immutable event fields in fixed order. Text and JSON strings normalize to NFC; nested object keys sort; arrays preserve order; timestamps require UTC millisecond ISO; Event_Sequence must be a positive safe integer; snapshots normalize blank/null to JSON null; nonfinite/unsupported values reject. Lifecycle/delivery state is excluded from Event_Hash but Mutation_Status remains in the separate OUTBOX_WM_V1 digest.
+
+Eight checked-in cases passed through the isolated V8 compatibility harness. Base/Unicode vectors are pinned. This is not native Node execution or Apps Script runtime proof. Container GitHub DNS prevented an exact native Node checkout; no Actions workflow was triggered. No writer/reader integration, outbox mutation, central ingestion or watermark API change has been made yet. Reuse the helper in those future paths.
