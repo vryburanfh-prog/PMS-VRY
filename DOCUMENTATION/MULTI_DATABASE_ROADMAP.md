@@ -629,3 +629,14 @@ Final test fixtures have been updated after hardening, but exact-head full-suite
 ### MDB07-04 resolver hardening checkpoint — 2026-12-26
 
 The private resolver now uses existing bearer hash semantics and canonical assignment precedence; enforces unique Project_ID / Project_Database_ID / Spreadsheet_ID / Provisioning_Operation_ID; requires one central Projects row; and verifies consistent provisioning journal operation/request identities with matching activation and terminal file bindings. PROJECT contexts require branded authorization evidence. Final current-HEAD regression verification is pending; no endpoint/CRUD conversion or runtime operation has yet occurred.
+
+
+
+
+## WP-MDB07 checkpoint — MDB07-04 verified / MDB07-05 first read-only pilot — 2026-12-26
+
+The five checked-in suites passed 46/46 in the isolated compatibility harness: manifest 7, Event_Hash 9, context 11, authorization/resolver 13 and employee-directory service 6. This is not native Node or Apps Script runtime evidence.
+
+The existing `apiGetProjectEmployeeDirectory(projectId)` now uses the CENTRAL auth context, `Team_Workload.view` permission/assignment gate, server-selected PROJECT context and project-local `Team_Workload` read. The existing employee suggestion UI consumer and `{ success, employees }` response remain unchanged. Two-project local Assignment_ID/Employee_ID collision isolation passes.
+
+The endpoint remains behind the existing legacy global RPC authentication pre-check. Global authentication-gateway transition is not included in this pilot. No other endpoint, generic CRUD path, live Google operation, migration, merge or deployment occurred.
