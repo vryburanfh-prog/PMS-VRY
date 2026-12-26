@@ -7030,8 +7030,9 @@ function apiGetRoleAccessAdminData(projectId) {
   const ctx = assertPermission_('Projects', 'view', pid || null);
   const isAdmin = isPhase12AdminCtx_(ctx);
 
-  const roleRows = safePhase12Rows_(resolvePhase12TabName_('roles'));
-  const userRows = safePhase12Rows_(resolvePhase12TabName_('users')).map(u => {
+  const centralContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
+  const roleRows = globalThis.getPmsContextTableRecords_(centralContext, resolvePhase12TabName_('roles'));
+  const userRows = globalThis.getPmsContextTableRecords_(centralContext, resolvePhase12TabName_('users')).map(u => {
     const clean = Object.assign({}, u);
     // Avoid exposing sensitive token/password fields if present
     Object.keys(clean).forEach(k => {
