@@ -1471,3 +1471,18 @@ Added `tests/multi_database_allowlist_authorization.test.js`: 8/8 pass. The curr
 Source/mock status: MDB07-06A, 06B, 06D and 06C have implementation/audit evidence. Remaining follow-ups are the import-preview alias compatibility decision and explicit CENTRAL routing for bootstrap display-data reads. The wider legacy project-domain endpoint set remains unconverted; Team Workload stays blocked until global employee identity is separately resolved.
 
 This 118/118 result is not native Node, deployed Apps Script, browser or live Google runtime evidence. GitHub Actions were not triggered. No live auth or spreadsheet operation, migration, merge, deployment or cutover occurred.
+
+
+## 140. MDB07-07A CENTRAL bootstrap display-data reads — 2026-12-26
+
+Converted `apiGetBootstrapData()` so its CENTRAL-owned display/auth table reads use the existing request-scoped CENTRAL context:
+- `System_Settings`
+- `Users`
+- `Project_Assignments`
+- `Auth_Credentials`
+
+This replaces the three remaining legacy generic/cache reads in this method. The single CENTRAL context is obtained once per request. `Users_Admin.view` still gates Users/Project_Assignments/Auth_Credentials; all existing response keys, setting whitelist, redacted user field selection, assignment grouping/filtering and password-login flag behavior are preserved. Unavailable CENTRAL reads propagate rather than returning a generic-table fallback.
+
+Added `tests/multi_database_bootstrap_central_read_service.test.js` (5/5). Updated the User Admin storage-path test to assert all four explicit CENTRAL readers (4/4). Main authorization suite 21/21 and allowlist inventory suite 8/8 also pass. The selected MDB07 suite baseline is now **123/123 across 16 suites** in the isolated shared-global V8 compatibility harness.
+
+This remains mock/compatibility evidence, not native Node or deployed Apps Script runtime evidence. No browser, live Script Properties, Sheets, Drive, GitHub Actions or deployment was used. No migration, merge or cutover occurred.
