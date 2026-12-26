@@ -165,13 +165,12 @@ test('CENTRAL table read failure propagates and never falls back to a generic wo
 
 test('bootstrap source contains only explicit CENTRAL context reads for its owned tables', () => {
   assert.match(endpointSource, /getOrCreatePmsCentralRequestContext_\(\)\.centralContext/);
-  const centralTableConstants = [
-    'SYSTEM_SETTINGS', 'USERS', 'PROJECT_ASSIGNMENTS', 'AUTH_CREDENTIALS'
-  ];
-  centralTableConstants.forEach(table => {
-    assert.match(endpointSource, new RegExp(
-      'getPmsContextTableRecords_\\\\([\\\\s\\\\S]*?DB_CONFIG\\\\.TABS\\\\.' + table
-    ));
-  });
+  [
+    'DB_CONFIG.TABS.SYSTEM_SETTINGS',
+    'DB_CONFIG.TABS.USERS',
+    'DB_CONFIG.TABS.PROJECT_ASSIGNMENTS',
+    'DB_CONFIG.TABS.AUTH_CREDENTIALS'
+  ].forEach(constant => assert.ok(endpointSource.includes(constant), constant));
+  assert.equal((endpointSource.match(/getPmsContextTableRecords_/g) || []).length, 4);
   assert.doesNotMatch(endpointSource, /getTableRecords_\(|getCachedTableRecords_\(/);
 });
