@@ -530,3 +530,16 @@ All four dataset paths now use typed contexts:
 Existing permission/audit labels, filenames, filters, CSV headers and response behavior remain. Portfolio project-local progress evidence is passed explicitly. Duplicate CENTRAL Project_ID values fail closed; required project reads abort export preparation rather than silently undercounting. CSV serialization still precedes success audit persistence; audit failure remains explicitly uncertain and is never reported as verified success.
 
 Fourteen focused Node test cases were added. The committed endpoint source passed **14/14 deterministic behavior checks** in an isolated V8 compatibility harness at `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe` (source commit `1719fb2e7c758dee820a5ed39229a8c1bcd40e98`). The checked-in Node test file was not run under Node; no Actions run was returned.
+
+
+## 34. MDB07 Executive Dashboard portfolio read audit — 2026-12-26
+
+**Audit:** `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`  
+**Endpoint:** `apiGetExecutiveDashboardData(activeProjectId)`  
+**Decision:** DEFER conversion — multi-Project identity and provenance contracts are unresolved.
+
+The endpoint is a visible-portfolio aggregation despite receiving an active Project_ID for report focus. It still reads CENTRAL and PROJECT-owned sources through legacy active-workbook helpers, uses `Employee_ID || Employee_Name` for cross-Project workload deduplication, does not pass explicit per-Project Progress_Updates evidence into progress projection, and obtains Phase 10 schema contracts from the active workbook. Global Employee_ID uniqueness is not proven; Employee_Name is not a safe identity key. A conversion requires accepted identity, source completeness/provenance, central audit scope and per-Project Phase 10 contracts. No source, UI, permission, schema or test changes were made.
+
+**Related candidate:** `apiGetProjectRegisterData(filters)` already uses typed CENTRAL/PROJECT contexts and explicit local progress evidence, fails closed on duplicate central Project_ID values, and returns explicit unavailable states. No duplicate conversion was created.
+
+Static audit only; no tests or live operations.
