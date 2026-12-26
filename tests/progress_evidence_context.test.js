@@ -170,7 +170,7 @@ test('Task milestone progress consumes the supplied project-local evidence rows'
   );
   assert.throws(
     () => harness.sandbox.getEffectiveTaskActualProgress_(task, 'Approved Activity Weights', []),
-    /MILESTONE_EVIDENCE_REQUIRED/
+    /binary milestone earns 100% only after supporting evidence has been approved/
   );
   assert.equal(harness.getLegacyReadCount(), 0);
 });
