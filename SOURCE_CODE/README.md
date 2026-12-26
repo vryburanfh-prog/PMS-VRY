@@ -14,7 +14,8 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 ## Data, schema, and integrity modules
 
 - `Database.gs` — shared database access, range conversion, locking, cache boundaries, and record operations.
-- `DatabaseSchema.gs` — canonical schema definitions and adapters.
+- `DatabaseSchema.gs` — legacy V8 single-workbook schema definitions and adapters.
+- `MultiDatabaseManifest.gs` — accepted V9 CENTRAL/PROJECT role manifests and deterministic contract-hash validation (pure functions; no spreadsheet or Drive I/O).
 - `DatabaseSchemaMigration.gs` — schema migration planning/execution helpers.
 - `DatabaseSchemaReadOnlyAudit.gs` — non-mutating schema audit.
 - `DatabaseSchemaRepair.gs` — guarded schema repair operations.
