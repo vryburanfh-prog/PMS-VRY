@@ -337,3 +337,19 @@ The method now uses the dispatcher-created CENTRAL request context. It authorize
 Six tests pass, including same-local-ID collisions across two projects, denial before resolver/open, registry failure before detail reads, blank Project_ID rejection and source/UI contract checks. The allowlist inventory test remains 8/8 and reclassifies the method as a PROJECT-resolver route.
 
 The cumulative selected MDB07 suite baseline is now **129/129 across 17 suites** in the shared-global compatibility harness. This is mock evidence only; native Node, Apps Script runtime, browser, live Google resources and Actions remain untested.
+
+
+## 21. MDB07-07C — Client Project Options CENTRAL read
+
+**Decision:** `WP-MDB07_CLIENT_PROJECT_OPTIONS_CENTRAL_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetClientProjectOptions()`  
+**UI caller:** Client workspace selector in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_client_project_options_read_service.test.js`
+
+The endpoint now obtains the existing request-scoped CENTRAL context through `getOrCreatePmsCentralRequestContext_()` and reads the CENTRAL-owned Projects table through `getPmsContextTableRecords_()`. It does not open a PROJECT workbook.
+
+Existing Client-only role restriction, `Projects.view` check, assigned Project_ID filter, per-row assignment recheck, archived-project exclusion, response keys and selected output fields are preserved. No client-supplied argument can select a spreadsheet or widen the assignment set. The no-assignment path avoids the Projects read.
+
+Seven focused Node test cases were added. The committed endpoint source was compiled and exercised in an isolated V8 compatibility harness with mocked request-context and table readers: **8/8 behavior checks passed** at `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`. This does not mean the checked-in Node test file ran under Node. Native checkout/test execution was blocked by DNS resolution for `github.com`; no GitHub Actions run was returned.
+
+No schema, manifest, permissions, API response, UI caller, persisted record or live database changed. The prior selected 129/129 baseline was not rerun cumulatively. Continue with a separate static audit before selecting another service; no bulk conversion or global reader reroute.
