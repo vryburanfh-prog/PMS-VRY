@@ -280,3 +280,14 @@ The public non-allowlisted surface was also reviewed. `apiPreviewDatabaseImportF
 - 06D context reuse: 6/6, with all four project read services retaining their 24/24 tests.
 
 The selected 15-suite MDB07 set is **118/118** in the isolated shared-global V8 compatibility harness. This supersedes older 64/64 and 88/88 interim totals. No native Node, deployed Apps Script, browser, live Google resources or Actions were used. No source endpoint or allowlist content changed in the 06C audit itself.
+
+
+## 22. MDB07-07A CENTRAL bootstrap display-data reads — 2026-12-26
+
+Converted only the CENTRAL-owned reads inside `apiGetBootstrapData()`. The endpoint now obtains the request-scoped CENTRAL context once and uses the explicit context reader for System_Settings, Users, Project_Assignments and Auth_Credentials. The Users_Admin.view condition remains the gate for the latter three. The endpoint no longer calls the legacy generic/cache table readers.
+
+The existing bootstrap response contract, public setting allowlist, user field sanitization, assignment filtering/grouping and password login availability calculation are preserved. Failure to read a CENTRAL table propagates; no active-workbook fallback exists.
+
+Added `tests/multi_database_bootstrap_central_read_service.test.js`: 5/5 pass. Strengthened `multi_database_central_auth_user_admin_paths.test.js` to assert all four explicit CENTRAL table reads: 4/4 pass. The main authorization suite remains 21/21 and allowlist inventory remains 8/8. All changed source/test files pass syntax checking.
+
+No other endpoint, generic table reader, schema, browser caller, API response shape, login/logout rule or allowlist entry was changed. No live Google, runtime, Actions or deployment operation occurred.
