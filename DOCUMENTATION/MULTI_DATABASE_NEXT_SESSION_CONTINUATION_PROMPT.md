@@ -1,8 +1,8 @@
 # PMS-VRY Multi-Database Modernization — Next Session Continuation
 
-**Current instruction — WP-MDB06 is active.** WP-MDB05 Existing Data Migration Design was explicitly accepted as Closed / Accepted — Design Complete by the owner on 2026-12-25. Do not resume MDB05 design or request its accepted decisions again. Continue WP-MDB06 — Portfolio Aggregation & Security Design as a bounded design-only package. Read the latest MDB06 scope, metric/source matrix and decision/risk register first.
+**Current instruction — WP-MDB07 controlled source/mock implementation is active.** MDB01–MDB06 are accepted design packages. Continue only on `pms-multidb/project-isolated-databases`, zero-cost, with bounded source increments and focused regression coverage. Do not perform live Google operations, native deployment/runtime actions, migration, merge, or cutover without their separate approval gates. Do not bulk-convert endpoints.
 
-Historical MDB05 continuation material below is retained for traceability only and is superseded by this current instruction.
+Historical MDB05/MDB06 continuation material below is retained for traceability only and is superseded by the current WP-MDB07 checkpoint at the end of this document.
 
 ## Repository and branch
 - Repository: vryburanfh-prog/PMS-VRY
@@ -17,8 +17,8 @@ Historical MDB05 continuation material below is retained for traceability only a
 - WP-MDB03 — Database Context / Access Layer Design: Closed / Accepted.
 - WP-MDB04 — Provisioning & Initialization Design: Closed / Accepted — Design Complete by explicit owner acceptance on 2026-12-25.
 - WP-MDB05 — Existing Data Migration Design: Closed / Accepted — Design Complete (2026-12-25).
-- WP-MDB06 — Portfolio Aggregation & Security Design: In Progress — Design Only (opened 2026-12-25).
-- WP-MDB07 — Controlled Implementation & Regression: Not Started.
+- WP-MDB06 — Portfolio Aggregation & Security Design: Closed / Accepted — Design Only.
+- WP-MDB07 — Controlled Implementation & Regression: In Progress — Controlled Source/Mock Implementation (2026-12-26).
 - WP-MDB08 — Runtime, Migration & Final Acceptance: Not Started.
 - PG-01 — Integrated Live Validation & Operational Acceptance: mandatory final programme gate, Not Started.
 
@@ -444,3 +444,22 @@ Converted existing `apiGetProjectEmployeeDirectory(projectId)` in `SOURCE_CODE/C
 Important caveat: global `apiDispatch` and direct-call wrappers still perform the legacy authentication pre-check before this method. This does not represent full gateway migration. Native Node, Apps Script runtime, browser, live Sheets/Drive remain untested; Actions not triggered.
 
 Next bounded increment: inspect and select one further read-only endpoint with a single module/action permission and bounded table set, or first design the central-auth gateway transition if the legacy pre-check is a blocker. Do not batch-convert endpoints or generic CRUD.
+
+
+## Latest continuation checkpoint — MDB07-05B Gantt pilot verified (2026-12-26)
+
+The seven dedicated multi-database suites pass **58/58** in the isolated compatibility harness: manifest 7, Event_Hash 9, context 11, CENTRAL authorization/resolver 13, employee directory 6, explicit progress evidence 6, and Gantt 6. This is not native Node or Apps Script runtime evidence. No GitHub Actions were triggered.
+
+Both existing read-only service pilots are converted:
+- `apiGetProjectEmployeeDirectory(projectId)` uses `Team_Workload.view` and reads project-local Team_Workload.
+- `apiGetGanttAndBaselines(projectId)` uses `Gantt_Chart.view`; it reads CENTRAL Projects and PROJECT-local Module, Activity, Task, Progress_Updates, Schedule_Dependencies and Project_Baselines.
+
+A hidden legacy milestone-evidence dependency was removed from the Gantt path by injecting explicit evidence rows through `hasApprovedProgressEvidenceForTask_`, `getEffectiveTaskActualProgress_` and `buildProjectWbsProgressProjection_`. Explicit arrays are authoritative, invalid explicit evidence input fails closed, and omitted arguments preserve the legacy fallback for existing callers.
+
+Both pilots have two-project local-ID collision coverage. The Gantt response surface and permission contract remain unchanged. The existing global `apiDispatch` / direct-call legacy authentication pre-check remains a transition dependency; do not infer global gateway migration.
+
+A broader `progress_measurement_contract.test.js` compatibility run returned 10/12: two assertions still expect schema V7 and V2-to-V7 migration labels. Do not describe that suite as passing. The focused Gantt assertion in `project_progress_integrity.test.js` passes; the full project-integrity suite was not conclusively rerun due unrelated source/harness dependencies.
+
+Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain unverified/not performed.
+
+**Next bounded increment:** inspect one further read-only service and its full helper/table dependency graph, or separately design the legacy global-auth gateway transition. Do not combine these workstreams and do not bulk-convert APIs. Read the two new MDB07 decision records before continuing.
