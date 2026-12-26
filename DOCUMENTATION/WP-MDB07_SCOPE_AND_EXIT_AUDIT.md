@@ -154,3 +154,18 @@ The resolver and test fixtures now include:
 - private branded authorization evidence in the returned PROJECT context.
 
 The latest regression source adds negative and positive cases for token parity, conflicting User_ID/email, legacy email-only rows, binding collisions and no-open behavior. The full final suite after these edits is **not yet recorded as passed at the current exact HEAD**. MDB07-04 remains open. No existing API or generic CRUD path has been converted.
+
+
+## 13. MDB07-04 exact-branch regression verification — 2026-12-26
+
+The final hardened resolver test source was executed from the active branch in the isolated compatibility harness. Results: `multi_database_authorization.test.js` 13/13 PASS and `multi_database_context.test.js` 11/11 PASS. The other foundation suites also pass: manifest 7/7 and Event_Hash 9/9. These results supersede the earlier pending-verification statements in Sections 10–12.
+
+This is a compatibility/mock execution of the checked-in test source and mocked Apps Script APIs, not native Node execution or Apps Script runtime evidence. No Actions workflow or live Google operation occurred.
+
+## 14. MDB07-05 first read-only endpoint pilot — 2026-12-26
+
+Converted the existing `apiGetProjectEmployeeDirectory(projectId)` in `SOURCE_CODE/Code.gs` to use the new CENTRAL auth and PROJECT resolver path. The endpoint requires `Team_Workload.view`, validates a PROJECT context and reads only its local `Team_Workload` table. The return shape remains unchanged for the existing datalist consumer in `index.html`.
+
+Six focused tests pass in the compatibility harness. Coverage includes a collision of local Assignment_ID and Employee_ID values across two project contexts, no read on auth/permission failure, rejection of missing Project_ID, ignoring extra client-supplied storage arguments, and no legacy active-workbook/generic table access in the endpoint itself.
+
+The endpoint remains behind the existing legacy RPC authentication pre-check in `apiDispatch` / direct-call wrappers. This is documented as a transitional dependency, not proof that the entire dashboard authentication gateway has moved to the new central context layer. MDB07-05 is a single-service pilot only; no other endpoint or CRUD helper was converted.
