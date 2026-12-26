@@ -47,3 +47,13 @@ The multi-database workstream remains isolated on `pms-multidb/project-isolated-
 
 
 - **WP-MDB07 Bootstrap audit:** `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md` — confirms `apiGetBootstrapData()` already uses typed CENTRAL context reads and returns only allowlisted/redacted bootstrap data; no duplicate conversion.
+
+
+## WP-MDB07 audit index reconciliation — 2026-12-26
+
+- `WP-MDB07_PROJECT_EMPLOYEE_DIRECTORY_READ_AUDIT.md` — confirms the responsible-person autocomplete endpoint is already PROJECT-context-bound; no duplicate conversion.
+- `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md` — System Readiness conversion deferred pending a role-aware CENTRAL/PROJECT diagnostic and UI contract.
+- `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md` — current Executive Dashboard conversion disposition; deferred pending employee identity and portfolio completeness/provenance decisions.
+- `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md` — confirms bootstrap is already CENTRAL-context-bound.
+
+The older `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` remains as historical/shared dependency evidence. Use the newer Executive Dashboard audit and the current status/scope trackers for the latest disposition.
