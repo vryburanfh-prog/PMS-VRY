@@ -685,3 +685,16 @@ Legacy differences include non-unique session-token lookup, assignment-source fa
 Static audit identified the active-workbook legacy authentication path in `apiDispatch` / direct-call wrappers, non-unique legacy session selection, swallowed assignment-source errors, email-over-User_ID assignment behavior, and schema-repair side effects in login. The target architecture is documented in `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`.
 
 Proposed sub-increments: 06A central request context per dispatcher request; 06B CENTRAL login/logout lifecycle with no schema repair during login; 06C closed-allowlist method authorization inventory; 06D reuse of the dispatcher request context in the three converted read pilots. No gateway source change has been made. Do not change generic storage routing or endpoint conversions as part of the gateway audit.
+
+
+## WP-MDB07 checkpoint — Project Register pilot; Team Workload identity blocker — 2026-12-26
+
+Project Register is now the fourth read-only service pilot. It checks the CENTRAL-derived `Project_Register` page policy, filters non-admin users to assigned Project_IDs, rejects duplicate central Project_ID records and resolves each visible project independently with `WBS_Schedule.view`. It reads only the project-local Module, Activity, Task and Progress_Updates tables. The original response shape and archive filter remain unchanged; denied or unavailable progress is explicit null/status rather than zero.
+
+The new page helper `assertPmsPageAccess_()` checks branded/frozen CENTRAL user context and role page access. The dedicated page-access tests pass 4/4; Project Register tests pass 6/6.
+
+Team Workload was audited but not converted. Its cross-project utilization rollup joins records by Employee_ID or Employee_Name. Global Employee_ID uniqueness is unproven and Employee_Name is unsafe as identity. Keep the endpoint unchanged pending a separate accepted global person-identity/rollup contract. See `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`.
+
+The selected ten-suite compatibility total is 75/75. Six older current-user/apiDispatch tests are excluded from this total because the isolated harness does not implement their full dispatcher/cache runtime. The separate progress contract suite remains 10/12 due two stale V7 schema/migration assertions. Native Node, Apps Script runtime, browser, live Google resource operations, GitHub Actions and deployment remain untested/not performed.
+
+Next gate: obtain a runtime-faithful validation path for the six current-user/apiDispatch tests, then assess global auth gateway transition separately. Do not batch-convert endpoints or bypass Employee_ID identity uncertainty.
