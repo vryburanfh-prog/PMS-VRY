@@ -368,3 +368,19 @@ The following remain open and are carried forward: Employee_ID global uniqueness
 This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
 
 For continuation, preserve the open risks and dependencies above. MDB07 is not started or authorized by this acceptance alone.
+
+
+## Latest continuation instruction — WP-MDB07 active, MDB07-01 pending test execution (2026-12-26)
+
+The owner instructed continuation after MDB06 acceptance. Treat WP-MDB07 as **In Progress — Controlled Source/Mock Implementation**. First read `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md` and `WP-MDB07_IMPLEMENTATION_MATRIX.md`, then inspect the current branch head and the exact MDB07-01 diff.
+
+MDB07-01 added:
+- `SOURCE_CODE/MultiDatabaseManifest.gs` — pure V9 CENTRAL/PROJECT role manifest generation and canonical SHA-256 validation.
+- `tests/multi_database_manifest.test.js` — deterministic Node regression specifications.
+- Approved targets: CENTRAL V2 15 tabs / 222 headers / hash `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`; PROJECT V2 21 tabs / 373 headers / hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`.
+
+**Important:** the new regression tests are NOT RUN. Do not mark MDB07-01 complete until tests execute and pass at an identified head. Do not trigger GitHub Actions merely to report progress; preserve zero-cost/usage constraints. Existing `DatabaseSchema.gs` remains V8. Existing V7/462 assertions in two older tests are known source/test drift, not proof of V9 role correctness. Do not combine their repair with unrelated implementation.
+
+After MDB07-01 verification, proceed to MDB07-02: deterministically define the immutable Project_Event_Outbox Event_Hash canonical representation, SHA-256 algorithm and known vectors for empty/committed/multiple/Unicode/null/timestamp/mutation-state cases. The writer and reader must share one implementation. Do not claim integrity verification before matching vector evidence. Then design typed context primitives and central-first authorization gates before any PROJECT open.
+
+All work stays on `pms-multidb/project-isolated-databases`, zero-cost, without live Sheets/Drive operations, trigger/email/snapshot/ledger actions, browser/runtime testing, benchmark, migration, merge, deployment or cutover.
