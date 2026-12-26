@@ -754,3 +754,18 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** audit `apiGetCrossModuleWorkData()` end-to-end before selecting a conversion. Do not batch-convert Schedule Risk and Cross-Module Work together.
+
+
+## Latest continuation checkpoint — MDB07-07L Cross-Module Work multi-Project read (2026-12-26)
+
+`apiGetCrossModuleWorkData(activeProjectId, options)` now reads CENTRAL Projects and resolves each visible Project independently for PROJECT-owned Activity, Milestones, Deliverables and Permits.
+
+- Source commit: `575db35f25ba528726ccee1f92a9afcfb317e7fa`.
+- Test commit / source-test checkpoint: `55779c41589e75c4acd51388a86e261364be6ff6`.
+- New test file: `tests/multi_database_cross_module_work_project_context.test.js` (thirteen Node test cases).
+- Thirteen deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Existing privileged management, Projects.view and composite source-view checks remain. Duplicate CENTRAL IDs fail closed. Required source-read failures propagate.
+- Existing global-viewer/assigned visibility, activeProjectId behavior, module mapping, date/owner/progress selection, done-status/risk-state calculations, lookahead and response shape remain.
+- Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit another remaining read-only service, including the complete UI caller, permission gates, hidden helper reads, source ownership and response behavior. Do not batch-convert.
