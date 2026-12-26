@@ -24,7 +24,7 @@
 | MDB07-02 | Freeze immutable Event_Hash canonicalization, SHA-256 and known vectors | `SOURCE_CODE/ProjectEventIntegrity.gs`; `tests/project_event_integrity.test.js`; decision record | 9/9 compatibility PASS | Shared canonicalizer/vector tests passed; writer/reader integration remains pending. |
 | MDB07-03 | Trusted central config and immutable typed contexts | `SOURCE_CODE/MultiDatabaseContext.gs`; `tests/multi_database_context.test.js`; decision record | 11/11 compatibility PASS | Native Node and Apps Script runtime pending; project resolver tested separately in MDB07-04. |
 | MDB07-04 | Central authentication/assignment/registry/journal/metadata gate and exact project resolver | `SOURCE_CODE/MultiDatabaseAuthorization.gs`; context layer; `tests/multi_database_authorization.test.js` | 13/13 compatibility PASS | No-PROJECT-open failure gates and exact registry-selected open covered. Native/runtime pending. |
-| MDB07-05 | First read-only service conversion | `SOURCE_CODE/Code.gs` `apiGetProjectEmployeeDirectory`; `tests/multi_database_read_service.test.js` | 6/6 compatibility PASS | Existing employee datalist endpoint now reads project-local Team_Workload; two-project ID collision isolated. |
+| MDB07-05 | Two bounded read-only service pilots (employee directory and Gantt/baselines), with explicit project-local progress evidence | `SOURCE_CODE/Code.gs` `apiGetProjectEmployeeDirectory` / `apiGetGanttAndBaselines`; `SOURCE_CODE/Database.gs`; service/evidence regression tests | 18/18 compatibility PASS | Both endpoints resolve a server-selected PROJECT context; Gantt reads CENTRAL Projects and six PROJECT tables; local-ID collisions isolated. Legacy global RPC pre-auth remains a transition dependency. |
 | MDB07-06 | Idempotent provisioning/outbox/journal foundation | Provisioning and mutation infrastructure + failure-injection tests | Not Started | Drive/Sheets mocks only; no live resource creation. |
 | MDB07-07+ | Remaining endpoint conversion and aggregation/service graph | Mapped source groups + regression coverage | Not Started | Track each MDB03 finding to concrete implementation/test evidence. |
 
@@ -96,15 +96,18 @@ Ten checked-in test cases passed in the isolated V8 compatibility harness. Impor
 
 ## 8. MDB07 evidence summary — 2026-12-26
 
-| Increment | Checked-in cases | Compatibility harness | Native Node | Runtime / live |
+| Suite | Checked-in cases | Compatibility harness | Native Node | Runtime / live |
 |---|---:|---|---|---|
-| MDB07-01 V9 role manifests | 7 | PASS | Not run | Not tested |
-| MDB07-04 CENTRAL auth / PROJECT resolver | 13 | PASS | Not run | Not tested |
-| MDB07-05 read-only employee directory pilot | 6 | PASS | Not run | Not tested |
-| MDB07-02 Event_Hash canonicalization | 9 | PASS | Not run | Not tested |
-| MDB07-03 trusted config / typed contexts | 11 | PASS | Not run | Not tested |
+| V9 role manifests | 7 | PASS | Not run | Not tested |
+| Event_Hash canonicalization | 9 | PASS | Not run | Not tested |
+| CENTRAL/PROJECT context primitives | 11 | PASS | Not run | Not tested |
+| CENTRAL authorization / PROJECT resolver | 13 | PASS | Not run | Not tested |
+| Employee directory read service | 6 | PASS | Not run | Not tested |
+| Explicit progress-evidence context | 6 | PASS | Not run | Not tested |
+| Gantt/baseline read service | 6 | PASS | Not run | Not tested |
+| **Total** | **58** | **PASS** | **Not run** | **Not tested** |
 
-All five test files are source-controlled and all 46 cases passed in the isolated compatibility harness. The harness executed the actual checked-in test source with mocked Node and Apps Script APIs; do not label this as native Node or Apps Script runtime. No Actions workflows were triggered.
+All seven checked-in suites (58/58 cases) passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
 
 
 ## 9. MDB07-04 — CENTRAL authorization and PROJECT registry resolver
@@ -163,3 +166,19 @@ The existing endpoint is retained and its response contract remains `{ success, 
 Six focused test cases pass. The two-project collision case uses identical local `Assignment_ID` and `Employee_ID` values in separate PROJECT contexts while varying employee name/position; each result contains only its own project's data. Additional cases cover authorization before table read, empty Project_ID rejection, ignored extra caller arguments, preserved result shape and absence of the legacy active-workbook/generic-table reader in the converted endpoint body.
 
 **Transition caveat:** the existing global `apiDispatch` and direct-call authentication wrapper still perform their legacy authentication pre-check before invoking the endpoint. This pilot adds the new explicit CENTRAL authorization/resolution path inside the endpoint but does not yet migrate the global RPC gateway or remove that transitional legacy pre-check. No browser behavior or deployment was tested. The next endpoint conversion must not expand into bulk gateway migration without its own bounded design and regression coverage.
+
+
+## 12. MDB07-05B — Gantt and baseline read-only endpoint pilot
+
+**Decision:** `DOCUMENTATION/WP-MDB07_GANTT_READ_ONLY_ENDPOINT_PILOT_DECISION.md`  
+**Evidence contract:** `DOCUMENTATION/WP-MDB07_PROGRESS_EVIDENCE_CONTEXT_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetGanttAndBaselines(projectId)`; `SOURCE_CODE/Database.gs`  
+**Tests:** `tests/multi_database_gantt_read_service.test.js`; `tests/progress_evidence_context.test.js`
+
+The existing Gantt/baseline API now uses a CENTRAL authenticated-user context and the `Gantt_Chart.view` PROJECT resolver. CENTRAL `Projects` remains the source for project-level metadata and progress policy. PROJECT `Module`, `Activity`, `Task`, `Progress_Updates`, `Schedule_Dependencies` and `Project_Baselines` are read through that PROJECT context only.
+
+The hidden milestone evidence lookup was removed from this context-bound path by adding an optional explicit evidence-row argument to the approved-progress helper chain. An explicit array is authoritative, including an empty array; invalid explicit input fails closed. Only legacy callers omitting the argument retain the previous generic-table fallback.
+
+Six Gantt service cases and six progress-evidence context cases pass. Two-project tests deliberately reuse local IDs across project databases and confirm each request receives only its own Module/Task/Baseline data. The Gantt response surface and `Gantt_Chart.view` access contract are preserved.
+
+The existing global RPC dispatcher/direct-call wrapper still performs its legacy auth pre-check. This is not a global gateway migration. Native Node, Apps Script runtime, browser, live Google resources and GitHub Actions remain untested.
