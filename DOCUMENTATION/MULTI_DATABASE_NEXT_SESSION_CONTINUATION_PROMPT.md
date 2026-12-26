@@ -48,6 +48,7 @@ Read current branch versions of:
 20. DOCUMENTATION/WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md — accepted provisioning contract and current E1/E2 sequence.
 21. SOURCE_CODE/ProjectProvisioningRequest.gs and tests/project_provisioning_request.test.js — current E1 implementation and focused test specification.
 22. SOURCE_CODE/ProjectProvisioningCentral.gs and tests/project_provisioning_central.test.js — E2 typed CENTRAL reservation/journal implementation and native Node test suite.
+23. DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md — active E3 PROJECT V2 initializer/verifier contract and exit gates.
 
 ## MDB05 objective and current baseline
 Design a reversible project-by-project migration from the current shared workbook into the accepted CENTRAL and per-project PROJECT databases, preserving identity, relationships, audit lineage, history and data values.
