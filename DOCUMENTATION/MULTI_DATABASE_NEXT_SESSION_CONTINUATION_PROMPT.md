@@ -862,3 +862,18 @@ The UI caller lazily loads responsible-person suggestions, validates the respons
 - No source/test/permission/schema/data changes. No runtime, browser, Actions or live Google validation.
 
 **Next bounded action:** inspect only remaining non-context-bound read services with full UI, permission, helper and storage trace. Do not repeat already-context-bound endpoints. Keep cross-Project Team Workload and Executive Dashboard deferred until global employee identity and portfolio completeness/provenance contracts are resolved.
+
+
+## Branch-wide documentation and scope reconciliation — 2026-12-26
+
+The branch-wide tracking review corrected the WP-MDB06 status to Closed / Accepted — Design Only (owner accepted 2026-12-26), synchronized the WP-MDB07 roadmap/status/monitoring records, updated the documentation index and corrected the charter's stale top-level implementation status. Read the current `MULTI_DATABASE_DEVELOPMENT_STATUS.md`, `MULTI_DATABASE_ROADMAP.md`, `MULTI_DATABASE_SESSION_HANDOFF.md`, `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md` and this prompt before proceeding.
+
+- Repository: `vryburanfh-prog/PMS-VRY`.
+- Branch: `pms-multidb/project-isolated-databases` only.
+- Latest source/test checkpoint: `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe`; all later commits through the tracking reconciliation are documentation-only.
+- MDB07-07C–07O: 139 focused isolated V8 behavior checks across separate increments; not a cumulative native Node suite. Checked-in Node suites were not run by Node; no Actions push runs were returned.
+- No Apps Script runtime, browser, live Sheets/Drive/Script Properties, migration, merge, deployment or cutover operation.
+
+**Do not close MDB07 after read-service work alone.** Its approved scope still requires bounded writer/reader integration and approved idempotency/failure-recovery coverage, exact-head regression/security/isolation evidence, a completed criterion-level exit audit and owner acceptance. Keep System Readiness and Executive Dashboard conversions deferred pending their separate diagnostic/portfolio contracts; keep Team Workload and Alert Thresholds deferred pending employee identity/provenance; do not duplicate-convert Bootstrap, Project Employee Directory or Project Register.
+
+The next action remains one bounded, non-context-bound service audit or implementation increment only after reading the current status and scope controls. No scope expansion, generic-reader rewrite, live operation, merge or deployment.
