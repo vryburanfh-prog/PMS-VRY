@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01–WP-MDB05 Closed / Accepted (design); WP-MDB06 In Progress — Design Only  
+**Programme state:** WP-MDB01–WP-MDB06 Closed / Accepted (design); WP-MDB07 Not Started — separate implementation gate  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -32,7 +32,7 @@ Each WP has a dedicated scope-control file. That file is binding for its scope, 
 | MDB03 | Database Context / Access Layer Design | Define server-side project resolution, trusted context propagation, access boundary and transition strategy from implicit active spreadsheet. | API/function contract, complete call-site migration map, authorization/failure matrices, threat cases, regression specification and compatibility plan. | Closed / Accepted — owner accepted all ten exit gates. |
 | MDB04 | Provisioning & Initialization Design | Define safe project DB creation, schema initialization, validation, activation, retries, duplicate prevention and recovery. | Provisioning state machine, idempotency design, failure matrix, role manifest/initializer contract, activation predicate, API/record write-order map and test cases. | Closed / Accepted — Design Complete; owner acceptance recorded 2026-12-25. No implementation/runtime authorization. |
 | MDB05 | Existing Data Migration Design | Plan extraction, transformation, identity preservation, reconciliation, rollback and source retention for existing projects. | Per-table mapping, migration manifest, control totals, reconciliation rules, rollback/recovery rehearsal plan. | **Closed / Accepted — Design Complete (2026-12-25).** Execution still requires separate written authorization. |
-| MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | **In Progress — Design Only (opened 2026-12-25).** Owner approval before implementation. |
+| MDB06 | Portfolio Aggregation & Security Design | Define portfolio roll-ups, authorization, data isolation, partial availability, quota/performance and reporting lineage. | Access matrix, aggregation contract, failure/partial-result behavior, performance assumptions and tests. | **Closed / Accepted — design only (owner accepted 2026-12-26).** MDB07 remains separately gated. |
 | MDB07 | Controlled Implementation & Regression | Implement only approved MDB02–MDB06 designs in small, traceable increments; source/mock tests only until runtime gate. | Change log, commit/test evidence, regression matrix, security/isolation evidence, updated docs. | Per-change approval where scope or contract changes; no merge/deploy. |
 | MDB08 | Runtime, Migration & Final Acceptance | Test-copy runtime integration, controlled migration rehearsal, user acceptance and cutover readiness assessment. | Runtime evidence, migration reconciliation, rollback proof, acceptance checklist, residual-risk decision. | Explicit user authorization required for any production migration or deployment. |
 
@@ -46,7 +46,7 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 
 1. MDB01–MDB05 are Closed / Accepted at their respective audit/design gates; MDB06 is In Progress — Design Only.
 2. MDB05 is Closed / Accepted — Design Complete following explicit whole-package owner acceptance on 2026-12-25. This is not authorization to execute migration.
-3. MDB06 Portfolio Aggregation & Security Design is the current permitted design-only package. It must produce its own access matrix, aggregation contract, partial/failure semantics, measured performance/quota assumptions, test specification, exit audit and owner acceptance before MDB07 implementation.
+3. MDB06 Portfolio Aggregation & Security Design is Closed / Accepted — design only, following explicit owner acceptance on 2026-12-26. Numeric performance remains unmeasured for separately authorized MDB08 validation; Employee_ID uniqueness remains unproven; Event_Hash canonicalization remains an MDB07 prerequisite.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
 5. MDB07 must not begin a feature or schema change whose architecture decision is unresolved.
 6. MDB08 test-copy validation is distinct from production migration and deployment. Those remain separate explicit decisions.
@@ -579,3 +579,12 @@ Static source review completed the scheduled digest, snapshot, escalation and di
 MDB06 internal consistency audit checkpoint — 2026-12-25
 
 Completed the internal consistency audit against accepted MDB02–MDB05 contracts; report: `WP-MDB06_EXIT_GATE_AUDIT.md`. Corrected scheduler regression T29 to the accepted single bounded global scheduler/CENTRAL configuration design (no per-project triggers). Design-level metric mapping, auth-before-open, partial coverage and T01–T29 specification pass; quantitative fan-out remains MDB08-only, Employee_ID uniqueness unproven, and Event_Hash writer/reader canonicalization remains an MDB07 prerequisite. Audit result HOLD pending explicit owner acceptance. MDB06 remains In Progress — Design Only; 14 open / 0 closed findings. No source/tests/live operations or paid services used.
+
+
+## WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+**Owner decision: ACCEPTED.** The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the documented residual risks and later-stage dependencies. WP-MDB06 is **Closed / Accepted — Design Complete**. This supersedes the audit-time HOLD / owner-acceptance-pending disposition.
+
+The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
+
+This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
