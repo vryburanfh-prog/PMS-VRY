@@ -667,3 +667,12 @@ Six focused WBS-service tests pass. The eight dedicated MDB07 suites pass 64/64 
 No fourth endpoint was selected. `apiGetProjectOverviewData` is too broad for a single bounded conversion; `apiGetTeamWorkloadData` remains blocked by unproven global Employee_ID uniqueness/no-name-merge; `apiGetProjectRegisterData` requires portfolio-wide completeness-aware fan-out; and `apiGetScheduleRiskData` requires a separate Safe Phase 15 adapter audit. See `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`.
 
 Next bounded step: static audit/design of the legacy global RPC authentication gateway transition. Keep that work separate from further endpoint conversion. No gateway source change is authorized by this screening note.
+
+
+
+
+### MDB07 global RPC gateway transition audit — 2026-12-26
+
+Static audit completed; implementation not started. The legacy `apiDispatch` and direct-call wrappers still authenticate through `getCurrentUserContext_()`, whose session/user/role/assignment storage path uses `getMasterSpreadsheet_()` / `SpreadsheetApp.getActiveSpreadsheet()`, not the accepted Script-Property-selected CENTRAL context. The three new read-only service pilots add CENTRAL validation inside their endpoint bodies, but this does not migrate the global gateway.
+
+Legacy differences include non-unique session-token lookup, assignment-source failure swallowing, email-over-User_ID assignment matching and login-time `ensureHybridAuthTables_()` schema mutation. See `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`. Next bounded task: design/test one request-scoped CENTRAL principal and dispatcher transition; no source implementation or endpoint conversion in that audit.
