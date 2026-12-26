@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `9fa7a119de42e6500c33d96a21193b6a91d73e75`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `bb698f483a6defddeab5887cefca3ce63dfa5c44`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1229,3 +1229,16 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - No PROJECT workbook, live Google resource, schema, permission, role, persisted data, migration, merge, deployment or cutover operation was changed or performed.
 
 **Next:** statically audit one bounded read-only service, including UI caller, authorization, all direct/hidden helper reads, storage ownership and cross-project implications. Continue one increment at a time.
+
+
+## 58. MDB07-07F — Role Access Administration CENTRAL read and Alert Thresholds audit — 2026-12-26
+
+**Latest source/test checkpoint:** `bb698f483a6defddeab5887cefca3ce63dfa5c44`.
+
+- `apiGetRoleAccessAdminData(projectId)` now reads CENTRAL `Role_Permissions` and `Users` through the same request-scoped CENTRAL context. The existing Projects.view gate remains first.
+- Administrator/global-viewer behavior, non-Administrator empty privileged arrays, sensitive-field redaction, current-user/role metadata, response structure and UI caller remain unchanged.
+- Six checked-in Node test cases were added; the committed endpoint source passed 6/6 deterministic behavior checks in an isolated V8 compatibility harness.
+- Native Node test execution was not performed because checkout could not resolve `github.com`; no Actions run was returned. The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- A separate static audit of `apiGetAlertThresholdsData()` found it is a multi-project portfolio aggregation that merges Team_Workload rows by `Employee_ID || Employee_Name` and uses legacy active-workbook helpers. It remains deferred until the accepted global person-identity and portfolio aggregation contracts can be applied. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`. No code change was made to that endpoint.
+
+**Next:** audit one bounded CENTRAL-only or single-Project read service. Do not batch-convert, merge people by name, or mechanically convert the Alert Thresholds portfolio endpoint.
