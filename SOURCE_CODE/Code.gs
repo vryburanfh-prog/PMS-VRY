@@ -925,11 +925,9 @@ function apiGetProjectRegisterData(filters) {
   // The page gate is evaluated from the trusted CENTRAL-derived user context.
   // Project data is then resolved one project at a time; no project workbook
   // is selected from a client-supplied storage identifier.
-  const centralContext = globalThis.resolveCentralDatabaseContext_();
-  const ctx = globalThis.getPmsCentralAuthenticatedUserContext_(
-    centralContext,
-    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
-  );
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const ctx = requestContext.authenticatedUserContext;
   globalThis.assertPmsPageAccess_(ctx, 'Project_Register');
 
   const centralProjects = globalThis.getPmsContextTableRecords_(centralContext, 'Projects') || [];
@@ -3117,11 +3115,9 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   // CENTRAL authentication and the WBS_Schedule.view assignment gate run
   // before the PROJECT workbook is selected from the central registry.
-  const centralContext = globalThis.resolveCentralDatabaseContext_();
-  const ctx = globalThis.getPmsCentralAuthenticatedUserContext_(
-    centralContext,
-    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
-  );
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const ctx = requestContext.authenticatedUserContext;
   const projectContext = globalThis.resolveProjectDatabaseContext_(
     centralContext,
     ctx,
@@ -3394,11 +3390,9 @@ function apiGetGanttAndBaselines(projectId) {
 
   // Resolve identity and authorization from CENTRAL before selecting the
   // project workbook. The client provides Project_ID, never a storage ID.
-  const centralContext = globalThis.resolveCentralDatabaseContext_();
-  const ctx = globalThis.getPmsCentralAuthenticatedUserContext_(
-    centralContext,
-    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
-  );
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const ctx = requestContext.authenticatedUserContext;
   const projectContext = globalThis.resolveProjectDatabaseContext_(
     centralContext,
     ctx,
@@ -5408,11 +5402,9 @@ function apiGetProjectEmployeeDirectory(projectId) {
 
   // Resolve identity and authorization through CENTRAL; the PROJECT workbook
   // is selected only by the server-side CENTRAL registry resolver.
-  const centralContext = globalThis.resolveCentralDatabaseContext_();
-  const authenticatedUserContext = globalThis.getPmsCentralAuthenticatedUserContext_(
-    centralContext,
-    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
-  );
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const authenticatedUserContext = requestContext.authenticatedUserContext;
   const projectContext = globalThis.resolveProjectDatabaseContext_(
     centralContext,
     authenticatedUserContext,
