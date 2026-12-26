@@ -31,7 +31,7 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 - `MultiDatabaseManifest.gs` — V9 CENTRAL/PROJECT role manifests and deterministic contract-hash validation.
 - `ProjectEventIntegrity.gs` — canonical immutable project-event serialization, SHA-256 hashing and event-set validation.
 - `MultiDatabaseContext.gs` — trusted central configuration, read-only V9 role verification, and frozen server-only CENTRAL/PROJECT context factories.
-- `MultiDatabaseAuthorization.gs` — CENTRAL-only session/role/assignment resolution and the permission-before-registry, registry-before-open PROJECT database resolver.
+- `MultiDatabaseAuthorization.gs` — CENTRAL-only session/role/assignment/page authorization, private request-context reuse, and the permission-before-registry, registry-before-open PROJECT database resolver.
 
 ## HTML templates
 
