@@ -6062,19 +6062,61 @@ function phase10CsvCell_(value) {
  */
 
 function apiExportPhase10ReconciliationReport(projectId) {
-  return withPhase10MutationLock_(function () {
-  if (!projectId) throw new Error('Project_ID is required.');
-  const pid = String(projectId).trim();
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
   assertPermission_('Procurement_Logistics', 'view', pid);
   assertPermission_('Financial_Monitoring', 'view', pid);
 
-  const procurementContract = getPhase10StorageContract_('procurement');
-  const financialContract = getPhase10StorageContract_('financials');
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    requestContext.centralContext,
+    requestContext.authenticatedUserContext,
+    pid,
+    'Procurement_Logistics',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const procurementTab = resolvePhase10TabName_('procurement');
+  const financialTab = resolvePhase10TabName_('financials');
+  const projectManifest = globalThis.getPmsDatabaseRoleManifest_('PROJECT');
+  const buildPhase10ProjectContract_ = function (kind, tabName) {
+    const tab = projectManifest.tabs.find(function (item) { return item.name === tabName; });
+    if (!tab) throw new Error('DATABASE_TABLE_NOT_OWNED_BY_ROLE:PROJECT:' + tabName);
+    const identityHeaders = kind === 'financials'
+      ? ['Financial_ID', 'Financial_Record_ID']
+      : ['Procurement_ID'];
+    const availableIds = identityHeaders.filter(function (name) { return tab.headers.indexOf(name) >= 0; });
+    if (!availableIds.length) throw new Error('Phase 10 schema contract error: no supported identity column in ' + tabName + '.');
+    return {
+      kind: kind,
+      tab: tabName,
+      headers: tab.headers.slice(),
+      identityHeaders: availableIds,
+      preferredIdentityHeader: availableIds[0],
+      aliases: kind === 'financials' ? {
+        Financial_ID: ['Financial_Record_ID'],
+        Cost_Category: ['Budget_Category'],
+        Budget_Amount: ['Approved_Budget'],
+        Actual_Spend: ['Actual_Expenditure']
+      } : {
+        Main_WBS_ID: ['Related_Main_WBS_ID'],
+        PO_Or_Reference: ['Purchase_Order_Number'],
+        Vendor_Or_Carrier: ['Supplier_Or_Vendor']
+      }
+    };
+  };
+  const procurementContract = buildPhase10ProjectContract_('procurement', procurementTab);
+  const financialContract = buildPhase10ProjectContract_('financials', financialTab);
+
+  return withPhase10MutationLock_(function () {
+  const procurementPhysicalRows = globalThis.getPmsContextTableRecords_(projectContext, procurementTab) || [];
+  const financialPhysicalRows = globalThis.getPmsContextTableRecords_(projectContext, financialTab) || [];
   const procurementDiagnostics = buildPhase10SchemaDiagnostics_(
-    'procurement', getTableRecords_(procurementContract.tab), pid, procurementContract
+    'procurement', procurementPhysicalRows, pid, procurementContract
   );
   const financialDiagnostics = buildPhase10SchemaDiagnostics_(
-    'financials', getTableRecords_(financialContract.tab), pid, financialContract
+    'financials', financialPhysicalRows, pid, financialContract
   );
 
   const rows = buildPhase10ReconciliationExportRows_(
