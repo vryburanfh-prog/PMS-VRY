@@ -781,6 +781,7 @@ function apiGetPortfolioData(filters) {
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']);
 
   filters = filters || {};
+  const includeArchived = isTruthySheetFlag_(filters.includeArchived);
   if (includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
   // Preserve the legacy generic reader's date serialization for all returned portfolio records.
