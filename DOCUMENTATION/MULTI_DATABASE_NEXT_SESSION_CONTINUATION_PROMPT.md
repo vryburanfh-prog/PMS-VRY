@@ -739,3 +739,18 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` records the blockers for `apiGetTeamWorkloadData()` and `apiGetExecutiveDashboardData()`: multi-Project Team_Workload aggregation, unresolved global employee identity, and (for Executive Dashboard) legacy Phase 10/11 active-workbook helper dependencies. Do not merge by Employee_Name or assume Employee_ID is globally unique.
 
 **Next bounded action:** statically audit one remaining read-only service (e.g. Schedule Risk or Cross-Module Work) and trace UI, authorization, source coverage, project contexts and response compatibility before conversion.
+
+
+## Latest continuation checkpoint — MDB07-07K Schedule Risk multi-Project read (2026-12-26)
+
+`apiGetScheduleRiskData(activeProjectId, options)` now reads CENTRAL Projects and resolves each visible Project independently for PROJECT-owned Activity, Task, Milestones, Deliverables and Permits. activeProjectId remains a focus marker and does not narrow the visible portfolio scan.
+
+- Source commit: `2d6e6d52239567afffde0bdaa3fbc7434077fc10`.
+- Test commit / source-test checkpoint: `38dffc1c0caca8730c9175a4316ce5310d245bac`.
+- New test file: `tests/multi_database_schedule_risk_project_context.test.js` (thirteen Node test cases).
+- Thirteen deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Existing privileged management, Projects.view and composite source-view checks remain. Duplicate CENTRAL IDs fail closed. Required resolution/read failures propagate.
+- Existing lookahead, date-event/fallback/actual-date, status, permit, sorting, counts, digest and response behavior remain.
+- Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** audit `apiGetCrossModuleWorkData()` end-to-end before selecting a conversion. Do not batch-convert Schedule Risk and Cross-Module Work together.
