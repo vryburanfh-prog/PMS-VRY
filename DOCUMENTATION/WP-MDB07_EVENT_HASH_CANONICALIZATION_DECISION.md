@@ -103,3 +103,8 @@ Eight checked-in test cases were executed against the actual helper and test sou
 A native Node run was not possible in this session: the container could not resolve github.com to clone the repository, and no local checkout of the exact branch was present. GitHub Actions were not triggered. No live project database, outbox row, Google Drive file, trigger, email or deployment was accessed or changed.
 
 **Current disposition:** canonicalization algorithm and regression vectors frozen at helper level. Actual project mutation writer, outbox persistence, central event ingestion and watermark reader integration remain open and must call these shared V1 functions.
+
+
+## 9. Canonical serializer ordering hardening — 2026-12-26
+
+A further deterministic edge case was addressed: JavaScript object enumeration gives integer-like property names special ordering rules, even when they were inserted in lexical order. Nested canonical JSON is therefore now serialized explicitly by sorting keys and recursively writing key/value pairs; the top-level event properties retain their fixed MDB02 field order. A ninth regression case pins lexical ordering for keys such as `"10"` and `"2"`. NFC-normalized key collisions continue to reject. Base and Unicode vectors remain unchanged.
