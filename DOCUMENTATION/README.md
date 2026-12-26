@@ -60,4 +60,4 @@ The older `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` remains
 
 
 - `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` — static trace of the Project Register create/update/read paths against the accepted MDB04 provisioning design and current MDB07-06E1 fingerprint checkpoint.
-- `SOURCE_CODE/ProjectProvisioningRequest.gs` and `tests/project_provisioning_request.test.js` — pure versioned Project Register request normalization/fingerprint contract and focused regression specification; native Node execution remains pending.
+- `SOURCE_CODE/ProjectProvisioningRequest.gs` and `tests/project_provisioning_request.test.js` — pure versioned Project Register request normalization/fingerprint contract and focused regression specification; native Node regression suite passed 8/8 on Node v22.16.0; exact source/test Git blob hashes verified.
