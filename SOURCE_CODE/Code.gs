@@ -775,17 +775,33 @@ function apiGetClientProjectOptions() {
 }
 
 function apiGetPortfolioData(filters) {
+  const centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = centralRequestContext.centralContext;
   const ctx = assertPermission_('Portfolio', 'view', null);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Deliverables']);
 
   filters = filters || {};
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
-  const allProjects = getTableRecords_(DB_CONFIG.TABS.PROJECTS);
-  const milestones = getTableRecords_(DB_CONFIG.TABS.MILESTONES);
-  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS);
-  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES);
-  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES);
+  // Preserve the legacy generic reader's date serialization for all returned portfolio records.
+  const normalizePortfolioSourceRows_ = function (sourceRows) {
+    return (sourceRows || []).map(function (sourceRow) {
+      const copy = Object.assign({}, sourceRow);
+      Object.keys(copy).forEach(function (field) {
+        if (copy[field] instanceof Date) {
+          copy[field] = Utilities.formatDate(copy[field], Session.getScriptTimeZone() || 'Asia/Manila', 'yyyy-MM-dd');
+        }
+      });
+      return copy;
+    });
+  };
+  const allProjects = normalizePortfolioSourceRows_(
+    globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.PROJECTS) || []
+  );
+  const allProjectIds = allProjects.map(function (project) { return String(project.Project_ID || '').trim(); }).filter(Boolean);
+  if (allProjectIds.some(function (pid, index) { return allProjectIds.indexOf(pid) !== index; })) {
+    throw new Error('CENTRAL_PROJECT_ID_DUPLICATE');
+  }
 
   // Filter projects by user access scope first
   let visibleProjects = allProjects.filter(p => {
@@ -830,18 +846,63 @@ function apiGetPortfolioData(filters) {
   }
 
   const visibleIds = new Set(visibleProjects.map(p => String(p.Project_ID).trim()));
-  const portfolioMainWbsByProjectId = indexActiveWbsRowsByProjectId_(getTableRecords_(DB_CONFIG.TABS.MAIN_WBS));
-  const portfolioActivitiesByProjectId = indexActiveWbsRowsByProjectId_(getTableRecords_(DB_CONFIG.TABS.SUB_WBS));
-  const portfolioTasksByProjectId = indexActiveWbsRowsByProjectId_(getTableRecords_(DB_CONFIG.TABS.ACTIVITIES));
+  const projectSourceById = Object.create(null);
+  const milestones = [];
+  const risks = [];
+  const issues = [];
+  const deliverables = [];
+
+  // Resolve each visible Project independently. A failed source read aborts the
+  // portfolio response rather than silently understating cross-project KPIs.
+  visibleProjects.forEach(function (project) {
+    const pid = String(project.Project_ID || '').trim();
+    const projectContext = globalThis.resolveProjectDatabaseContext_(
+      centralContext,
+      centralRequestContext.authenticatedUserContext,
+      pid,
+      'WBS_Schedule',
+      'view'
+    );
+    globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+    const readProjectRows = function (tableName) {
+      return normalizePortfolioSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, tableName) || []);
+    };
+    const projectRows = {
+      mainWbs: readProjectRows(DB_CONFIG.TABS.MAIN_WBS).filter(function (row) {
+        return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+      }),
+      activities: readProjectRows(DB_CONFIG.TABS.SUB_WBS).filter(function (row) {
+        return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+      }),
+      tasks: readProjectRows(DB_CONFIG.TABS.ACTIVITIES).filter(function (row) {
+        return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+      }),
+      progressEvidence: readProjectRows(DB_CONFIG.TABS.PROGRESS_UPDATES).filter(function (row) {
+        return String(row.Project_ID || '').trim() === pid;
+      }),
+      milestones: readProjectRows(DB_CONFIG.TABS.MILESTONES).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
+      risks: readProjectRows(DB_CONFIG.TABS.RISKS).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
+      issues: readProjectRows(DB_CONFIG.TABS.ISSUES).filter(function (row) { return String(row.Project_ID || '').trim() === pid; }),
+      deliverables: readProjectRows(DB_CONFIG.TABS.DELIVERABLES).filter(function (row) { return String(row.Project_ID || '').trim() === pid; })
+    };
+    projectSourceById[pid] = projectRows;
+    milestones.push.apply(milestones, projectRows.milestones);
+    risks.push.apply(risks, projectRows.risks);
+    issues.push.apply(issues, projectRows.issues);
+    deliverables.push.apply(deliverables, projectRows.deliverables);
+  });
+
   let progressUnavailableCount = 0;
   visibleProjects = visibleProjects.map(function(project) {
     const pid = String(project.Project_ID || '').trim();
+    const source = projectSourceById[pid];
     try {
-      const mains = (portfolioMainWbsByProjectId[pid] || []).slice();
-      const activities = (portfolioActivitiesByProjectId[pid] || []).slice();
-      const tasks = (portfolioTasksByProjectId[pid] || []).slice();
-      const projection = buildProjectWbsProgressProjection_(project, mains, activities, tasks);
-      const summary = calculateProjectProgressSummaryFromProjection_(project, mains, activities, tasks, projection);
+      const projection = buildProjectWbsProgressProjection_(
+        project, source.mainWbs, source.activities, source.tasks, source.progressEvidence
+      );
+      const summary = calculateProjectProgressSummaryFromProjection_(
+        project, source.mainWbs, source.activities, source.tasks, projection
+      );
       if (!summary.available) throw new Error(summary.reason || 'Project WBS progress is unavailable.');
       return Object.assign({}, project, {
         Effective_Overall_Planned_Progress: summary.overallPlanned,
