@@ -8335,7 +8335,7 @@ function apiGetUsersList() {
   const ctx = assertPermission_('Users_Admin', 'view', null);
   const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
   const passwordUserIds = new Set((globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(r => isTruthySheetFlag_(r.Is_Active)).map(r => String(r.User_ID)));
-  const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+  const assignmentRows = globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
   const assignedByUser = {};
   assignmentRows.forEach(function (a) {
     if (!isProjectAssignmentActive_(a) || !a.Project_ID) return;
@@ -8345,7 +8345,7 @@ function apiGetUsersList() {
     const pid = String(a.Project_ID).trim();
     if (assignedByUser[key].indexOf(pid) === -1) assignedByUser[key].push(pid);
   });
-  const users = getTableRecords_(DB_CONFIG.TABS.USERS).map(u => ({
+  const users = globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.USERS).map(u => ({
     User_ID: u.User_ID || '', Email: u.Email || '', Full_Name: u.Full_Name || '',
     Role_Name: u.Role_Name || '', Position: u.Position || '',
     Department: u.Department || '', Department_Or_Team: u.Department_Or_Team || '',
