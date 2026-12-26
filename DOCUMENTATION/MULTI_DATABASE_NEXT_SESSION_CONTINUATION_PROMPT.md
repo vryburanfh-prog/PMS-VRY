@@ -550,3 +550,20 @@ The previous checkpoint's six-test exclusion is superseded. The isolated harness
 The complete selected ten-suite multi-database set is **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch 20, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, page access 4. This is mocked compatibility evidence, not native Node or deployed Apps Script runtime verification.
 
 The Team Workload endpoint remains blocked pending a global person-identity decision. Do not merge by Employee_Name and do not assume Employee_ID is globally unique. Do not bulk-convert endpoints. Keep live Sheets/Drive, Script Properties, migration, merge, deployment and cutover outside scope until their separate approval gates.
+
+
+## Latest hardening checkpoint — request-scoped CENTRAL context reuse (2026-12-26)
+
+`getOrCreatePmsCentralRequestContext_()` now reuses the branded/frozen CENTRAL/principal context created by `apiDispatch` or the direct-call guard. If no context exists, it performs trusted CENTRAL resolution, authenticates the current token, sets the request context and verifies it is available. The helper fails closed when context setup does not complete.
+
+All four converted read services use this helper. This prevents redundant CENTRAL open/authentication work and ensures each service's project authorization uses the same principal already authenticated at the RPC boundary.
+
+Validation:
+- Request-context helper: 6/6
+- Authorization/current-user/API dispatch: 21/21, including a test proving same-context reuse and exactly one CENTRAL spreadsheet open
+- Four read-only service suites: 24/24
+- Full eleven-suite selected compatibility run: **88/88**
+
+The remaining suites are manifest 7, Event_Hash 9, context 11, progress evidence 6, page access 4. This is mocked V8 compatibility execution with a shared-global Apps Script shim, not native Node or deployed Apps Script runtime.
+
+The Team Workload endpoint remains blocked until its cross-project Employee_ID/Person_ID identity contract is established. No live Sheets/Drive/Script Properties, migration, merge, deployment or cutover has occurred.
