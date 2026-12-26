@@ -20,10 +20,10 @@ This is a static source/call-graph audit. It does not prove every branch is dyna
 | Category | Methods | Intended gate |
 |---|---:|---|
 | Module/action | 42 | `assertPermission_(module, action, projectId)`, ordinarily with project assignment |
-| Composite module/action | 16 | `assertCompositeSourcePermissions_` for each contributing module, plus the applicable operation gate |
+| Composite module/action | 15 | `assertCompositeSourcePermissions_` for each contributing module, plus the applicable operation gate |
 | Administrator | 5 | `assertAdministrator_` and, where appropriate, a separate module gate |
 | Database-transfer Administrator | 11 | `assertDatabaseTransferAdmin_` |
-| PROJECT context resolver | 4 | Central-authenticated principal, module/action + assignment authorization, central registry/journal checks, then exact PROJECT context |
+| PROJECT context resolver | 5 | Central-authenticated principal, module/action + assignment authorization, central registry/journal checks, then exact PROJECT context |
 | Authenticated bootstrap/session | 2 | Valid authenticated principal; these endpoints return bootstrap/session context rather than mutate domain data |
 | Google credential login exception | 1 | Explicit credential-verification and CENTRAL session-issuance lifecycle |
 | **Total** | **81** | **Closed allowlist** |
@@ -47,14 +47,14 @@ They are the only allowlisted endpoint handlers in this inventory that use the n
 ### Database-transfer Administrator — 11
 `apiAuditDatabaseCompleteness`, `apiCreateDatabaseBackupCopy`, `apiCreateDatabaseTemplateCopy`, `apiGetDatabaseLifecycleHistory`, `apiRepairDatabaseSchemaV8`, `apiImportDatabaseFromGoogleSheet`, `apiMigrateDatabaseSchemaV7`, `apiPreviewDatabaseRestoreFromGoogleSheet`, `apiRestoreDatabaseFromGoogleSheet`, `apiStartFreshDatabase`, `apiVerifyDatabaseIntegrity`.
 
-### Composite module/action — 16
-`apiBuildUnifiedPmoDigest`, `apiCapturePmoSnapshot`, `apiDispatchPmoDigestEmail`, `apiGenerateClientPresentation`, `apiGetAlertThresholdsData`, `apiGetCrossModuleWorkData`, `apiGetEscalationsData`, `apiGetExecutiveDashboardData`, `apiGetPortfolioData`, `apiGetPresentationScopeOptions`, `apiGetProgressAndWeeklyReports`, `apiGetProjectOverviewData`, `apiGetProjectReferenceNames`, `apiGetScheduleRiskData`, `apiGetSnapshotsAndTemplatesData`, `apiUpsertEscalationItem`.
+### Composite module/action — 15
+`apiBuildUnifiedPmoDigest`, `apiCapturePmoSnapshot`, `apiDispatchPmoDigestEmail`, `apiGenerateClientPresentation`, `apiGetAlertThresholdsData`, `apiGetCrossModuleWorkData`, `apiGetEscalationsData`, `apiGetExecutiveDashboardData`, `apiGetPortfolioData`, `apiGetPresentationScopeOptions`, `apiGetProgressAndWeeklyReports`, `apiGetProjectOverviewData`, `apiGetScheduleRiskData`, `apiGetSnapshotsAndTemplatesData`, `apiUpsertEscalationItem`.
 
 ### Authenticated bootstrap/session — 2
 `apiGetBootstrapData`, `apiGetSessionContext`.
 
-### PROJECT context resolver — 4
-`apiGetGanttAndBaselines`, `apiGetProjectEmployeeDirectory`, `apiGetProjectRegisterData`, `apiGetProjectWbsAndSchedule`.
+### PROJECT context resolver — 5
+`apiGetGanttAndBaselines`, `apiGetProjectEmployeeDirectory`, `apiGetProjectRegisterData`, `apiGetProjectReferenceNames`, `apiGetProjectWbsAndSchedule`.
 
 ### Google credential login exception — 1
 `apiLoginWithGoogleCredential`.
@@ -126,3 +126,10 @@ Open follow-ups are deliberately separate:
 - Keep the remaining legacy project-domain reads on their existing path until individually converted and tested. No global generic storage reroute.
 
 The 06A request context, 06B CENTRAL auth lifecycle/storage, and 06D four-service request-context reuse are already present in source and have dedicated compatibility coverage. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge, deployment and cutover remain unperformed.
+
+
+## 9. Fifth PROJECT read-service classification — 2026-12-26
+
+`apiGetProjectReferenceNames` now uses the CENTRAL request context, performs a direct `Team_Workload.view` authorization/assignment check, then resolves the exact PROJECT context through `WBS_Schedule.view`. Its Module, Activity, Task and Team_Workload reads are project-local; Projects is read from CENTRAL. This is now a fifth PROJECT-resolver endpoint and is no longer classified as a legacy composite-helper endpoint.
+
+The source-level allowlist category totals are updated to 42 module/action, 15 composite module/action, 5 Administrator, 11 database-transfer Administrator, 5 PROJECT resolver, 2 authenticated bootstrap/session and 1 Google credential login exception. The eight static inventory regression tests still pass. The non-allowlisted import-preview alias and its compatibility status are unchanged.
