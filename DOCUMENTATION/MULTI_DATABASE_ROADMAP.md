@@ -595,3 +595,12 @@ This is design-package closure only. It does not authorize MDB07 implementation,
 The owner instructed continuation after MDB06 acceptance. WP-MDB07 is now In Progress on the existing branch in controlled source/mock mode. The approved scope, exclusions and increment sequence are recorded in `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md` and `WP-MDB07_IMPLEMENTATION_MATRIX.md`.
 
 MDB07-01 adds a pure V9 role-manifest implementation and Node regression specification. It reproduces the accepted CENTRAL V2 (15 tabs / 222 headers) and PROJECT V2 (21 tabs / 373 headers) targets and their approved SHA-256 values. Legacy V8 schema source is unchanged; Client Presentation tables are excluded. Tests are authored but NOT RUN. No Actions, live Sheets/Drive operations, runtime, migration, merge, deployment or cutover occurred. MDB07-01 remains pending executable verification.
+
+
+
+
+## WP-MDB07 implementation checkpoint — 2026-12-26 (MDB07-01 / MDB07-02)
+
+MDB07 is In Progress — Controlled Source/Mock Implementation. MDB07-01 adds V9 CENTRAL/PROJECT role manifests; all seven checked-in cases passed in an isolated compatibility harness, while native Node execution remains unverified. MDB07-02 adds `PMS_EVENT_SHA256_V1` canonical event-hash helpers, a formal field/serialization decision and eight regression cases; all eight passed in the compatibility harness. Native Node checkout was blocked by outbound GitHub DNS; no Actions were triggered.
+
+The V8 single-workbook schema remains unchanged. No database schema, live Sheets/Drive, runtime, migration, merge, deployment or cutover operations occurred. The event-hash helper is not yet connected to mutation writers, central ingestion or the watermark reader; future paths must reuse the same functions. See `WP-MDB07_IMPLEMENTATION_MATRIX.md` and `WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md`.
