@@ -1150,3 +1150,16 @@ The helper suite passes 6/6. The authorization suite passes 21/21, including a n
 The full eleven-suite selected compatibility set passes **88/88**. This is still an isolated V8 harness with mocked Node/Apps Script services and a shared-global compatibility shim, not native Node or Apps Script runtime. No live Google operations, browser, Actions or deployment occurred.
 
 Team Workload remains intentionally blocked due unresolved global employee identity; see the Team Workload audit decision. Continue bounded work only; do not batch-convert endpoints.
+
+
+## 52. MDB07-06C allowlist audit and current regression baseline — 2026-12-26
+
+Read `WP-MDB07_ALLOWLIST_AUTHORIZATION_INVENTORY.md` and `WP-MDB07_IMPLEMENTATION_MATRIX.md`.
+
+The closed dispatcher allowlist contains 81 methods, all resolved across 12 source modules and classified: 42 module/action, 16 composite, 5 Administrator, 11 database-transfer Administrator, 4 PROJECT resolver, 2 authenticated bootstrap/session and 1 Google credential login exception. The separate public API scan records the tokenized deck route and the legacy import-preview alias. The alias is not in `index.html`, is not allowlisted, delegates to the allowlisted Administrator-gated restore preview, and remains unresolved pending an explicit compatibility decision. Do not add/remove it without a separate decision.
+
+MDB07-06A, 06B and 06D are no longer pending: the CENTRAL request-context lifecycle, central login/logout/auth storage, and reuse of the request context by the four read-only project services are implemented in the current source and have focused tests. MDB07-06C static audit/regression is also complete (8/8).
+
+The 15-suite selected current regression set is **118/118** in the shared-global V8 compatibility harness. Native Node, Apps Script runtime, browser, live Google resources and Actions remain untested/not run. No migration, merge, deployment or cutover occurred.
+
+Next bounded item: review the bootstrap endpoint's remaining generic reads of CENTRAL-owned System_Settings/Users/Project_Assignments and define a small explicit-central read change. Keep that isolated from the public alias decision and do not globally reroute generic data helpers.
