@@ -101,16 +101,17 @@ Ten checked-in test cases passed in the isolated V8 compatibility harness. Impor
 | V9 role manifests | 7 | PASS | Not run | Not tested |
 | Event_Hash canonicalization | 9 | PASS | Not run | Not tested |
 | CENTRAL/PROJECT context primitives | 11 | PASS | Not run | Not tested |
-| CENTRAL authorization / PROJECT resolver / current-user API dispatch | 20 | PASS | Not run | Not tested |
+| CENTRAL authorization / PROJECT resolver / current-user API dispatch / request reuse | 21 | PASS | Not run | Not tested |
 | Employee directory read service | 6 | PASS | Not run | Not tested |
 | Explicit progress-evidence context | 6 | PASS | Not run | Not tested |
 | Gantt/baseline read service | 6 | PASS | Not run | Not tested |
 | WBS/schedule read service | 6 | PASS | Not run | Not tested |
 | Project Register read service | 6 | PASS | Not run | Not tested |
 | Dedicated CENTRAL page-access gate | 4 | PASS | Not run | Not tested |
-| **Total cases** | **81** | **PASS** | **Not run** | **Not tested** |
+| CENTRAL request-context reuse/fallback | 6 | PASS | Not run | Not tested |
+| **Total cases** | **88** | **PASS** | **Not run** | **Not tested** |
 
-The 81 cases passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. The harness was corrected to emulate Apps Script's shared global namespace across .gs files, allowing all 20 authorization/current-user/API-dispatch tests to execute. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
+The 88 cases passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. The harness was corrected to emulate Apps Script's shared global namespace across .gs files, allowing all 20 authorization/current-user/API-dispatch tests to execute. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
 
 
 ## 9. MDB07-04 — CENTRAL authorization and PROJECT registry resolver
@@ -282,3 +283,12 @@ The authenticated non-login current-user path now resolves CENTRAL through the t
 Six dispatcher/request-context tests were appended to the resolver suite (current suite source count 19), covering central principal exposure, duplicate token hash, assignment source failure, context/cache reuse, and cleanup after success and exception. The final complete 19-case rerun at the exact current source/test revision is not yet accepted as PASS; keep MDB07-06A **In Progress — verification pending** until confirmed.
 
 Login/logout remain on the legacy path pending MDB07-06B. Endpoint allowlist inventory remains pending MDB07-06C. The three pilots still independently perform CENTRAL auth pending MDB07-06D. No generic domain storage helper was redirected.
+
+
+## 16. MDB07 request-scoped CENTRAL context reuse — 2026-12-26
+
+Added `getOrCreatePmsCentralRequestContext_()` to `MultiDatabaseAuthorization.gs`. It first reuses the branded, verified current request context created by `apiDispatch` or the direct-call guard. Only when no request context exists does it resolve trusted CENTRAL, authenticate the principal with the current bearer token, set the private request context and verify it is observable. Failure to establish a valid context fails closed.
+
+The four converted read services now consume this request context rather than independently resolving CENTRAL and authenticating again. This keeps the permission/resolver path tied to the same principal authenticated at the RPC boundary and avoids duplicate CENTRAL workbook opens/authentication reads. The employee, Gantt, WBS schedule and Project Register service suites each remain 6/6. Added a six-case helper suite and an API-dispatch integration regression proving object reuse, one CENTRAL open, and dispatcher cleanup.
+
+The full eleven-suite selected compatibility set passes **88/88**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch/request reuse 21, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, page access 4 and request-context helper 6. This remains mocked compatibility execution, not native Node or deployed Apps Script runtime evidence.
