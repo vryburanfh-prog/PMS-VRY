@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report, MDB07-07I Portfolio aggregation, MDB07-07J typed-reader Date compatibility, MDB07-07K Schedule Risk and MDB07-07L Cross-Module Work; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report, MDB07-07I Portfolio aggregation, MDB07-07J typed-reader Date compatibility, MDB07-07K Schedule Risk, MDB07-07L Cross-Module Work and MDB07-07M Procurement/Financials; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 and MDB07-07J 8/8 and MDB07-07K 13/13 and MDB07-07L 13/13 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 and MDB07-07J 8/8 and MDB07-07K 13/13 and MDB07-07L 13/13 and MDB07-07M 12/12 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -433,3 +433,15 @@ The read-only audit `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.m
 - No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 selected MDB07 baseline was not rerun cumulatively.
 
 **Next:** statically audit one remaining read-only endpoint and its full UI/helper/permission/storage dependencies before selecting another conversion.
+
+
+## 22. MDB07-07M — Procurement and Financial Project read — 2026-12-26
+
+- Converted `apiGetProcurementFinancialData(projectId)` to a registry-selected PROJECT context for `Procurement_Logistics`, `Financial_Monitoring` and `Module`.
+- Existing Procurement_Logistics.view and Financial_Monitoring.view gates remain before resolution; blank/whitespace Project_ID is rejected before authorization. The Phase 10 mutation lock remains around reads and calculations.
+- Phase 10 storage/compatibility contracts are now derived from the PROJECT V2 role manifest. `getPhase10WriteCompatibility_()` accepts an optional supplied contract while existing callers remain compatible. Schema diagnostics retain physical row indexes.
+- Preserved aliases, committed/budget/actual/variance/burn calculations, procurement status/value summaries, module filtering, response keys and permission capabilities.
+- Added twelve test cases; 12/12 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `b5de8bf6a767265823ade8740713523b05bdfd63` (source commit `8c03a3d8af60dd0de1581418a28bd6d0503aba70`). Checked-in Node tests were not run by Node.
+- No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 MDB07 baseline was not rerun cumulatively.
+
+**Next:** audit the Phase 10 reconciliation CSV export independently; do not batch-convert it with this read service.
