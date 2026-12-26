@@ -10325,6 +10325,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
 
 function apiGetProjectModuleReportData(projectId, moduleKey) {
   var pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
   var key = String(moduleKey || '').trim();
   var map = {
     'Project Progress': ['Progress', DB_CONFIG.TABS.PROGRESS_UPDATES, 'Project_ID'],
@@ -10347,17 +10348,79 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   var reportCtx = assertPermission_(spec[0], 'view', pid);
   assertPermission_(spec[0], 'export', pid);
   if (key === 'Project Progress') assertPermission_('WBS_Schedule', 'view', pid);
-  var project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found.');
+
+  const centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralRequestContext.centralContext,
+    centralRequestContext.authenticatedUserContext,
+    pid,
+    spec[0],
+    'export'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const normalizeReportSourceRows_ = function (sourceRows) {
+    return (sourceRows || []).map(function (sourceRow) {
+      const copy = Object.assign({}, sourceRow);
+      Object.keys(copy).forEach(function (field) {
+        if (copy[field] instanceof Date) {
+          copy[field] = Utilities.formatDate(copy[field], Session.getScriptTimeZone() || 'Asia/Manila', 'yyyy-MM-dd');
+        }
+      });
+      return copy;
+    });
+  };
+  const centralProjectRows = normalizeReportSourceRows_(
+    globalThis.getPmsContextTableRecords_(centralRequestContext.centralContext, DB_CONFIG.TABS.PROJECTS) || []
+  );
+  const projectMatches = centralProjectRows.filter(function (row) { return String(row.Project_ID || '').trim() === pid; });
+  if (!projectMatches.length) throw new Error('Project not found.');
+  if (projectMatches.length !== 1) throw new Error('Project record is duplicated.');
+  var project = projectMatches[0];
   var phase10Kind = (key === 'Procurement and Logistics' || key === 'Procurement & Logistics') ? 'procurement'
     : (key === 'Financial Monitoring' ? 'financials' : '');
-  var rows = phase10Kind
-    ? withPhase10MutationLock_(function () {
-        var phase10Contract = getPhase10StorageContract_(phase10Kind);
-        return getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; })
-          .map(function(r) { return normalizePhase10Record_(phase10Kind, r, phase10Contract); });
-      })
-    : getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; });
+  var progressEvidenceRows = null;
+  var rows;
+  if (phase10Kind) {
+    // Build the Phase 10 normalization contract from the immutable PROJECT role manifest.
+    // Do not inspect the active workbook: the typed PROJECT reader validates physical headers.
+    var projectManifest = globalThis.getPmsDatabaseRoleManifest_('PROJECT');
+    var phase10Tab = projectManifest.tabs.find(function (tab) { return tab.name === spec[1]; });
+    if (!phase10Tab) throw new Error('DATABASE_TABLE_NOT_OWNED_BY_ROLE:PROJECT:' + spec[1]);
+    var identityHeaders = phase10Kind === 'financials'
+      ? ['Financial_ID', 'Financial_Record_ID']
+      : ['Procurement_ID'];
+    var availableIds = identityHeaders.filter(function (name) { return phase10Tab.headers.indexOf(name) >= 0; });
+    if (!availableIds.length) throw new Error('Phase 10 schema contract error: no supported identity column in ' + spec[1] + '.');
+    var phase10Contract = {
+      kind: phase10Kind,
+      tab: spec[1],
+      headers: phase10Tab.headers.slice(),
+      identityHeaders: availableIds,
+      preferredIdentityHeader: availableIds[0],
+      aliases: phase10Kind === 'financials' ? {
+        Financial_ID: ['Financial_Record_ID'],
+        Cost_Category: ['Budget_Category'],
+        Budget_Amount: ['Approved_Budget'],
+        Actual_Spend: ['Actual_Expenditure']
+      } : {
+        Main_WBS_ID: ['Related_Main_WBS_ID'],
+        PO_Or_Reference: ['Purchase_Order_Number'],
+        Vendor_Or_Carrier: ['Supplier_Or_Vendor']
+      }
+    };
+    rows = withPhase10MutationLock_(function () {
+      return normalizeReportSourceRows_(
+        globalThis.getPmsContextTableRecords_(projectContext, spec[1])
+          .filter(function (r) { return String(r[spec[2]] || '').trim() === pid; })
+          .map(function (r) { return normalizePhase10Record_(phase10Kind, r, phase10Contract); })
+      );
+    });
+  } else {
+    var sourceRows = normalizeReportSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, spec[1]) || []);
+    if (key === 'Project Progress') progressEvidenceRows = sourceRows;
+    rows = sourceRows.filter(function (r) { return String(r[spec[2]] || '').trim() === pid; });
+  }
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
       var owner = String(r.Submitted_By_Email || '').trim().toLowerCase();
@@ -10369,10 +10432,10 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   rows = rows.map(function(r) { var o = {}; Object.keys(r).forEach(function(k) { if (k !== '_rowIndex') o[k] = r[k]; }); return o; });
   let currentProgress = null;
   if (key === 'Project Progress') {
-    const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-    const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-    const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-    const projection = buildProjectWbsProgressProjection_(project, mainRows, activityRows, taskRows);
+    const mainRows = normalizeReportSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MAIN_WBS)).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+    const activityRows = normalizeReportSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.SUB_WBS)).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+    const taskRows = normalizeReportSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ACTIVITIES)).filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
+    const projection = buildProjectWbsProgressProjection_(project, mainRows, activityRows, taskRows, progressEvidenceRows || []);
     const summary = calculateProjectProgressSummaryFromProjection_(project, mainRows, activityRows, taskRows, projection);
     currentProgress = {
       planned: summary.available ? summary.overallPlanned : null,
