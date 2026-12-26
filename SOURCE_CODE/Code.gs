@@ -3066,26 +3066,44 @@ function buildScheduleDependencyProjection_(projectId, activities, dependencies)
 
 
 function apiGetProjectWbsAndSchedule(projectId) {
-  const ctx = assertPermission_('WBS_Schedule', 'view', projectId);
-  if (!projectId) throw new Error('Project_ID is required.');
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
 
-  const pid = String(projectId).trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found: ' + pid);
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  // CENTRAL authentication and the WBS_Schedule.view assignment gate run
+  // before the PROJECT workbook is selected from the central registry.
+  const centralContext = globalThis.resolveCentralDatabaseContext_();
+  const ctx = globalThis.getPmsCentralAuthenticatedUserContext_(
+    centralContext,
+    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
+  );
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralContext,
+    ctx,
+    pid,
+    'WBS_Schedule',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const projectMatches = globalThis.getPmsContextTableRecords_(centralContext, 'Projects')
+    .filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+  if (projectMatches.length !== 1) throw new Error('Project not found: ' + pid);
+  const project = projectMatches[0];
+  const mainWbs = globalThis.getPmsContextTableRecords_(projectContext, 'Module')
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = globalThis.getPmsContextTableRecords_(projectContext, 'Activity')
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  const activities = globalThis.getPmsContextTableRecords_(projectContext, 'Task')
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
-  const allDependencyRows = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || [];
+  const allDependencyRows = globalThis.getPmsContextTableRecords_(projectContext, 'Schedule_Dependencies') || [];
   const dependencies = allDependencyRows.filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r));
   const dependencyProjection = buildScheduleDependencyProjection_(pid, activities, allDependencyRows);
+  const progressEvidenceRows = globalThis.getPmsContextTableRecords_(projectContext, 'Progress_Updates');
   const taskValidation = validateTaskParentChain_(pid, mainWbs, subWbs, activities);
-  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities);
+  const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, subWbs, activities, progressEvidenceRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, subWbs, activities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
   const effectiveWeightMethod = rollupBasis === PMS_PROGRESS_ROLLUP_BASES_.TECHNICAL ? 'Approved Activity Weights'
@@ -3125,7 +3143,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
       Effective_Weight_Basis: getProjectRollupWeight_(row, true, rollupBasis, normalizeProgressMethod_(project.Progress_Method)),
       Actual_Progress: progressSummary.available ? row.Actual_Progress : null,
       Planned_Progress: progressSummary.available ? row.Planned_Progress : null,
-      Effective_Actual_Progress: progressSummary.available ? getEffectiveTaskActualProgress_(row, project.Progress_Method) : null,
+      Effective_Actual_Progress: progressSummary.available ? Number(progressProjection.activityProgressById[id] ?? 0) : null,
       Assigned_Project_Weight: isOrphan ? 0 : Number(progressProjection.activityWeightById[id] || 0),
       Is_Orphan: isOrphan,
       Orphan_Reason: orphanReasonById[id] || '',
