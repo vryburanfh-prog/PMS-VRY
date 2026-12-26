@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01 V9 role manifest source, Node regression specification, implementation matrix
+- Evidence produced: MDB07-01–MDB07-03 source helpers, regression specifications, two decision records and implementation matrix
 - Findings opened / closed: 0 / 0
-- Tests: MDB07-01 7/7 and MDB07-02 8/8 checked-in cases pass in isolated compatibility harness; native Node runner not executed
+- Tests: MDB07-01 7/7, MDB07-02 9/9 and MDB07-03 10/10 checked-in cases pass in isolated compatibility harness; native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -108,3 +108,18 @@ Each increment requires its own source diff review, deterministic regression evi
 - Native Node runner and Apps Script runtime were not executed. No outbox writer, central ingestion or watermark reader was integrated; future paths must use the common helper functions.
 
 **Current package status:** In Progress — Controlled Source/Mock Implementation. The first two increments have mock/compatibility evidence; native Node verification remains outstanding. The event-hash contract is frozen at helper level, while actual writer/reader service integration remains open. No live Sheets/Drive, migration, trigger, email, merge, deployment or cutover operations occurred.
+
+
+## 10. MDB07-03 trusted configuration and typed contexts — 2026-12-26
+
+Added `SOURCE_CODE/MultiDatabaseContext.gs`, `tests/multi_database_context.test.js` and `WP-MDB07_CONTEXT_PRIMITIVES_DECISION.md`.
+
+- CENTRAL ID is read only from Script Property `PMS_CENTRAL_SPREADSHEET_ID`; missing/malformed config blocks before openById; no active-workbook fallback.
+- CENTRAL physical structure is checked read-only against exact V9/CENTRAL V2 tab order and ordered headers.
+- Frozen/non-enumerable private-branded contexts prevent plain object/JSON round-trip context forgery and keep Spreadsheet handles out of serialized objects.
+- PROJECT context construction checks matching ACTIVE/VERIFIED/SUCCEEDED registry binding, metadata, V2 hash, spreadsheet ID and terminal provisioning journal identity, together with server-side authorization evidence.
+- Ten checked-in cases passed in isolated compatibility harness.
+
+The PROJECT context factory is not the resolver and does not prove authorization-before-open; it receives an already opened handle from its trusted internal caller. The forthcoming resolver must perform authentication and relevant action/assignment checks before registry lookup, validate the unique ACTIVE binding and terminal journal before opening the exact server-stored Spreadsheet_ID, then verify local metadata/manifest. No PROJECT resolver or legacy CRUD conversion has occurred in MDB07-03.
+
+Native Node and Apps Script runtime remain NOT TESTED. No live Script Property/workbook/Drive object/permission was read or changed.
