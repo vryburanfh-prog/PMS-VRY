@@ -59,4 +59,5 @@ The multi-database workstream remains isolated on `pms-multidb/project-isolated-
 The older `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` remains as historical/shared dependency evidence. Use the newer Executive Dashboard audit and the current status/scope trackers for the latest disposition.
 
 
-- `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` — static trace of the Project Register create/update/read paths against the accepted MDB04 provisioning design; defines the next bounded MDB07-06E1 fingerprint increment and later provisioning stages.
+- `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` — static trace of the Project Register create/update/read paths against the accepted MDB04 provisioning design and current MDB07-06E1 fingerprint checkpoint.
+- `SOURCE_CODE/ProjectProvisioningRequest.gs` and `tests/project_provisioning_request.test.js` — pure versioned Project Register request normalization/fingerprint contract and focused regression specification; native Node execution remains pending.
