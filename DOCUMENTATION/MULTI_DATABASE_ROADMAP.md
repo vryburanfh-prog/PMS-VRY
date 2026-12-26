@@ -44,7 +44,7 @@ WP-MDB08 performs controlled non-production runtime checks, migration rehearsal,
 
 ## 5. Work-package sequence and dependency rules
 
-1. MDB01–MDB05 are Closed / Accepted at their respective audit/design gates; MDB06 is In Progress — Design Only.
+1. MDB01–MDB06 are Closed / Accepted at their respective audit/design gates; MDB06 is design-only closure and does not authorize MDB07 implementation.
 2. MDB05 is Closed / Accepted — Design Complete following explicit whole-package owner acceptance on 2026-12-25. This is not authorization to execute migration.
 3. MDB06 Portfolio Aggregation & Security Design is Closed / Accepted — design only, following explicit owner acceptance on 2026-12-26. Numeric performance remains unmeasured for separately authorized MDB08 validation; Employee_ID uniqueness remains unproven; Event_Hash canonicalization remains an MDB07 prerequisite.
 4. MDB03, MDB04 and MDB06 designs must be reconciled with each other before MDB07 implementation.
