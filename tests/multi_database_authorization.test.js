@@ -660,3 +660,32 @@ test('trusted CENTRAL page access helper allows assigned role pages and rejects 
     /CENTRAL_AUTH_CONTEXT_UNTRUSTED/
   );
 });
+
+
+test('context-bound endpoint reuses apiDispatch CENTRAL principal without a duplicate workbook resolution', () => {
+  const system = loadSystem();
+  system.sandbox.apiGetProjectEmployeeDirectory = function(projectId) {
+    const dispatcherContext = system.sandbox.getPmsCurrentCentralRequestContext_();
+    const endpointContext = system.sandbox.getOrCreatePmsCentralRequestContext_();
+    return {
+      projectId: projectId,
+      sameContext: endpointContext === dispatcherContext,
+      userId: endpointContext.authenticatedUserContext.user.userId,
+      centralId: endpointContext.centralContext.spreadsheetId
+    };
+  };
+
+  const result = system.sandbox.apiDispatch(
+    'apiGetProjectEmployeeDirectory', [PROJECT_ID], TOKEN
+  );
+  assert.deepEqual(result, {
+    projectId: PROJECT_ID,
+    sameContext: true,
+    userId: 'USR-001',
+    centralId: CENTRAL_ID
+  });
+  assert.deepEqual(system.openCalls, [CENTRAL_ID]);
+  assert.equal(system.sandbox.getPmsCurrentCentralRequestContext_(), null);
+  assert.equal(system.sandbox.AUTH_CALL_TOKEN_, '');
+  assert.equal(system.sandbox.AUTH_CONTEXT_CACHE_, null);
+});
