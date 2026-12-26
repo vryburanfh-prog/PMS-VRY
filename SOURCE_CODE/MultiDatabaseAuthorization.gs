@@ -175,6 +175,18 @@ function insertPmsCentralAuthRecord_(centralContext, tableName, record, idSpec) 
     });
     var existing = getPmsContextTableRecords_(table.context, tableName);
     var output = Object.assign({}, record);
+    if (tableName === 'Auth_Credentials') {
+      var username = String(output.Username || '').trim().toLowerCase();
+      if (username && existing.some(function(row) {
+        return String(row.Username || '').trim().toLowerCase() === username;
+      })) throw new Error('CENTRAL_AUTH_USERNAME_DUPLICATE');
+    }
+    if (tableName === 'Auth_Sessions') {
+      var tokenHash = String(output.Token_Hash || '').trim();
+      if (tokenHash && existing.some(function(row) {
+        return String(row.Token_Hash || '').trim() === tokenHash;
+      })) throw new Error('CENTRAL_AUTH_TOKEN_HASH_DUPLICATE');
+    }
     if (idSpec) {
       var idColumn = String(idSpec.idColumn || '').trim();
       var prefix = String(idSpec.prefix || '').trim();
