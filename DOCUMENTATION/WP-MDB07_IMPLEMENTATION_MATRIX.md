@@ -512,3 +512,21 @@ The export now resolves the selected PROJECT context after the existing Procurem
 Phase 10 identity/alias contracts derive from the PROJECT V2 role manifest. Physical rows retain _rowIndex for diagnostics. Existing issue classifications, recommended actions, metadata-only CSV privacy, CSV escaping, row count, truncation/example cap and response fields remain unchanged. Blank/whitespace Project_ID is rejected before permissions; required typed read failures propagate.
 
 Ten focused Node test cases were added. The committed endpoint source passed **10/10 deterministic behavior checks** in an isolated V8 compatibility harness at `f27be6cfe3604d2169b2906ea602bcb448a5c526` (source commit `49dd71efb781c6efd019fb1639161b6f7360814b`). The checked-in Node test file was not run under Node; no Actions run was returned.
+
+
+## 33. MDB07-07O — Scoped CSV export context binding
+
+**Decision:** `WP-MDB07_SCOPED_CSV_EXPORT_CONTEXT_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiExportScopedDatasetCsv(datasetKey, projectId)`  
+**UI caller:** Scoped CSV download flow in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_scoped_csv_export_contexts.test.js`
+
+All four dataset paths now use typed contexts:
+- workload: selected PROJECT Team_Workload
+- procurement: selected PROJECT Procurement_Logistics
+- financials: selected PROJECT Financial_Monitoring
+- portfolio: CENTRAL Projects plus each visible PROJECT's Module, Activity, Task and Progress_Updates
+
+Existing permission/audit labels, filenames, filters, CSV headers and response behavior remain. Portfolio project-local progress evidence is passed explicitly. Duplicate CENTRAL Project_ID values fail closed; required project reads abort export preparation rather than silently undercounting. CSV serialization still precedes success audit persistence; audit failure remains explicitly uncertain and is never reported as verified success.
+
+Fourteen focused Node test cases were added. The committed endpoint source passed **14/14 deterministic behavior checks** in an isolated V8 compatibility harness at `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe` (source commit `1719fb2e7c758dee820a5ed39229a8c1bcd40e98`). The checked-in Node test file was not run under Node; no Actions run was returned.
