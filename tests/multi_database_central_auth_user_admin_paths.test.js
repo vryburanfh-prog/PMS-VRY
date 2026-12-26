@@ -66,7 +66,11 @@ test('bootstrap and User Admin credential/session paths use CENTRAL auth table h
   const remove = extractFunction(code, 'apiAdminDeleteUserLocked_');
   const list = extractFunction(code, 'apiGetUsersList');
 
-  assert.match(bootstrap, /getPmsContextTableRecords_\(centralAuthContext, DB_CONFIG\.TABS\.AUTH_CREDENTIALS\)/);
+  assert.match(bootstrap, /getPmsContextTableRecords_\(\s*centralAuthContext,\s*DB_CONFIG\.TABS\.SYSTEM_SETTINGS\s*\)/);
+  assert.match(bootstrap, /getPmsContextTableRecords_\(\s*centralAuthContext,\s*DB_CONFIG\.TABS\.USERS\s*\)/);
+  assert.match(bootstrap, /getPmsContextTableRecords_\(\s*centralAuthContext,\s*DB_CONFIG\.TABS\.PROJECT_ASSIGNMENTS\s*\)/);
+  assert.match(bootstrap, /getPmsContextTableRecords_\(\s*centralAuthContext,\s*DB_CONFIG\.TABS\.AUTH_CREDENTIALS\s*\)/);
+  assert.doesNotMatch(bootstrap, /getTableRecords_\(|getCachedTableRecords_\(/);
   assert.match(create, /getPmsContextTableRecords_\(centralAuthContext, DB_CONFIG\.TABS\.AUTH_CREDENTIALS\)/);
   assert.match(update, /updatePmsCentralAuthRecordById_\(centralAuthContext, DB_CONFIG\.TABS\.AUTH_CREDENTIALS/);
   assert.match(reset, /updatePmsCentralAuthRecordById_\(centralAuthContext, DB_CONFIG\.TABS\.AUTH_CREDENTIALS/);
