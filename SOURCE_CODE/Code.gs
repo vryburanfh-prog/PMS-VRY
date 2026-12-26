@@ -5386,15 +5386,40 @@ function apiVoidWeeklyReportLocked_(projectId, reportId, reason) {
 function apiGetProjectReferenceNames(projectId) {
   const pid = String(projectId || '').trim();
   if (!pid) throw new Error('Project_ID is required.');
-  const ctx = getCurrentUserContext_();
-  if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
-  assertProjectAssignment_(ctx, pid);
-  assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Team_Workload']);
-  const main = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const sub = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const acts = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const employees = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid);
-  const projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS).filter(r => String(r.Project_ID) === pid);
+
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const authenticatedUserContext = requestContext.authenticatedUserContext;
+
+  // Preserve the composite source-permission contract before any PROJECT open.
+  // The PROJECT resolver below independently enforces WBS_Schedule.view and
+  // performs the assignment, registry, journal and physical-schema gates.
+  globalThis.authorizePmsProjectOperation_(
+    centralContext,
+    authenticatedUserContext,
+    pid,
+    'Team_Workload',
+    'view'
+  );
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralContext,
+    authenticatedUserContext,
+    pid,
+    'WBS_Schedule',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const main = globalThis.getPmsContextTableRecords_(projectContext, 'Module')
+    .filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const sub = globalThis.getPmsContextTableRecords_(projectContext, 'Activity')
+    .filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const acts = globalThis.getPmsContextTableRecords_(projectContext, 'Task')
+    .filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const employees = globalThis.getPmsContextTableRecords_(projectContext, 'Team_Workload')
+    .filter(r => String(r.Assigned_Project_ID) === pid);
+  const projects = globalThis.getPmsContextTableRecords_(centralContext, 'Projects')
+    .filter(r => String(r.Project_ID) === pid);
   return {
     success: true,
     projectId: pid,
