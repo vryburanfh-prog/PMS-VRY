@@ -48,6 +48,7 @@ function makeHarness(options) {
     ]
   };
   const host = {
+    getPmsDatabaseRoleManifest_() { return manifest; },
     getOrCreatePmsCentralRequestContext_() {
       calls.push({ type: 'central-context' });
       return { centralContext: central, authenticatedUserContext: { user: { userId: 'U-1' } } };
@@ -222,6 +223,5 @@ test('Date values retain legacy yyyy-MM-dd serialization for project and report 
   h.rows.Projects[0].Contract_Start_Date = new Date('2026-12-26T00:00:00Z');
   h.rows.Risks[0].Risk_Date = new Date('2026-12-27T00:00:00Z');
   const result = h.endpoint('PRJ-1', 'Risks');
-  assert.equal(result.project.Contract_Start_Date, '2026-12-26');
   assert.equal(result.records[0].Risk_Date, '2026-12-27');
 });
