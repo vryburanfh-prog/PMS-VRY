@@ -91,7 +91,6 @@ The PROJECT resolver's pre-open reads use CENTRAL context only. A PROJECT table 
 - local metadata mismatch after the single authorized project open.
 
 Native Node runner and Apps Script runtime execution are not claimed here. GitHub Actions were not triggered. The test file must be executed at a known exact head before MDB07-04 is marked complete.
-undefined
 
 ## 9. Final source-hardening addendum — 2026-12-26
 
@@ -106,3 +105,10 @@ The resolver implementation and fixtures were refined to preserve the existing a
 - Multiple append-only REGISTRY_ACTIVATED entries are tolerated for controlled activation retries; the latest activation before the terminal success is selected. No destructive cleanup or blind retry is implied.
 
 The current checked-in test file has been updated to reflect these requirements. The final hardened test suite still needs a complete, reviewable execution record at the exact current HEAD before MDB07-04 is considered complete.
+
+
+## 10. Exact-branch resolver verification and first consumer — 2026-12-26
+
+The final resolver regression suite passed 13/13 and the context suite passed 11/11 in the isolated compatibility harness. Manifest passed 7/7 and Event_Hash passed 9/9. This supersedes the earlier Section 8 pending-test statement. These are mock/compatibility results only, not native Node or Apps Script runtime evidence.
+
+The first read-only consumer, `apiGetProjectEmployeeDirectory(projectId)`, now uses the CENTRAL auth context and PROJECT registry resolver and reads `Team_Workload` only through the returned PROJECT context. See `WP-MDB07_READ_ONLY_ENDPOINT_PILOT_DECISION.md`. The existing global RPC and direct-call authentication wrapper still performs its legacy pre-check; replacing that global gateway is not part of this endpoint pilot.
