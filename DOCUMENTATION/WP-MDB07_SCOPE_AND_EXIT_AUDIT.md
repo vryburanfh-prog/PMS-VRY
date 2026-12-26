@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report, MDB07-07I Portfolio aggregation, MDB07-07J typed-reader Date compatibility, MDB07-07K Schedule Risk, MDB07-07L Cross-Module Work, MDB07-07M Procurement/Financials and MDB07-07N Phase 10 reconciliation export; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report, MDB07-07I Portfolio aggregation, MDB07-07J typed-reader Date compatibility, MDB07-07K Schedule Risk, MDB07-07L Cross-Module Work, MDB07-07M Procurement/Financials, MDB07-07N Phase 10 reconciliation export and MDB07-07O scoped CSV exports; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 and MDB07-07J 8/8 and MDB07-07K 13/13 and MDB07-07L 13/13 and MDB07-07M 12/12 and MDB07-07N 10/10 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 and MDB07-07J 8/8 and MDB07-07K 13/13 and MDB07-07L 13/13 and MDB07-07M 12/12 and MDB07-07N 10/10 and MDB07-07O 14/14 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -456,3 +456,15 @@ The read-only audit `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.m
 - No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 MDB07 baseline was not rerun cumulatively.
 
 **Next:** audit one remaining bounded read-only service and its complete helper/UI/permission/storage dependencies before another conversion.
+
+
+## 24. MDB07-07O — Scoped CSV export context binding — 2026-12-26
+
+- Converted all four `apiExportScopedDatasetCsv()` dataset paths: Team_Workload, Procurement_Logistics, Financial_Monitoring and Portfolio.
+- Single-Project exports now resolve their matching PROJECT context. Portfolio reads CENTRAL Projects and resolves each visible Project for Module, Activity, Task and Progress_Updates.
+- Existing module/Projects/WBS permissions, assigned/global visibility, filenames, row filters, CSV headers, audit labels and response contracts remain.
+- Portfolio passes each Project's local progress evidence explicitly; duplicate CENTRAL IDs fail closed; required source failures abort CSV preparation. CSV serialization still precedes success audit; audit failure remains uncertain/not verified.
+- Added fourteen test cases; 14/14 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe` (source commit `1719fb2e7c758dee820a5ed39229a8c1bcd40e98`). Checked-in Node tests were not run by Node.
+- No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 MDB07 baseline was not rerun cumulatively.
+
+**Next:** audit the system readiness/status endpoint independently; do not combine operational diagnostics with business data export conversion.
