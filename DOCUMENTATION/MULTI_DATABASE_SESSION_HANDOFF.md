@@ -1110,3 +1110,23 @@ Read `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` and `WP-MDB07_RPC_GATEWAY
 The audit found that the global dispatcher/direct-call wrappers still use `getCurrentUserContext_()`, whose session/user/role/assignment reads use the legacy active-workbook resolver. This path does not yet use the trusted CENTRAL Script Property and duplicates authentication with the explicit central checks inside the three new service pilots.
 
 The proposed next sequence is MDB07-06A central request context for authenticated dispatch, 06B CENTRAL password/Google login and logout lifecycle without ensure-on-login schema repair, 06C allowlist endpoint authorization inventory, and 06D pilot reuse of the dispatcher context. No gateway source changes have been made; the work is design-only at this handoff point. Do not combine it with additional endpoint conversions.
+
+
+## 46. MDB07-05D Project Register read-only pilot and Team Workload audit — 2026-12-26
+
+Read:
+- `WP-MDB07_PROJECT_REGISTER_READ_ONLY_ENDPOINT_PILOT_DECISION.md`
+- `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`
+- Updated `WP-MDB07_IMPLEMENTATION_MATRIX.md`, `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md` and development status.
+
+Project Register `apiGetProjectRegisterData(filters)` now checks `Project_Register` page access against the trusted CENTRAL-derived authenticated-user context, filters non-admin listings to assigned projects, rejects duplicate Project_IDs, and resolves each visible project with `WBS_Schedule.view`. It reads each project's own Module, Activity, Task and Progress_Updates tables. Null progress and explicit status/reason are preserved for denied or unavailable projects; the return shape and archive filter are unchanged.
+
+Added `assertPmsPageAccess_()` and a four-case focused page-access test. Project Register service tests pass 6/6. Employee directory, Gantt/baseline and WBS/schedule pilots remain as previously recorded.
+
+Team Workload was audited and deliberately left unchanged: its current cross-project rollup merges by local Employee_ID or Employee_Name. Global Employee_ID uniqueness is unproven; names are not safe identity keys. Do not convert it until a global Person_ID or project-local rollup contract is separately accepted.
+
+The selected ten-suite compatibility set passes 75/75. This includes authorization/resolver core and the new page helper (14 cases selected from the authorization test file) and four dedicated page-access cases. Six older current-user/`apiDispatch` tests were excluded because the isolated test harness does not model their full dispatcher/cache runtime. They remain unverified by this run. Native Node, Apps Script runtime, browser and live Google operations remain untested.
+
+A separate progress-measurement-contract compatibility run is 10/12 because two assertions still expect V7 schema and V2-to-V7 migration identifiers. Do not claim that wider suite as passing.
+
+**Next bounded increment:** either (a) create a runtime-faithful test harness for the six existing current-user/`apiDispatch` cases and then review the global auth transition, or (b) audit the next read-only service without bulk conversion. Do not convert Team Workload before the Employee_ID/Person_ID identity contract is settled. No native/runtime or live Google operation is authorized by this handoff.
