@@ -7257,24 +7257,42 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     moduleName = 'Team_Workload';
     auditContext = assertPermission_('Team_Workload', 'export', pid);
     auditModule = 'Team_Workload'; auditRecordId = pid; auditReason = 'Exported team workload CSV';
-    rows = safePhase12Rows_(resolvePhase12TabName_('workload'))
-      .filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
+    const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+    const projectContext = globalThis.resolveProjectDatabaseContext_(
+      requestContext.centralContext, requestContext.authenticatedUserContext, pid, 'Team_Workload', 'export'
+    );
+    globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+    rows = (globalThis.getPmsContextTableRecords_(projectContext, resolvePhase12TabName_('workload')) || [])
+      .filter(r => String(r.Assigned_Project_ID || '').trim() === pid)
+      .map(function(row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; });
     filename = 'team_workload_' + pid + '.csv';
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
     moduleName = 'Procurement';
     auditContext = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
     auditModule = 'Procurement'; auditRecordId = pid; auditReason = 'Exported procurement CSV';
-    rows = safePhase12Rows_(resolvePhase12TabName_('procurement'))
-      .filter(r => String(r.Project_ID || '').trim() === pid);
+    const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+    const projectContext = globalThis.resolveProjectDatabaseContext_(
+      requestContext.centralContext, requestContext.authenticatedUserContext, pid, 'Procurement_Logistics', 'export'
+    );
+    globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+    rows = (globalThis.getPmsContextTableRecords_(projectContext, resolvePhase12TabName_('procurement')) || [])
+      .filter(r => String(r.Project_ID || '').trim() === pid)
+      .map(function(row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; });
     filename = 'procurement_' + pid + '.csv';
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
     moduleName = 'Financials';
     auditContext = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
     auditModule = 'Financials'; auditRecordId = pid; auditReason = 'Exported financials CSV';
-    rows = safePhase12Rows_(resolvePhase12TabName_('financials'))
-      .filter(r => String(r.Project_ID || '').trim() === pid);
+    const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+    const projectContext = globalThis.resolveProjectDatabaseContext_(
+      requestContext.centralContext, requestContext.authenticatedUserContext, pid, 'Financial_Monitoring', 'export'
+    );
+    globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+    rows = (globalThis.getPmsContextTableRecords_(projectContext, resolvePhase12TabName_('financials')) || [])
+      .filter(r => String(r.Project_ID || '').trim() === pid)
+      .map(function(row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; });
     filename = 'financials_' + pid + '.csv';
   } else {
     moduleName = 'Projects';
@@ -7293,21 +7311,39 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     if (!isPhase12AdminCtx_(auditContext) && p.export === false) {
       throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     }
-    const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
-    const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
-    const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
-    const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
-    rows = allProjs.filter(r => {
+    const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+    const centralContext = requestContext.centralContext;
+    const allProjs = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.PROJECTS) || [];
+    const allProjectIds = allProjs.map(r => String(r.Project_ID || '').trim()).filter(Boolean);
+    if (allProjectIds.some((projectId, index) => allProjectIds.indexOf(projectId) !== index)) {
+      throw new Error('CENTRAL_PROJECT_ID_DUPLICATE');
+    }
+    const visibleProjects = allProjs.filter(r => {
       const pKey = String(r.Project_ID || '').trim();
       if (!pKey) return false;
       return auditContext.isGlobalViewer || auditContext.assignedProjectIds.includes(pKey);
-    }).map(function(project) {
+    });
+    rows = visibleProjects.map(function(project) {
       const projectId = String(project.Project_ID || '').trim();
+      const projectContext = globalThis.resolveProjectDatabaseContext_(
+        centralContext,
+        requestContext.authenticatedUserContext,
+        projectId,
+        'WBS_Schedule',
+        'view'
+      );
+      globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+      const readProjectRows = function(tableName) {
+        return (globalThis.getPmsContextTableRecords_(projectContext, tableName) || [])
+          .filter(function(row) { return String(row.Project_ID || '').trim() === projectId; })
+          .map(function(row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; });
+      };
+      const mains = readProjectRows(DB_CONFIG.TABS.MAIN_WBS).filter(row => !isTruthySheetFlag_(row.Is_Archived));
+      const activities = readProjectRows(DB_CONFIG.TABS.SUB_WBS).filter(row => !isTruthySheetFlag_(row.Is_Archived));
+      const tasks = readProjectRows(DB_CONFIG.TABS.ACTIVITIES).filter(row => !isTruthySheetFlag_(row.Is_Archived));
+      const progressEvidenceRows = readProjectRows(DB_CONFIG.TABS.PROGRESS_UPDATES);
       try {
-        const mains = mainRows.filter(function(row) { return String(row.Project_ID || '').trim() === projectId && !isTruthySheetFlag_(row.Is_Archived); });
-        const activities = activityRows.filter(function(row) { return String(row.Project_ID || '').trim() === projectId && !isTruthySheetFlag_(row.Is_Archived); });
-        const tasks = taskRows.filter(function(row) { return String(row.Project_ID || '').trim() === projectId && !isTruthySheetFlag_(row.Is_Archived); });
-        const projection = buildProjectWbsProgressProjection_(project, mains, activities, tasks);
+        const projection = buildProjectWbsProgressProjection_(project, mains, activities, tasks, progressEvidenceRows);
         const summary = calculateProjectProgressSummaryFromProjection_(project, mains, activities, tasks, projection);
         if (!summary.available) throw new Error(summary.reason || 'Project WBS progress unavailable.');
         return Object.assign({}, project, {
