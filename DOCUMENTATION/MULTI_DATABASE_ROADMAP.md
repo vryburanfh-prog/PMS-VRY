@@ -707,3 +707,12 @@ Next gate: obtain a runtime-faithful validation path for the six current-user/ap
 The previously excluded six current-user/`apiDispatch` tests now pass. The isolated compatibility harness was corrected to emulate Apps Script's shared global namespace across .gs files and resolve the Security.gs reference to the trusted authenticated-user assertion helper. The full authorization suite passes 20/20.
 
 The complete selected ten-suite set passes 81/81: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch 20, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and page access 4. This remains mock/compatibility evidence, not native Node or Apps Script runtime verification. The Team Workload endpoint remains blocked until its cross-project employee identity contract is settled.
+
+
+
+
+## WP-MDB07 hardening checkpoint — reuse the authenticated request context — 2026-12-26
+
+All four converted read services now reuse the branded/frozen CENTRAL request context established by `apiDispatch` or the direct-call guard through `getOrCreatePmsCentralRequestContext_()`. The helper bootstraps a context only when none exists, verifies that it is observable, and fails closed otherwise. This avoids duplicate CENTRAL database opens and authentication reads inside one request.
+
+The helper passes 6/6; the full authorization/current-user/API dispatch suite passes 21/21, including the same-context/one-CENTRAL-open integration assertion. The four service suites remain 24/24. The full eleven-suite selected compatibility set passes **88/88**. This is mocked compatibility evidence only; native Node and Apps Script runtime remain untested. Team Workload remains blocked pending global person-identity policy.
