@@ -839,3 +839,14 @@ The audit of `apiGetExecutiveDashboardData(activeProjectId)` is complete and the
 - No source/UI/schema/test/live-data changes; no tests or runtime verification were run.
 
 **Next:** audit one bounded read service at a time. Executive Dashboard, Team Workload and Alert Thresholds remain deferred until identity and portfolio completeness/provenance decisions are accepted. Do not change generic readers globally.
+
+
+## Latest continuation checkpoint — Bootstrap CENTRAL context audit (2026-12-26)
+
+`apiGetBootstrapData()` is already CENTRAL-context-bound and does not require conversion. Its authentication path resolves the branded CENTRAL/principal request context; Users, Auth_Sessions (bearer path), Role_Permissions and Project_Assignments are read through typed context readers. System_Settings is read from CENTRAL and only `enable_financial_module` is exposed to the browser. The optional Users_Admin.view user list is redacted; Auth_Credentials contribute only a boolean `Has_Password_Login`. The UI rejects stale bootstrap callbacks when request sequence, sign-out state or token continuity changes.
+
+- Audit: `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`.
+- No source, UI, permission, schema or test changes; static inspection only.
+- The older `buildAuthenticatedUserContext_()` generic-reader helper is outside this endpoint path; inspect its callers independently before modifying it.
+
+**Next:** continue one bounded endpoint audit at a time. Keep Executive Dashboard, Team Workload and Alert Thresholds deferred until cross-Project identity and portfolio provenance contracts are accepted. Do not change generic readers globally.
