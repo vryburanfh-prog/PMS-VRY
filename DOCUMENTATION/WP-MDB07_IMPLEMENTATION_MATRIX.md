@@ -323,3 +323,17 @@ The bootstrap method now gets the existing request-scoped CENTRAL context once a
 The response shape, client-visible setting allowlist, sanitized User object fields, assignment grouping/filtering and password-login availability flags remain unchanged. A CENTRAL table read failure propagates; there is no generic-reader or active-workbook fallback.
 
 Five focused tests pass. Current checks confirm 5/5 bootstrap behavior, 4/4 User Admin path static checks, 21/21 authorization, and 8/8 allowlist audit. Full selected MDB07 regression baseline increases from 118/118 to **123/123 across 16 suites**, all compatibility/mock tests. Native Node, deployed Apps Script, browser, live Google resources and Actions remain untested.
+
+
+## 20. MDB07-07B — project reference-name read-only service
+
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProjectReferenceNames(projectId)`  
+**UI caller:** `SOURCE_CODE/index.html` details-modal reference-name directory  
+**Decision:** `WP-MDB07_REFERENCE_NAMES_READ_ONLY_ENDPOINT_PILOT_DECISION.md`  
+**Test:** `tests/multi_database_reference_names_read_service.test.js`
+
+The method now uses the dispatcher-created CENTRAL request context. It authorizes `Team_Workload.view` before invoking the `WBS_Schedule.view` PROJECT resolver, then reads Module, Activity, Task and Team_Workload only through the selected PROJECT context. The Project name map is read from CENTRAL Projects. Existing response keys and the details-modal UI caller are unchanged.
+
+Six tests pass, including same-local-ID collisions across two projects, denial before resolver/open, registry failure before detail reads, blank Project_ID rejection and source/UI contract checks. The allowlist inventory test remains 8/8 and reclassifies the method as a PROJECT-resolver route.
+
+The cumulative selected MDB07 suite baseline is now **129/129 across 17 suites** in the shared-global compatibility harness. This is mock evidence only; native Node, Apps Script runtime, browser, live Google resources and Actions remain untested.
