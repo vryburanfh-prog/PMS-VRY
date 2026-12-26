@@ -209,3 +209,10 @@ Static audit completed and documented in `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION
 The audit records additional fail-closed differences: duplicate token hashes are not rejected by the legacy session lookup; assignment-source read failures can still return an authenticated context; email can match despite a different populated User_ID; and login calls `ensureHybridAuthTables_()`, which can mutate auth sheet schema at runtime.
 
 Target design: one server-created CENTRAL request principal per RPC; unique, valid central session; fail-closed central identity/permission/assignment dependencies; preserved allowlist and endpoint-specific page/module/action checks; explicit login/logout lifecycle; no active-workbook fallback; and no PROJECT open until all central checks pass. Implementation and tests remain NOT STARTED. This audit changed documentation only.
+
+
+## 19. Global RPC gateway transition design — 2026-12-26
+
+The audit and proposed design are documented in `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` and `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`. The legacy dispatcher/direct-call authentication path still resolves the active workbook; legacy session and assignment behavior also differs from the strict MDB07 central resolver.
+
+The target plan defines four separately bounded steps: (A) one CENTRAL request principal per authenticated dispatch; (B) CENTRAL password/Google login and logout with no schema repair during login; (C) method allowlist authorization inventory; (D) reuse of the dispatcher-created context by the three existing service pilots. Source implementation is NOT STARTED. This plan changes the global security boundary and is kept separate from endpoint conversions.
