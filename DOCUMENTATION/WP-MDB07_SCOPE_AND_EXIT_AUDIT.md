@@ -499,3 +499,18 @@ The current endpoint audit dispositions are: System Readiness conversion deferre
 The accepted MDB04 provisioning design remains unimplemented in source and is an explicit MDB07 deliverable, not optional scope. The new static audit `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` traces `apiCreateProject`, the Project Register form submit, `apiGetProjectRegisterData` and `apiUpdateProject` against the approved state machine. It records the current legacy active-workbook create path, caller-supplied Project_ID, missing stable Request_Key/fingerprint, missing CENTRAL reservation/journal and PROJECT initializer/verifier, and missing actor-scoped pending-operation read model.
 
 The next bounded implementation is MDB07-06E1, pure deterministic request normalization/fingerprinting with focused tests and no spreadsheet/Drive side effects. Follow-on increments are typed CENTRAL reservation/journal, exact PROJECT initialization and independent verification, Drive orchestration/recovery, and existing API/UI/status integration. Existing-project metadata update remains a separate CENTRAL-only conversion. No live resource operations are authorized.
+
+ 
+## 10. MDB07-06E1 — Request normalization/fingerprint checkpoint (2026-12-26)
+
+**Status:** Source and test specification authored; focused source checks passed; native Node suite NOT RUN; evidence review pending.
+
+- Source: `SOURCE_CODE/ProjectProvisioningRequest.gs`.
+- Test: `tests/project_provisioning_request.test.js`.
+- Source commit: `97f53e105bed15d97677f6fd5a5cc68cae7f5ea4`; test commit: `ef029b8585c78313039814954d05e3adf028a987`.
+- The frozen V1 contract normalizes 22 ordered business fields and approved defaults, validates required fields/types/numbers/dates/enums, emits versioned canonical JSON and computes lowercase SHA-256.
+- Request_Key is transport/idempotency metadata and excluded from the business fingerprint. Client-supplied Project_ID / Project_Database_ID / Spreadsheet_ID and unknown fields are rejected. Actor-derived values, generated IDs, timestamps and derived progress do not enter the fingerprint.
+- Six isolated source-level checks passed; source syntax compilation and forbidden-service static scan passed. Eight native Node test cases are authored but NOT RUN.
+- No API/UI integration, central reservation/journal, outbox, Drive/Sheets operation, live schema/data change, migration, deployment, merge or cutover.
+
+**Gate:** E1 remains In Progress until the checked-in Node suite is executed and the source/test evidence is reviewed. Only then may the next separately bounded increment be considered. Do not start MDB07-06E2 or Drive creation before that review.
