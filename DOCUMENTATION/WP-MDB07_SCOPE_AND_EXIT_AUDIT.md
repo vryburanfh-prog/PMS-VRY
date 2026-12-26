@@ -60,8 +60,8 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 - Current status: In Progress — Controlled Source/Mock Implementation
 - Evidence produced: MDB07-01 V9 role manifest source, Node regression specification, implementation matrix
 - Findings opened / closed: 0 / 0
-- Tests: MDB07-01 test source authored; execution NOT RUN
-- Blockers: Executable regression verification pending; no local repository checkout/Actions execution used in this checkpoint
+- Tests: MDB07-01 7/7 and MDB07-02 8/8 checked-in cases pass in isolated compatibility harness; native Node runner not executed
+- Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
 
@@ -91,3 +91,20 @@ The repository inventory found the current `DatabaseSchema.gs` source is V8 (30 
 7. MDB07-07 onward — remaining endpoint/service migration and portfolio aggregate implementation in mapped groups; no production/runtime actions.
 
 Each increment requires its own source diff review, deterministic regression evidence and updated implementation matrix. Do not use a generic global current-database variable, client-supplied Spreadsheet_ID, active-workbook fallback, name-based cross-project employee merge, per-project triggers, new KPI/module, or false-green completeness state.
+
+
+## 9. MDB07-01 / MDB07-02 verification checkpoint — 2026-12-26
+
+### MDB07-01 — V9 role manifests
+- `MultiDatabaseManifest.gs` and its checked-in 7-case regression file are in the branch.
+- All seven test cases passed when the checked-in test source was executed in an isolated V8 compatibility harness with mocked Node/Apps Script APIs.
+- Manifest totals and approved hashes match the accepted contracts. Legacy V8 source schema remains unchanged.
+- Native Node runner was not executed; outbound GitHub DNS prevented cloning the exact branch checkout. GitHub Actions were not triggered.
+
+### MDB07-02 — Event_Hash canonicalization
+- `ProjectEventIntegrity.gs`, `project_event_integrity.test.js` and the formal decision `WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md` were added.
+- `PMS_EVENT_SHA256_V1` freezes the immutable envelope, field order, Unicode/string/number/timestamp/null handling and lowercase SHA-256 output. Mutable lifecycle/delivery fields are excluded from Event_Hash; Mutation_Status remains part of the separate MDB06 outer watermark input.
+- All eight checked-in regression cases passed in the isolated compatibility harness. Base and Unicode known vectors are pinned. NFC key collisions reject; `__proto__` is preserved as data, not a prototype mutation.
+- Native Node runner and Apps Script runtime were not executed. No outbox writer, central ingestion or watermark reader was integrated; future paths must use the common helper functions.
+
+**Current package status:** In Progress — Controlled Source/Mock Implementation. The first two increments have mock/compatibility evidence; native Node verification remains outstanding. The event-hash contract is frozen at helper level, while actual writer/reader service integration remains open. No live Sheets/Drive, migration, trigger, email, merge, deployment or cutover operations occurred.
