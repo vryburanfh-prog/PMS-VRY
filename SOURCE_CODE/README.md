@@ -4,7 +4,7 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 
 ## Core application and domain modules
 
-- `Code.gs` — core application APIs, project/WBS/schedule/Gantt operations, portfolio and project reporting, financial/procurement operations, system readiness, and database lifecycle orchestration. The project employee directory, Gantt/baseline and WBS/schedule read-only pilots use the CENTRAL auth and PROJECT context resolver.
+- `Code.gs` — core application APIs, project/WBS/schedule/Gantt operations, portfolio and project reporting, financial/procurement operations, system readiness, and database lifecycle orchestration. The project employee directory, Gantt/baseline, WBS/schedule, Project Register and project reference-name read-only services use the CENTRAL auth and PROJECT context resolver. The bootstrap method reads its CENTRAL-owned display/auth tables through the shared request context.
 - `ProjectControlsRegistry.gs` — Phase 7 Project Controls registry APIs, validation, WBS scoping, and mutation recovery.
 - `PmoDigestTriggers.gs` — Phase 17 scheduled digest trigger configuration and run history.
 - `PmoEscalations.gs` — Phase 18 escalation workflow rules, link handling, and shared ancillary-sheet header validation.
