@@ -383,3 +383,19 @@ The endpoint already reused the request-scoped CENTRAL context for Auth_Credenti
 The existing Users_Admin.view gate remains first and blocks before context creation/table reads. Active assignment grouping, duplicate Project_ID removal, active credential lookup, selected safe user fields, actor value, response structure and UI callers remain unchanged. No schema, role, permission or assignment policy changed.
 
 Seven focused Node test cases were added. The committed endpoint source passed **7/7 deterministic behavior checks** in an isolated V8 compatibility harness at `9fa7a119de42e6500c33d96a21193b6a91d73e75`. The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned. The prior selected 129/129 MDB07 baseline was not rerun cumulatively.
+
+
+## 24. MDB07-07F — Role Access Administration CENTRAL read service
+
+**Decision:** `WP-MDB07_ROLE_ACCESS_ADMIN_CENTRAL_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetRoleAccessAdminData(projectId)`  
+**UI caller:** Role Access administration UI in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_role_access_admin_central_read_service.test.js`
+
+The endpoint now reads CENTRAL `Role_Permissions` and `Users` through the same request-scoped CENTRAL context. Its existing Projects.view gate remains first. Administrator/global-viewer determination, non-Administrator empty arrays, sensitive-field redaction, current-user/role fields, response shape, optional Project_ID permission scope and UI caller are unchanged. No PROJECT workbook is opened.
+
+Six focused Node test cases were added. The committed endpoint source passed **6/6 deterministic behavior checks** in an isolated V8 compatibility harness at `bb698f483a6defddeab5887cefca3ce63dfa5c44`. The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned.
+
+### Deferred candidate audit — Alert Thresholds portfolio read
+
+`WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` records why `apiGetAlertThresholdsData()` was not converted. It aggregates visible projects rather than a single selected project, reads project-local Team_Workload from the legacy active workbook, and merges people by `Employee_ID || Employee_Name`. Global Employee_ID uniqueness is not proven and names are not safe cross-project identity keys. Financial/procurement reads also pass through a helper that uses a mutation lock. This endpoint is deferred to a separately bounded portfolio service; no source changes were made.
