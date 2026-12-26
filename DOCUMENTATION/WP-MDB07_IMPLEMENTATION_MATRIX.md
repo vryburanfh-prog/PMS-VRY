@@ -60,3 +60,10 @@ The current V8 source reports 30 tabs / 469 header positions. Existing `tests/da
 - GitHub Actions: not triggered.
 - Apps Script runtime, browser, live Sheets/Drive and quota behavior: NOT TESTED.
 - Next: review exact source/test diff, commit MDB07-01, then move only to the next bounded increment after the manifest test can be executed at an identified repository head.
+
+
+### MDB07-01 mock execution checkpoint — 2026-12-26
+
+The checked-in `DatabaseSchema.gs` and `MultiDatabaseManifest.gs` source were executed together in an isolated V8 compatibility harness with a mocked `Utilities.computeDigest` implementation. The SHA-256 `abc` known vector passed. The builder returned valid CENTRAL (15/222, approved hash) and PROJECT (21/373, approved hash) manifests; PROJECT/CENTRAL `PMO_Snapshots` remained 14/18 headers respectively; retired Client Presentation tables were absent; and contract-version tampering was rejected. Static call inspection found no SpreadsheetApp, DriveApp, PropertiesService, CacheService, LockService or URL-fetch service calls in executable code.
+
+This is a focused mock execution of the actual manifest source, **not** execution of the checked-in Node test file or Google Apps Script runtime. The Node test file remains NOT RUN at a native Node runner. No Actions workflow was triggered. MDB07-01 remains In Progress pending native regression execution and review.
