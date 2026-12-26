@@ -433,3 +433,14 @@ Important compatibility rules: use `hashToken_()`; User_ID wins where populated 
 Review the final source/test diff in `MultiDatabaseAuthorization.gs`, `MultiDatabaseContext.gs`, `multi_database_authorization.test.js` and `multi_database_context.test.js`. Resolver hardening now aligns token hashing with `hashToken_()`, uses canonical User_ID assignment precedence (email only for blank legacy User_ID), honours Assignment_Status over Is_Active, enforces global registry binding uniqueness across Project_ID / Project_Database_ID / Spreadsheet_ID / Provisioning_Operation_ID, and verifies one central Projects row plus the same-file activation/terminal journal chain. The project context requires branded server-side authorization proof.
 
 The final full resolver suite has not yet been recorded as passed at exact HEAD after these last changes. Do not mark MDB07-04 complete until its complete checked-in regression file executes and passes; native Node and Apps Script runtime are separate untested evidence categories. Once the resolver suite is verified, convert one narrow read-only project endpoint/service and test a two-project Record_ID collision. Do not batch-migrate API handlers.
+
+
+## Latest continuation checkpoint — MDB07-05 first read-only pilot (2026-12-26)
+
+The exact active-branch compatibility run passed 46/46 checked-in cases: manifest 7, Event_Hash 9, context 11, authorization/resolver 13, first read-only service 6. Do not call this native Node or Apps Script runtime evidence.
+
+Converted existing `apiGetProjectEmployeeDirectory(projectId)` in `SOURCE_CODE/Code.gs` to resolve CENTRAL authentication, require `Team_Workload.view`, resolve a server-selected PROJECT context and read only PROJECT-local `Team_Workload` via the explicit context reader. Existing `{ success, employees }` response and `index.html` caller stay unchanged. Two-project collision test reuses Assignment_ID and Employee_ID while confirming separate project-local responses.
+
+Important caveat: global `apiDispatch` and direct-call wrappers still perform the legacy authentication pre-check before this method. This does not represent full gateway migration. Native Node, Apps Script runtime, browser, live Sheets/Drive remain untested; Actions not triggered.
+
+Next bounded increment: inspect and select one further read-only endpoint with a single module/action permission and bounded table set, or first design the central-auth gateway transition if the legacy pre-check is a blocker. Do not batch-convert endpoints or generic CRUD.
