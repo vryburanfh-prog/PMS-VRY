@@ -1329,3 +1329,22 @@ Further hardening aligned the resolver with the legacy authentication/assignment
 The PROJECT context factory requires branded authorization evidence and a complete latest-operation ID, while retaining the distinction between latest-operation and original provisioning-operation IDs. Regression fixtures were expanded for these rules.
 
 **Current disposition:** MDB07-04 implementation and test source are in the branch, but final full-suite pass is not recorded after the latest changes. Do not claim the resolver increment complete yet. Native Node and Apps Script runtime are not tested. No GitHub Actions or live Google resource operations were performed.
+
+
+## 131. MDB07-04 verification and MDB07-05 read-only endpoint pilot — 2026-12-26
+
+The final active-branch compatibility test run passed all 46 checked-in cases across five suites:
+
+- Role manifest: 7/7
+- Event_Hash canonicalization: 9/9
+- CENTRAL/PROJECT context primitives: 11/11
+- CENTRAL authorization and PROJECT registry resolver: 13/13
+- Read-only endpoint pilot: 6/6
+
+Converted the existing `apiGetProjectEmployeeDirectory(projectId)` in `SOURCE_CODE/Code.gs`. The endpoint now resolves CENTRAL authentication and `Team_Workload.view` authorization, obtains the exact PROJECT context from the registry resolver, validates that context and reads only its project-local `Team_Workload` table. The UI caller in `index.html` remains unchanged and the return shape remains `{ success, employees }`.
+
+The endpoint's two-project collision test uses identical `Assignment_ID` and `Employee_ID` values in separate PROJECT databases and verifies that each request returns only the local employee data. Other tests cover authorization-before-read, missing Project_ID, ignored extra client storage arguments and absence of the legacy generic table reader in the endpoint.
+
+Verification limitation: these 46 cases were run as checked-in test source in an isolated V8 compatibility harness with mocked Node and Apps Script services. Native Node, Google Apps Script runtime, browser behavior and live Sheets/Drive remain NOT TESTED. GitHub Actions were not triggered.
+
+Transition caveat: the existing global `apiDispatch` and direct-call wrapper still perform the legacy auth pre-check before the new endpoint body. This single-service pilot does not claim that the global gateway has been migrated. No live property, spreadsheet, permission, Drive object, migration, deployment, merge or cutover occurred.
