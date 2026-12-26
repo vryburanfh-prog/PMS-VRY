@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `f27be6cfe3604d2169b2906ea602bcb448a5c526`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1352,3 +1352,16 @@ See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** audit one remaining read-only service end-to-end before selecting another conversion.
+
+
+## 67. MDB07-07O — Scoped CSV export context binding — 2026-12-26
+
+**Latest source/test checkpoint:** `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe`.
+
+- All four `apiExportScopedDatasetCsv()` paths now use typed contexts: PROJECT Team_Workload, Procurement_Logistics, Financial_Monitoring and CENTRAL Projects plus per-visible-Project Module/Activity/Task/Progress_Updates for Portfolio.
+- Existing permissions, filenames, filters, CSV headers, audit labels and response shape remain. Portfolio passes project-local progress evidence explicitly.
+- Duplicate CENTRAL IDs fail closed; required source failures abort export preparation. CSV serialization still precedes success audit; audit persistence failure remains uncertain/not verified.
+- Fourteen deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** audit system readiness/status separately from business data reads.
