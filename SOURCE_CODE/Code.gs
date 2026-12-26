@@ -5916,8 +5916,8 @@ function getPhase10StorageContract_(kind) {
 /** Add canonical read aliases without removing or rewriting physical legacy fields. */
 /** Report whether the current physical schema can safely persist the full Phase 10 form. */
 
-function getPhase10WriteCompatibility_(kind) {
-  const contract = getPhase10StorageContract_(kind);
+function getPhase10WriteCompatibility_(kind, suppliedContract) {
+  const contract = suppliedContract || getPhase10StorageContract_(kind);
   const required = kind === 'financials'
     ? ['Financial_ID', 'Project_ID', 'Main_WBS_ID', 'Cost_Category', 'Line_Item_Description',
        'Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Forecast_Cost', 'Remaining_Budget',
@@ -6307,7 +6307,6 @@ function summarizePhase10ProcurementStatus_(records, availableHeaders) {
 /** Fetches project-scoped Procurement and Financial records with schema compatibility diagnostics. */
 
 function apiGetProcurementFinancialData(projectId) {
-  return withPhase10MutationLock_(function () {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -6316,18 +6315,64 @@ function apiGetProcurementFinancialData(projectId) {
   const finPerms = ctx.permissions['Financial_Monitoring'] || {};
   const procPerms = ctx.permissions['Procurement_Logistics'] || {};
 
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    requestContext.centralContext,
+    requestContext.authenticatedUserContext,
+    pid,
+    'Procurement_Logistics',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
   const procTab = resolvePhase10TabName_('procurement');
   const finTab = resolvePhase10TabName_('financials');
+  const projectManifest = globalThis.getPmsDatabaseRoleManifest_('PROJECT');
+  const buildPhase10ProjectContract_ = function (kind, tabName) {
+    const tab = projectManifest.tabs.find(function (item) { return item.name === tabName; });
+    if (!tab) throw new Error('DATABASE_TABLE_NOT_OWNED_BY_ROLE:PROJECT:' + tabName);
+    const identityHeaders = kind === 'financials'
+      ? ['Financial_ID', 'Financial_Record_ID']
+      : ['Procurement_ID'];
+    const availableIds = identityHeaders.filter(function (name) { return tab.headers.indexOf(name) >= 0; });
+    if (!availableIds.length) throw new Error('Phase 10 schema contract error: no supported identity column in ' + tabName + '.');
+    return {
+      kind: kind,
+      tab: tabName,
+      headers: tab.headers.slice(),
+      identityHeaders: availableIds,
+      preferredIdentityHeader: availableIds[0],
+      aliases: kind === 'financials' ? {
+        Financial_ID: ['Financial_Record_ID'],
+        Cost_Category: ['Budget_Category'],
+        Budget_Amount: ['Approved_Budget'],
+        Actual_Spend: ['Actual_Expenditure']
+      } : {
+        Main_WBS_ID: ['Related_Main_WBS_ID'],
+        PO_Or_Reference: ['Purchase_Order_Number'],
+        Vendor_Or_Carrier: ['Supplier_Or_Vendor']
+      }
+    };
+  };
+  const procurementContract = buildPhase10ProjectContract_('procurement', procTab);
+  const financialContract = buildPhase10ProjectContract_('financials', finTab);
 
-  const procurementItems = safeGetRecordsBySheetName_(procTab)
-    .filter(item => String(item.Project_ID || '').trim() === pid);
+  return withPhase10MutationLock_(function () {
+  const procurementPhysicalRows = globalThis.getPmsContextTableRecords_(projectContext, procTab) || [];
+  const financialPhysicalRows = globalThis.getPmsContextTableRecords_(projectContext, finTab) || [];
+  const procurementItems = procurementPhysicalRows
+    .filter(item => String(item.Project_ID || '').trim() === pid)
+    .map(item => normalizePhase10Record_('procurement', item, procurementContract))
+    .map(item => { const copy = Object.assign({}, item); delete copy._rowIndex; return copy; });
 
-  const financialItems = safeGetRecordsBySheetName_(finTab)
-    .filter(item => String(item.Project_ID || '').trim() === pid);
+  const financialItems = financialPhysicalRows
+    .filter(item => String(item.Project_ID || '').trim() === pid)
+    .map(item => normalizePhase10Record_('financials', item, financialContract))
+    .map(item => { const copy = Object.assign({}, item); delete copy._rowIndex; return copy; });
 
   let totalBudget = 0;
   let totalActual = 0;
-  const financialSchemaCompatibility = getPhase10WriteCompatibility_('financials');
+  const financialSchemaCompatibility = getPhase10WriteCompatibility_('financials', financialContract);
   const committedSummary = summarizePhase10CommittedAmounts_(financialItems, financialSchemaCompatibility.availableHeaders);
 
   const enrichedFinancials = financialItems.map(f => {
@@ -6360,7 +6405,7 @@ function apiGetProcurementFinancialData(projectId) {
     return sum + (qty * unit);
   }, 0);
 
-  const procurementSchemaCompatibility = getPhase10WriteCompatibility_('procurement');
+  const procurementSchemaCompatibility = getPhase10WriteCompatibility_('procurement', procurementContract);
   const procurementStatusSummary = summarizePhase10ProcurementStatus_(
     procurementItems, procurementSchemaCompatibility.availableHeaders
   );
@@ -6368,7 +6413,7 @@ function apiGetProcurementFinancialData(projectId) {
   const totalVariance = Number((totalBudget - totalActual).toFixed(2));
   const overallBurnPct = totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0;
 
-  const mainWbs = safeGetRecordsBySheetName_(DB_CONFIG.TABS.MAIN_WBS)
+  const mainWbs = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
@@ -6398,8 +6443,8 @@ function apiGetProcurementFinancialData(projectId) {
       financials: financialSchemaCompatibility
     },
     schemaDiagnostics: {
-      procurement: buildPhase10SchemaDiagnostics_('procurement', getTableRecords_(procTab), pid),
-      financials: buildPhase10SchemaDiagnostics_('financials', getTableRecords_(finTab), pid)
+      procurement: buildPhase10SchemaDiagnostics_('procurement', procurementPhysicalRows, pid, procurementContract),
+      financials: buildPhase10SchemaDiagnostics_('financials', financialPhysicalRows, pid, financialContract)
     },
     permissions: {
       procurement: {
