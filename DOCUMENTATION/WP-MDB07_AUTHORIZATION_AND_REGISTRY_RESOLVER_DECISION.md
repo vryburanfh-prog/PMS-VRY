@@ -112,3 +112,14 @@ The current checked-in test file has been updated to reflect these requirements.
 The final resolver regression suite passed 13/13 and the context suite passed 11/11 in the isolated compatibility harness. Manifest passed 7/7 and Event_Hash passed 9/9. This supersedes the earlier Section 8 pending-test statement. These are mock/compatibility results only, not native Node or Apps Script runtime evidence.
 
 The first read-only consumer, `apiGetProjectEmployeeDirectory(projectId)`, now uses the CENTRAL auth context and PROJECT registry resolver and reads `Team_Workload` only through the returned PROJECT context. See `WP-MDB07_READ_ONLY_ENDPOINT_PILOT_DECISION.md`. The existing global RPC and direct-call authentication wrapper still performs its legacy pre-check; replacing that global gateway is not part of this endpoint pilot.
+
+
+## 11. CENTRAL-derived page gate and request-scoped context reuse — 2026-12-26
+
+Added `assertPmsPageAccess_(authenticatedUserContext, pageName)`. It first asserts the private branded/frozen authenticated-user context, then requires the requested page key to be explicitly `true` in the CENTRAL-derived page policy. A caller-created or JSON-rebuilt user context cannot pass this gate.
+
+Added `getOrCreatePmsCentralRequestContext_()`. It reuses the verified private request context already established by `apiDispatch` or the direct-call authentication guard. If no valid context is present, it resolves trusted CENTRAL, authenticates the current request bearer token, calls the existing private request-context setter, and verifies the context can be read back. It fails closed when creation is incomplete.
+
+The four converted read services now use this helper, so endpoint-level project authorization/resolution uses the same CENTRAL/principal context already authenticated at the RPC boundary. This avoids duplicate CENTRAL workbook opens and authentication reads within the same request. The fallback is for trusted internal calls that do not arrive through the normal RPC/direct guard; it does not accept a client-supplied Spreadsheet_ID or database ID.
+
+Tests: all 21 authorization/current-user/API-dispatch tests pass. The helper suite passes 6/6, including reuse, fallback, bearer-token propagation, CENTRAL/auth failure ordering and fail-closed context verification. The integration test proves apiDispatch and a context-bound endpoint see the exact same context object, only one CENTRAL spreadsheet open occurs, and dispatcher cleanup still clears context/token/cache.
