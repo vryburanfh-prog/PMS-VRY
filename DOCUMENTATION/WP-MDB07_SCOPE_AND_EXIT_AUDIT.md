@@ -216,3 +216,26 @@ Target design: one server-created CENTRAL request principal per RPC; unique, val
 The audit and proposed design are documented in `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` and `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`. The legacy dispatcher/direct-call authentication path still resolves the active workbook; legacy session and assignment behavior also differs from the strict MDB07 central resolver.
 
 The target plan defines four separately bounded steps: (A) one CENTRAL request principal per authenticated dispatch; (B) CENTRAL password/Google login and logout with no schema repair during login; (C) method allowlist authorization inventory; (D) reuse of the dispatcher-created context by the three existing service pilots. Source implementation is NOT STARTED. This plan changes the global security boundary and is kept separate from endpoint conversions.
+
+
+## 16. MDB07-05D Project Register read-only service pilot — 2026-12-26
+
+Converted `apiGetProjectRegisterData(filters)` to a CENTRAL-derived page gate plus per-project PROJECT resolution. New `assertPmsPageAccess_()` validates the private branded/frozen authenticated-user context and requires the requested page key to be true in the CENTRAL-derived `pageAccess` map. The endpoint checks `Project_Register` before listing central Projects.
+
+Non-admin project listings are restricted to `assignedProjectIds`. Duplicate central Project_ID values fail closed. Each visible project is separately resolved with `WBS_Schedule.view`; its Module, Activity, Task and Progress_Updates are read only through that PROJECT context. The original response shape and archive filter are preserved.
+
+Per-project authorization or source failure preserves the central project row but marks progress as null with `PERMISSION_DENIED` or `UNAVAILABLE` and a reason. No false zero or silent project omission is introduced. Archived CENTRAL project metadata may still be listed when requested; because the current resolver requires an ACTIVE registry, such archived project progress is explicitly UNAVAILABLE rather than bypassing lifecycle controls.
+
+Six Project Register service tests and four dedicated page-access tests pass. The existing UI caller is unchanged.
+
+## 17. MDB07 Team Workload read-service audit — 2026-12-26
+
+`apiGetTeamWorkloadData(projectId)` was audited but not converted. Its existing cross-project resource rollup groups records by `(Employee_ID || Employee_Name).toLowerCase()`, merging utilization and assignments across projects. The accepted architecture has not proven global Employee_ID uniqueness, and Employee_Name is not a valid cross-project identity. Converting the table reads while retaining this aggregation could combine unrelated project-local employees; changing the aggregation to a Project_ID-qualified key would change existing UI semantics.
+
+Decision: block conversion pending a separately accepted global Person_ID/Employee identity contract or an explicitly revised project-local rollup contract. Do not introduce a people registry or schema change as incidental scope. See `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`.
+
+## 18. Selected compatibility evidence — 2026-12-26
+
+The consolidated selected regression set passed **75/75** across ten suites: manifest 7, Event_Hash 9, context 11, authorization/resolver/page-helper 14, employee directory 6, explicit progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6 and dedicated page access 4.
+
+Six older current-user/`apiDispatch` tests in the authorization file were excluded from this compatibility-harness total because the isolated harness does not model the full dispatcher/cache runtime. They remain a separate verification item, not a passing result. Native Node, Apps Script runtime, browser, live Google resources and GitHub Actions were not used.
