@@ -553,27 +553,40 @@ function apiGetProjectOverviewData(projectId) {
   );
   globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
 
-  const centralProjectRows = globalThis.getPmsContextTableRecords_(centralRequestContext.centralContext, DB_CONFIG.TABS.PROJECTS) || [];
+  // Match the legacy generic reader's date serialization before exposing rows to google.script.run.
+  const normalizeOverviewSourceRows_ = function (sourceRows) {
+    return (sourceRows || []).map(function (sourceRow) {
+      const copy = Object.assign({}, sourceRow);
+      Object.keys(copy).forEach(function (field) {
+        if (copy[field] instanceof Date) {
+          copy[field] = Utilities.formatDate(copy[field], Session.getScriptTimeZone() || 'Asia/Manila', 'yyyy-MM-dd');
+        }
+      });
+      return copy;
+    });
+  };
+
+  const centralProjectRows = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(centralRequestContext.centralContext, DB_CONFIG.TABS.PROJECTS) || []);
   const projectMatches = centralProjectRows.filter(function (row) { return String(row.Project_ID || '').trim() === pid; });
   if (!projectMatches.length) throw new Error('Project not found: ' + pid);
   if (projectMatches.length !== 1) throw new Error('Project record is duplicated: ' + pid);
   const project = projectMatches[0];
   if (!project || (isTruthySheetFlag_(project.Is_Archived) && !isPrivilegedProjectRole_(ctx.role))) throw new Error('Project not found or archived.');
-  const progressEvidenceRows = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.PROGRESS_UPDATES) || [];
-  const mainWbs = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const rawSubWbs = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.SUB_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const rawActivities = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ACTIVITIES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const progressEvidenceRows = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.PROGRESS_UPDATES) || []);
+  const mainWbs = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MAIN_WBS)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const rawSubWbs = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.SUB_WBS)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const rawActivities = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ACTIVITIES)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
   const taskValidation = validateTaskParentChain_(pid, mainWbs, rawSubWbs, rawActivities);
   const progressMethod = normalizeProgressMethod_(project.Progress_Method);
   const progressProjection = buildProjectWbsProgressProjection_(project, mainWbs, rawSubWbs, rawActivities, progressEvidenceRows);
   const progressSummary = calculateProjectProgressSummaryFromProjection_(project, mainWbs, rawSubWbs, rawActivities, progressProjection);
   const rollupBasis = progressProjection.rollupWeightBasis;
-  const deliverables = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const risks = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const issues = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
-  const milestoneRecords = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const deliverables = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.DELIVERABLES)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const risks = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.RISKS)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const issues = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.ISSUES)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
+  const milestoneRecords = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.MILESTONES)).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; });
   const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
-  const weekly = globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.WEEKLY_REPORTS)
+  const weekly = normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.WEEKLY_REPORTS))
     .filter(function (r) { return String(r.Project_ID || '').trim() === pid; })
     .map(normalizeWeeklyReportRecord_)
     .filter(function (r) { return r.Report_Status !== 'Voided'; });
@@ -636,7 +649,7 @@ function apiGetProjectOverviewData(projectId) {
   // Project Overview KPI consistent with that authorization contract. Other roles
   // must still hold the explicit Approvals.view permission.
   const canViewApprovals = ctx.isAdmin === true || Boolean(ctx.permissions && ctx.permissions.Approvals && ctx.permissions.Approvals.view === true);
-  const approvalSourceRecords = canViewApprovals ? globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.APPROVALS) : null;
+  const approvalSourceRecords = canViewApprovals ? normalizeOverviewSourceRows_(globalThis.getPmsContextTableRecords_(projectContext, DB_CONFIG.TABS.APPROVALS)) : null;
   const approvalRecords = canViewApprovals
     ? approvalSourceRecords.filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }).map(function (r) { const copy = Object.assign({}, r); delete copy._rowIndex; return copy; })
     : null;
