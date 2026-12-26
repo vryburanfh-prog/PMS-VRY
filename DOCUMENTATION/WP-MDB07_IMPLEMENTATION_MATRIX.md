@@ -310,3 +310,16 @@ The 06C static inventory classifies all 81 methods: 42 module/action, 16 composi
 The full selected current MDB07 set passes **118/118 across 15 suites**: manifest 7, Event_Hash 9, contexts 11, auth/resolver/dispatch 21, page access 4, request reuse 6, CENTRAL auth lifecycle 10, central auth storage 8, User Admin auth paths 4, employee directory 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6 and allowlist inventory 8. This is isolated shared-global compatibility execution with mocks, not native Node or deployed Apps Script evidence.
 
 Remaining work is not a reason to broaden scope: the public import-preview alias needs a compatibility decision; bootstrap still reads some CENTRAL-owned display tables via legacy generic readers; most domain handlers remain on legacy project storage paths; Team Workload aggregation remains blocked by the unresolved cross-project employee identity contract. Native/runtime/browser/live/Actions gates remain open.
+
+
+## 19. MDB07-07A — CENTRAL bootstrap display-data read ownership
+
+**Decision:** `WP-MDB07_BOOTSTRAP_CENTRAL_READ_OWNERSHIP_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetBootstrapData()`  
+**Regression:** `tests/multi_database_bootstrap_central_read_service.test.js`
+
+The bootstrap method now gets the existing request-scoped CENTRAL context once and uses `getPmsContextTableRecords_()` for all CENTRAL-owned tables it reads: `System_Settings`, `Users`, `Project_Assignments` and `Auth_Credentials`. The existing `Users_Admin.view` condition still governs the Users/Assignments/Credentials reads. The method contains no remaining `getTableRecords_()` or `getCachedTableRecords_()` calls.
+
+The response shape, client-visible setting allowlist, sanitized User object fields, assignment grouping/filtering and password-login availability flags remain unchanged. A CENTRAL table read failure propagates; there is no generic-reader or active-workbook fallback.
+
+Five focused tests pass. Current checks confirm 5/5 bootstrap behavior, 4/4 User Admin path static checks, 21/21 authorization, and 8/8 allowlist audit. Full selected MDB07 regression baseline increases from 118/118 to **123/123 across 16 suites**, all compatibility/mock tests. Native Node, deployed Apps Script, browser, live Google resources and Actions remain untested.
