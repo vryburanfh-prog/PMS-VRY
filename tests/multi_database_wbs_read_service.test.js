@@ -68,6 +68,7 @@ function createWbsHarness(options) {
   };
 
   const host = {
+    PMS_PROGRESS_ROLLUP_BASES_: { TECHNICAL: 'TECHNICAL_WBS_WEIGHT', MANUAL: 'MANUAL_WBS_WEIGHT', LEGACY: 'LEGACY_COMPATIBILITY' },
     AUTH_CALL_TOKEN_: 'active-rpc-token',
     resolveCentralDatabaseContext_() {
       calls.push({ step: 'central-context' });
