@@ -112,6 +112,20 @@ function createPmsAuthenticatedUserContext_(fields) {
   return value;
 }
 
+/**
+ * Enforce page-level authorization against the trusted CENTRAL-derived user
+ * context. This is the server-side page gate for context-bound services.
+ */
+function assertPmsPageAccess_(authenticatedUserContext, pageName) {
+  var userContext = assertPmsAuthenticatedUserContext_(authenticatedUserContext);
+  var pageKey = String(pageName || '').trim();
+  if (!pageKey || !userContext.pageAccess ||
+      userContext.pageAccess[pageKey] !== true) {
+    throw new Error('CENTRAL_PAGE_ACCESS_DENIED');
+  }
+  return userContext;
+}
+
 function assertPmsAuthenticatedUserContext_(userContext) {
   if (!userContext || typeof userContext !== 'object' ||
       userContext.__pmsAuthenticatedUserBrand__ !== PMS_AUTHENTICATED_USER_BRAND_ ||
