@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `4208742d9a7ae5510ebcede2ea2414e9c9874d5d`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1271,3 +1271,17 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
 
 **Next:** statically audit one bounded read-only service and all UI/helper/permission/storage dependencies before another conversion.
+
+
+## 61. MDB07-07I — Portfolio multi-Project context aggregation — 2026-12-26
+
+**Latest source/test checkpoint:** `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b`.
+
+- `apiGetPortfolioData(filters)` now reads CENTRAL Projects and resolves each visible Project independently for PROJECT-owned Module, Activity, Task, Progress_Updates, Milestones, Risks, Issues and Deliverables.
+- Existing Portfolio.view/composite permission checks, visible assignment scope, archive and metadata filters, KPIs, progress calculations and response contract remain.
+- Every Project's own Progress_Updates evidence is passed to its WBS projection. Resolution/source-read failure aborts the portfolio response rather than silently undercounting records.
+- The normalized includeArchived boolean is used consistently for the privileged gate and archive filtering; legacy Date serialization is preserved.
+- Fourteen deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** audit the Executive Dashboard / Team Workload portfolio aggregations for exact source coverage and employee identity. Do not group cross-Project records by Employee_Name or assume Employee_ID is globally unique.
