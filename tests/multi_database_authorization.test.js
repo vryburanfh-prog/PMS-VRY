@@ -387,6 +387,24 @@ test('registry collisions on database ID or Spreadsheet_ID and missing CENTRAL P
   assert.equal(missingProject.openCalls.length, 0);
 });
 
+
+test('duplicate provisioning operation binding blocks before PROJECT open', () => {
+  const system = loadSystem({
+    registry: [
+      defaultRegistry(systemPlaceholderManifest(), PROJECT_ID),
+      Object.assign(defaultRegistry(systemPlaceholderManifest(), 'PRJ-OTHER'), {
+        Project_Database_ID: 'PDB-OTHER',
+        Spreadsheet_ID: 'PROJECT_OTHER_1234567890abcdefghijklmnop'
+      })
+    ]
+  });
+  const user = authenticate(system);
+  assert.throws(() => system.sandbox.resolveProjectDatabaseContext_(
+    system.centralContext, user, PROJECT_ID, 'WBS_Schedule', 'view'
+  ), /PROJECT_REGISTRY_PROVISIONING_OPERATION_COLLISION/);
+  assert.equal(system.openCalls.length, 0);
+});
+
 test('non-ACTIVE, stale-verification-state and incompatible registry entries block before PROJECT open', () => {
   const cases = [
     [{ Lifecycle_State: 'SUSPENDED' }, /PROJECT_REGISTRY_NOT_EFFECTIVELY_ACTIVE/],
