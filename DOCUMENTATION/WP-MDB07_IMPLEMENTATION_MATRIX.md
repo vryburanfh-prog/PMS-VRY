@@ -399,3 +399,17 @@ Six focused Node test cases were added. The committed endpoint source passed **6
 ### Deferred candidate audit — Alert Thresholds portfolio read
 
 `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` records why `apiGetAlertThresholdsData()` was not converted. It aggregates visible projects rather than a single selected project, reads project-local Team_Workload from the legacy active workbook, and merges people by `Employee_ID || Employee_Name`. Global Employee_ID uniqueness is not proven and names are not safe cross-project identity keys. Financial/procurement reads also pass through a helper that uses a mutation lock. This endpoint is deferred to a separately bounded portfolio service; no source changes were made.
+
+
+## 25. MDB07-07G — Project Overview composite read service
+
+**Decision:** `WP-MDB07_PROJECT_OVERVIEW_COMPOSITE_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProjectOverviewData(projectId)`  
+**UI caller:** Project Overview dashboard request/render flow in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_project_overview_composite_read_service.test.js`
+
+The endpoint is now explicitly split across the accepted role manifests: CENTRAL `Projects`; PROJECT `Module`, `Activity`, `Task`, `Progress_Updates`, `Deliverables`, `Risks`, `Issues`, `Milestones`, `Weekly_Reports`, and conditional `Approvals`. Existing Projects.view and composite source-view gates remain before PROJECT resolution. The selected PROJECT context is obtained through the trusted resolver; no generic active-workbook reader remains.
+
+The PROJECT-local Progress_Updates snapshot is passed explicitly into the WBS progress projection, closing the legacy evidence-reader fallback. Approval visibility remains conditional: Administrator or explicit Approvals.view; unauthorized callers do not read Approvals. Existing endpoint signature, UI caller, response contract, progress calculations, WBS/archive rules, weekly narrative selection and summaries are preserved.
+
+Eleven focused Node test cases were added. The committed endpoint source passed **11/11 deterministic behavior checks** in an isolated V8 compatibility harness at `e3a85a6cc2a6b84c8f2e530115f3199cf79ca7ff`. The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
