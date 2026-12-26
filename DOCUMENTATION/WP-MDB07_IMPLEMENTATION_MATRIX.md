@@ -211,3 +211,15 @@ No fourth endpoint was selected. Static review found:
 - `apiGetScheduleRiskData`: safe Phase 15 source adapters and alias/table ownership need a separate helper-level dependency audit.
 
 Disposition: do not partially convert these endpoints. The next bounded audit should focus on the existing global RPC authentication gateway transition or another truly single-project, single-permission read service. Keep gateway analysis separate from any further endpoint conversion.
+
+
+## 15. Global RPC authentication gateway transition audit — 2026-12-26
+
+**Audit:** `DOCUMENTATION/WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`  
+**Status:** Static audit complete; gateway source implementation NOT STARTED.
+
+The legacy `apiDispatch` and direct-call wrappers still authenticate using `getCurrentUserContext_()`, whose bearer session lookup and User/Role/Assignment reads use `getMasterSpreadsheet_()` / generic readers. `getMasterSpreadsheet_()` currently resolves `SpreadsheetApp.getActiveSpreadsheet()`, not Script Property `PMS_CENTRAL_SPREADSHEET_ID`.
+
+Additional discrepancies: legacy session lookup returns the first matching Token_Hash rather than requiring exactly one; legacy assignment-source failures are caught and still produce an authenticated context; legacy assignment matching accepts email OR populated User_ID; and login calls `ensureHybridAuthTables_()`, which may create or extend authentication tabs at runtime. The new MDB07 resolver has stricter duplicate-session, assignment-source and canonical User_ID behavior.
+
+The audit defines a proposed request-context lifecycle, login/logout handling, allowlist/typed-operation requirements, direct-call policy, endpoint permission preservation, no-active-workbook rule and regression gates. No gateway code or tests were changed in this audit.
