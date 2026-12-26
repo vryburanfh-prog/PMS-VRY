@@ -386,7 +386,7 @@ function clearPmsCentralRequestContext_() {
  * CENTRAL/principal objects and Spreadsheet handle remain server-side.
  */
 function createPmsLegacyUserContextView_(authenticatedUserContext) {
-  assertPmsAuthenticatedUserContext_(authenticatedUserContext);
+  globalThis.assertPmsAuthenticatedUserContext_(authenticatedUserContext);
   return {
     authenticated: true,
     email: String(authenticatedUserContext.email || ''),
