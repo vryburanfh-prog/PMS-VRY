@@ -884,3 +884,19 @@ The next action remains one bounded, non-context-bound service audit or implemen
 Read `WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` before source work. The accepted MDB04 provisioning design is still not implemented in `apiCreateProjectLocked_()`: it uses legacy active-workbook writes, accepts caller Project_ID, and has no stable Request_Key/fingerprint, central registry/journal reservation, project workbook initializer/verifier or activation. The UI Save Project flow sends no Request_Key. Project Register read model lacks actor-scoped pending/partial operation status. Existing-project `apiUpdateProject()` is a separate CENTRAL-only metadata-write conversion.
 
 Implement only MDB07-06E1 first: freeze a precise allowlist of normalized business fields/defaults and implement pure deterministic request fingerprinting with pinned tests. Exclude generated IDs, actor fields, timestamps, UI-only fields and Request_Key. Do not call SpreadsheetApp, DriveApp, PropertiesService or LockService in this increment. Do not begin reservation or Drive creation until E1's source/test evidence is reviewed. Preserve all MDB04 idempotency/recovery rules; no blind retries or new Drive file after uncertain create.
+
+ 
+## Latest continuation checkpoint — MDB07-06E1 request fingerprint (2026-12-26)
+
+The first bounded provisioning increment now has a pure request-normalization/fingerprint module and a focused checked-in Node test specification:
+
+- `SOURCE_CODE/ProjectProvisioningRequest.gs`
+- `tests/project_provisioning_request.test.js`
+- Source commit: `97f53e105bed15d97677f6fd5a5cc68cae7f5ea4`.
+- Test commit: `ef029b8585c78313039814954d05e3adf028a987`.
+- Frozen contract: 22 ordered business fields, defaults, field/type/range/date/enum validation, versioned canonical JSON and SHA-256. Request_Key is excluded from the business fingerprint; client-supplied project/database identifiers and unrecognized fields are rejected.
+- Six focused source-level checks passed in an isolated JavaScript harness; source syntax compilation and forbidden-service static scan passed. The eight-case checked-in Node test suite remains NOT RUN by native Node.
+
+No API/UI integration or CENTRAL/PROJECT writes were made. No Drive, Sheets, Properties, locks, live resources, migration, deployment, merge or cutover were used.
+
+**Next:** execute `node --test tests/project_provisioning_request.test.js` in a repository checkout, review the exact E1 source/test diff and record the result. Do not start MDB07-06E2 or Drive creation until E1 evidence is reviewed. Continue on this branch only.
