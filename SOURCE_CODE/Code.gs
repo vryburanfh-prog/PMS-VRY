@@ -7610,7 +7610,13 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   const ctx = assertPermission_('Projects', 'view', pid || null);
   assertCompositeSourcePermissions_(ctx, ['WBS_Schedule', 'Milestones', 'Deliverables', 'Permits']);
 
-  const projectsAll = safePhase15Rows_(resolvePhase15TabName_('projects'));
+  const centralRequestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = centralRequestContext.centralContext;
+  const projectsAll = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.PROJECTS) || [];
+  const projectIds = projectsAll.map(p => String(p.Project_ID || '').trim()).filter(Boolean);
+  if (projectIds.some((projectId, index) => projectIds.indexOf(projectId) !== index)) {
+    throw new Error('CENTRAL_PROJECT_ID_DUPLICATE');
+  }
   const projectMap = {};
   const visibleIds = new Set();
 
@@ -7629,25 +7635,25 @@ function apiGetScheduleRiskData(activeProjectId, options) {
 
   const sources = [
     {
-      kind: 'Activity', label: 'Activity', rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
+      kind: 'Activity', label: 'Activity', tableName: resolvePhase15TabName_('sub_wbs'), rows: [],
       idField: 'Sub_WBS_ID', titleField: 'Task_Name',
       dateEvents: [{ field: 'Baseline_Finish_Date', type: 'Baseline Finish' }],
       actualField: 'Actual_Finish_Date', statusField: 'Status'
     },
     {
-      kind: 'Task', label: 'Task', rows: safePhase15Rows_(resolvePhase15TabName_('tasks')),
+      kind: 'Task', label: 'Task', tableName: resolvePhase15TabName_('tasks'), rows: [],
       idField: 'Activity_ID', titleField: 'Activity_Name',
       dateEvents: [{ field: 'Forecast_Finish_Date', type: 'Forecast Finish' }, { field: 'Baseline_Finish_Date', type: 'Baseline Finish', fallback: true }],
       actualField: 'Actual_Finish_Date', statusField: 'Status'
     },
     {
-      kind: 'Milestones', label: 'Milestone', rows: safePhase15Rows_(resolvePhase15TabName_('milestones')),
+      kind: 'Milestones', label: 'Milestone', tableName: resolvePhase15TabName_('milestones'), rows: [],
       idField: 'Milestone_ID', titleField: 'Milestone_Name',
       dateEvents: [{ field: 'Forecast_Date', type: 'Forecast Date' }, { field: 'Baseline_Date', type: 'Baseline Date', fallback: true }],
       actualField: 'Actual_Date', statusField: 'Milestone_Status'
     },
     {
-      kind: 'Deliverables', label: 'Deliverable', rows: safePhase15Rows_(resolvePhase15TabName_('deliverables')),
+      kind: 'Deliverables', label: 'Deliverable', tableName: resolvePhase15TabName_('deliverables'), rows: [],
       idField: 'Deliverable_ID', titleField: 'Deliverable_Description',
       dateEvents: [
         { field: 'Internal_Submission_Date', type: 'Internal Submission' },
@@ -7656,7 +7662,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
       statusField: 'General_Status', secondaryStatusField: 'Approval_Status'
     },
     {
-      kind: 'Permits', label: 'Permit', rows: safePhase15Rows_(resolvePhase15TabName_('permits')),
+      kind: 'Permits', label: 'Permit', tableName: resolvePhase15TabName_('permits'), rows: [],
       idField: 'Permit_ID', titleField: 'Permit_Name',
       dateEvents: [
         { field: 'Expected_Approval_Date', type: 'Expected Approval', actualField: 'Actual_Approval_Date' },
@@ -7665,6 +7671,28 @@ function apiGetScheduleRiskData(activeProjectId, options) {
       statusField: 'Permit_Status'
     }
   ];
+
+  // Fan out each visible Project to its own registered PROJECT database.
+  // Required source failures abort the scan rather than silently omitting deadline risks.
+  visibleIds.forEach(projectId => {
+    const projectContext = globalThis.resolveProjectDatabaseContext_(
+      centralContext,
+      centralRequestContext.authenticatedUserContext,
+      projectId,
+      'WBS_Schedule',
+      'view'
+    );
+    globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+    sources.forEach(src => {
+      const projectRows = globalThis.getPmsContextTableRecords_(projectContext, src.tableName) || [];
+      projectRows.forEach(row => {
+        if (String(row.Project_ID || '').trim() !== projectId) return;
+        const copy = Object.assign({}, row);
+        delete copy._rowIndex;
+        src.rows.push(copy);
+      });
+    });
+  });
 
   const items = [];
   sources.forEach(src => {
