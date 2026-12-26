@@ -20,7 +20,7 @@ function withPmsProjectProvisioningCentralLock_(callback) {
 function getPmsProjectProvisioningCentralTable_(centralContext, tableName) {
   var central = assertPmsDatabaseContext_(centralContext, 'CENTRAL');
   var name = String(tableName || '').trim();
-  if (!PMS_PROJECT_PROVISIONING_CENTRAL_TABLES_[name]) {
+  if (!Object.prototype.hasOwnProperty.call(PMS_PROJECT_PROVISIONING_CENTRAL_TABLES_, name)) {
     throw new Error('PROJECT_PROVISIONING_CENTRAL_TABLE_NOT_ALLOWED:' + name);
   }
   var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
@@ -113,8 +113,7 @@ function appendPmsProjectProvisioningJournalStep_(centralContext, operation, ste
   };
   return appendAndVerifyPmsProjectProvisioningCentralRecord_(
     centralContext, 'Database_Operation_Journal', record, 'Journal_Entry_ID',
-    ['Journal_Entry_ID', 'Operation_ID', 'Step_Sequence', 'Request_Key',
-     'Request_Fingerprint', 'Operation_Type', 'Project_ID', 'Step_Name', 'Step_Status']
+    Object.keys(record)
   );
 }
 
@@ -207,7 +206,8 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
   }
   var input = payload || {};
   var request = normalizePmsProjectProvisioningRequest_(input);
-  var requestKey = String(input.Request_Key || '').trim();
+  if (typeof input.Request_Key !== 'string') throw new Error('PROJECT_PROVISIONING_REQUEST_KEY_INVALID');
+  var requestKey = input.Request_Key.trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/.test(requestKey)) {
     throw new Error('PROJECT_PROVISIONING_REQUEST_KEY_INVALID');
   }
@@ -227,21 +227,38 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
       if (existing.fingerprint !== fingerprint) {
         throw new Error('PROJECT_PROVISIONING_REQUEST_FINGERPRINT_CONFLICT');
       }
+      var registryRows = getPmsContextTableRecords_(central, 'Project_Database_Registry');
+      var registryMatches = registryRows.filter(function(row) {
+        return String(row.Project_ID || '').trim() === existing.projectId;
+      });
+      if (registryMatches.length > 1) throw new Error('PROJECT_PROVISIONING_REGISTRY_DUPLICATE');
+      var registry = registryMatches[0] || {};
       return {
-        success: true, outcome: 'EXISTING', operationId: existing.operationId,
+        success: true, created: false, outcome: 'EXISTING', operationId: existing.operationId,
         projectId: existing.projectId, projectDatabaseId: existing.projectDatabaseId,
         requestKey: requestKey, fingerprint: fingerprint,
         lastCompletedStep: existing.lastStep, lastSequence: existing.lastSequence,
-        lifecycleState: 'REQUESTED'
+        lifecycleState: String(registry.Lifecycle_State || 'UNKNOWN'),
+        lastOperationStatus: String(registry.Last_Operation_Status || 'UNKNOWN')
       };
     }
 
     var projects = getPmsContextTableRecords_(central, 'Projects');
     var assignments = getPmsContextTableRecords_(central, 'Project_Assignments');
+    var registryRows = getPmsContextTableRecords_(central, 'Project_Database_Registry');
+    var operationId = 'OP-' + Utilities.getUuid();
+    var projectDatabaseId = 'PDB-' + Utilities.getUuid();
+    if (journalRows.some(function(row) { return String(row.Operation_ID || '').trim() === operationId; }) ||
+        registryRows.some(function(row) { return String(row.Provisioning_Operation_ID || '').trim() === operationId; })) {
+      throw new Error('PROJECT_PROVISIONING_OPERATION_ID_COLLISION');
+    }
+    if (registryRows.some(function(row) { return String(row.Project_Database_ID || '').trim() === projectDatabaseId; })) {
+      throw new Error('PROJECT_PROVISIONING_DATABASE_ID_COLLISION');
+    }
     var operation = {
-      operationId: 'OP-' + Utilities.getUuid(),
-      projectId: nextPmsProjectProvisioningCentralId_(projects, 'Project_ID', 'PRJ', 3),
-      projectDatabaseId: 'PDB-' + Utilities.getUuid(),
+      operationId: operationId,
+      projectId: nextPmsProjectProvisioningCentralId_(projects.concat(registryRows), 'Project_ID', 'PRJ', 3),
+      projectDatabaseId: projectDatabaseId,
       requestKey: requestKey, fingerprint: fingerprint,
       actorUserId: String(user.user.userId || '').trim(),
       actorEmail: String(user.user.email || user.email || '').trim().toLowerCase()
@@ -258,9 +275,7 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
     var projectRecord = buildPmsProjectProvisioningCentralProjectRecord_(request, operation, timestamp);
     appendAndVerifyPmsProjectProvisioningCentralRecord_(
       central, 'Projects', projectRecord, 'Project_ID',
-      ['Project_ID', 'Project_Name', 'Summary_Source_Database_ID',
-       'Overall_Planned_Progress', 'Overall_Actual_Progress',
-       'Project_Health', 'Summary_Completeness_Status']
+      Object.keys(projectRecord)
     );
     appendPmsProjectProvisioningJournalStep_(central, operation, 'PROJECT_RECORD_CREATED', 3, timestamp);
 
@@ -269,20 +284,19 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
     );
     appendAndVerifyPmsProjectProvisioningCentralRecord_(
       central, 'Project_Assignments', assignmentRecord, 'Assignment_ID',
-      ['Assignment_ID', 'Project_ID', 'User_ID', 'Assignment_Status']
+      Object.keys(assignmentRecord)
     );
     appendPmsProjectProvisioningJournalStep_(central, operation, 'CREATOR_ASSIGNMENT_CREATED', 4, timestamp);
 
     var registryRecord = buildPmsProjectProvisioningCentralRegistryRecord_(operation, timestamp, manifest);
     appendAndVerifyPmsProjectProvisioningCentralRecord_(
       central, 'Project_Database_Registry', registryRecord, 'Project_ID',
-      ['Project_ID', 'Project_Database_ID', 'Lifecycle_State',
-       'Verification_Status', 'Provisioning_Operation_ID', 'Last_Operation_Status']
+      Object.keys(registryRecord)
     );
     appendPmsProjectProvisioningJournalStep_(central, operation, 'REGISTRY_RESERVED', 5, timestamp);
 
     return {
-      success: true, outcome: 'RESERVED', operationId: operation.operationId,
+      success: true, created: true, outcome: 'RESERVED', operationId: operation.operationId,
       projectId: operation.projectId, projectDatabaseId: operation.projectDatabaseId,
       requestKey: requestKey, fingerprint: fingerprint,
       lastCompletedStep: 'REGISTRY_RESERVED', lastSequence: 5,
