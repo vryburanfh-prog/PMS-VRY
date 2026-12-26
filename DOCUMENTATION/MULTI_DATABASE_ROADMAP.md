@@ -917,3 +917,12 @@ The MDB07 work package remains In Progress. The current implementation matrix an
 Project Register provisioning has entered its first bounded source increment. The pure request contract and checked-in test specification are committed as `SOURCE_CODE/ProjectProvisioningRequest.gs` and `tests/project_provisioning_request.test.js`. Six isolated source-level checks and static syntax/service-boundary checks passed; the native Node suite remains NOT RUN. No API/UI integration or resource writes occurred.
 
 **Next permitted action:** execute and review the native E1 test suite and exact diff. Do not begin MDB07-06E2 reservation/journal or Drive creation until E1 evidence is reviewed. WP-MDB07 remains In Progress; MDB08 and PG-01 remain gated.
+
+
+## E1 review update — 2026-12-26 (supersedes earlier provisional evidence)
+
+- Corrected the pinned versioned canonical SHA-256 vector to `df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631`. The earlier vector was incorrect and is superseded.
+- Tightened numeric normalization to reject booleans and objects; blank strings use the approved default. Added regression assertions for those invalid types.
+- The Project Register UI still includes a caller-supplied `Project_ID` field in its submit payload. The E1 contract rejects it by design. E5 must remove it from the create request; do not weaken E1.
+- Source and test syntax compilation plus static service-boundary review passed. Eight focused Node test cases are authored. **Native `node --test` execution remains NOT RUN** because the execution environment could not resolve github.com for a branch checkout. No native test success is claimed.
+- E1 remains In Progress. Do not begin MDB07-06E2 until native execution is available and the corrected vector/tests are reviewed.
