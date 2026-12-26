@@ -5323,21 +5323,52 @@ function apiGetProjectReferenceNames(projectId) {
 function apiGetProjectEmployeeDirectory(projectId) {
   const pid = String(projectId || '').trim();
   if (!pid) throw new Error('Project_ID is required.');
-  assertPermission_('Team_Workload', 'view', pid);
-  const rows = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD)
-    .filter(r => String(r.Assigned_Project_ID || '').trim() === pid)
-    .filter(r => !['Cancelled', 'Released', 'Inactive'].includes(String(r.Assignment_Status || 'Active').trim()));
+
+  // Resolve identity and authorization through CENTRAL; the PROJECT workbook
+  // is selected only by the server-side CENTRAL registry resolver.
+  const centralContext = globalThis.resolveCentralDatabaseContext_();
+  const authenticatedUserContext = globalThis.getPmsCentralAuthenticatedUserContext_(
+    centralContext,
+    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
+  );
+  const projectContext = globalThis.resolveProjectDatabaseContext_(
+    centralContext,
+    authenticatedUserContext,
+    pid,
+    'Team_Workload',
+    'view'
+  );
+  globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+  const rows = globalThis.getPmsContextTableRecords_(projectContext, 'Team_Workload')
+    .filter(function (row) {
+      return String(row.Assigned_Project_ID || '').trim() === pid;
+    })
+    .filter(function (row) {
+      return !['Cancelled', 'Released', 'Inactive'].includes(
+        String(row.Assignment_Status || 'Active').trim()
+      );
+    });
+
   const byName = {};
-  rows.forEach(r => {
-    const name = String(r.Employee_Name || '').trim();
+  rows.forEach(function (row) {
+    const name = String(row.Employee_Name || '').trim();
     if (!name) return;
     const key = name.toLowerCase();
-    if (!byName[key]) byName[key] = { name: name, employeeId: String(r.Employee_ID || '').trim(), position: String(r.Position || '').trim() };
+    if (!byName[key]) {
+      byName[key] = {
+        name: name,
+        employeeId: String(row.Employee_ID || '').trim(),
+        position: String(row.Position || '').trim()
+      };
+    }
   });
-  return { success: true, employees: Object.keys(byName).sort().map(k => byName[k]) };
+
+  return {
+    success: true,
+    employees: Object.keys(byName).sort().map(function (key) { return byName[key]; })
+  };
 }
-
-
 
 function apiGetTeamWorkloadData(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
