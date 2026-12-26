@@ -21,6 +21,7 @@ All project records and supporting documents are grouped here. Retain existing n
 - `WP-MDB07_ROLE_ACCESS_ADMIN_CENTRAL_READ_DECISION.md` — MDB07-07F Role Access Administration CENTRAL read-service decision and compatibility evidence.
 - `WP-MDB07_PROJECT_OVERVIEW_COMPOSITE_READ_DECISION.md` — MDB07-07G Project Overview composite read-service decision and compatibility evidence.
 - `WP-MDB07_PROJECT_MODULE_REPORT_READ_DECISION.md` — MDB07-07H Project Module Report read/export decision and compatibility evidence.
+- `WP-MDB07_PORTFOLIO_PROJECT_CONTEXT_AGGREGATION_DECISION.md` — MDB07-07I Portfolio per-Project context aggregation decision and compatibility evidence.
 - `WP-MDB07_PROJECT_OVERVIEW_COMPOSITE_READ_DECISION.md` — MDB07-07G Project Overview composite read-service decision and compatibility evidence.
 - `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` — deferred multi-project Alert Thresholds audit and identity/portfolio blockers.
 
