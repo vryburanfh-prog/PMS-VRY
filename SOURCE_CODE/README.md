@@ -13,7 +13,7 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 
 ## Data, schema, and integrity modules
 
-- `Database.gs` — shared database access, range conversion, locking, cache boundaries, and record operations.
+- `Database.gs` — shared database access, range conversion, locking, cache boundaries, record operations, and optional explicit progress-evidence row injection for context-bound WBS projections.
 - `DatabaseSchema.gs` — legacy V8 single-workbook schema definitions and adapters.
 - `MultiDatabaseManifest.gs` — accepted V9 CENTRAL/PROJECT role manifests and deterministic contract-hash validation (pure functions; no spreadsheet or Drive I/O).
 - `DatabaseSchemaMigration.gs` — schema migration planning/execution helpers.
@@ -42,5 +42,3 @@ Regression tests are in `../tests/`; test source readers and GitHub Actions path
 
 **Configuration boundary:** no verified `appsscript.json` or `.clasp.json` is maintained in this repository. Do not invent a Script ID or deploy until the existing Apps Script manifest and project mapping are verified.
 
-
-- `MultiDatabaseAuthorization.gs` — CENTRAL-only session/role/assignment resolution and the permission-before-registry, registry-before-open PROJECT database resolver.
