@@ -200,10 +200,9 @@ test('portfolio domain KPIs aggregate only the resolved visible Project records'
 });
 
 test('archive visibility and manager/client/status/health/priority/search filters remain applied', () => {
-  const h = makeHarness({ globalViewer: true, archivedSecond: true });
-  const normal = h.endpoint({});
+  const normal = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({});
   assert.equal(normal.projects.length, 1);
-  const archived = h.endpoint({ includeArchived: true, manager: 'Manager B', client: 'Client B', status: 'Delayed', health: 'Red', priority: 'Medium', search: 'Project Two' });
+  const archived = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({ includeArchived: true, manager: 'Manager B', client: 'Client B', status: 'Delayed', health: 'Red', priority: 'Medium', search: 'Project Two' });
   assert.equal(archived.projects.length, 1);
   assert.equal(archived.projects[0].Project_ID, 'PRJ-2');
   assert.equal(archived.includeArchived, true);
