@@ -168,7 +168,7 @@ test('PROJECT Progress_Updates snapshot is passed explicitly into WBS progress p
   const projection = h.calls.find(call => call.type === 'build-projection');
   assert.ok(evidence);
   assert.equal(projection.evidenceRows, h.rows.Progress_Updates);
-  assert.doesNotMatch(endpointSource, /buildProjectWbsProgressProjection_\([^;]*\);/);
+  assert.match(endpointSource, /buildProjectWbsProgressProjection_\(project, mainWbs, rawSubWbs, rawActivities, progressEvidenceRows\)/);
 });
 
 test('Approvals are not read when the caller lacks Approvals.view and is not Administrator', () => {
