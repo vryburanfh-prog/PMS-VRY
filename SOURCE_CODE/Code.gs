@@ -3325,8 +3325,8 @@ function apiArchiveProjectLocked_(projectId, archiveFlag, reason, restoreStatus)
  */
 
 function apiGetGanttAndBaselines(projectId) {
-  if (!projectId) throw new Error('Project_ID is required.');
-  const pid = String(projectId).trim();
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
 
   // Resolve identity and authorization from CENTRAL before selecting the
   // project workbook. The client provides Project_ID, never a storage ID.
