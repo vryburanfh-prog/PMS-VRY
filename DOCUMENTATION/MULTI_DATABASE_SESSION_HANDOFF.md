@@ -1018,3 +1018,14 @@ The new `resolveCentralDatabaseContext_()` reads only Script Property `PMS_CENTR
 All 10 checked-in context test cases passed under the isolated compatibility harness. The PROJECT factory is not the resolver: it receives a workbook handle from a trusted caller and does not establish that authorization preceded openById. Next increment must implement central-only authorization/registry reads and the Project resolver, with explicit tests that denied, unassigned, stale, duplicate, suspended, non-ACTIVE and journal-incomplete projects cause zero project open calls.
 
 No live properties, spreadsheets, Drive ACL, migration, runtime, deployment or merge.
+
+
+## 42. MDB07-04 resolver source checkpoint — 2026-12-26
+
+Read `WP-MDB07_AUTHORIZATION_AND_REGISTRY_RESOLVER_DECISION.md`, `WP-MDB07_IMPLEMENTATION_MATRIX.md` and `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md`.
+
+Added the CENTRAL-only auth/assignment/permission layer and private PROJECT resolver. Security order is permission/assignment before registry, then exact unique registry/journal verification before any PROJECT open. Global ID collisions (Project_Database_ID, Spreadsheet_ID, Provisioning_Operation_ID), missing CENTRAL Project record, non-ACTIVE/unverified status, incompatible V2 manifest, stale/invalid timestamp and incomplete provisioning journal all block. Only the exact registry-selected Spreadsheet_ID is opened after those gates. The PROJECT database is then checked against physical manifest and single metadata row.
+
+Token hashing now delegates to the existing `hashToken_()`; User_ID is canonical, email only fallback when blank; Assignment_Status is canonical, Is_Active only fallback when blank. Last_Operation_ID does not equal/replace the original Provisioning_Operation_ID.
+
+Final fixture and source hardening continued after initial mock tests. Do not claim the entire current resolver suite passed until rerun at exact current HEAD. Native Node/runtime and live Google resources remain untested. Next work: complete exact-head regression verification and review resolver diff, then only after that migrate a narrowly scoped read-only endpoint/service.
