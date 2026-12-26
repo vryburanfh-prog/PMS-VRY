@@ -555,3 +555,15 @@ Static audit only; no tests or live operations.
 The current authentication path establishes a branded CENTRAL/principal request context. Users, Auth_Sessions (bearer path), Role_Permissions and Project_Assignments are typed CENTRAL reads. System_Settings is also typed; only the explicitly allowlisted `enable_financial_module` setting is sent to the browser. The optional Users_Admin.view user list is redacted and exposes only a boolean password-login indicator, never credential hashes/salts or sessions. The UI checks bootstrap request sequence, sign-out state and auth-token continuity before accepting the response. No PROJECT DB is opened during bootstrap by design.
 
 Static audit only; no source or test changes.
+
+
+## 36. MDB07 Project Employee Directory read audit — 2026-12-26
+
+**Audit:** `WP-MDB07_PROJECT_EMPLOYEE_DIRECTORY_READ_AUDIT.md`  
+**Endpoint:** `SOURCE_CODE/Code.gs` — `apiGetProjectEmployeeDirectory(projectId)`  
+**UI caller:** `loadResponsibleEmployeeOptions_(targetInput)` in `SOURCE_CODE/index.html`  
+**Decision:** already context-bound; no implementation increment.
+
+The endpoint resolves the selected Project with the CENTRAL/authenticated request context and the `Team_Workload.view` permission gate, asserts PROJECT context, and reads PROJECT `Team_Workload` through `getPmsContextTableRecords_()`. It filters to the requested Project and returns a minimal name/employeeId/position suggestion list. Name grouping is single-Project only. The UI validates response identity/shape and rejects stale responses after Project switching; existing F61 tests cover those contracts but were not executed in this audit.
+
+No source/test changes; no isolated behavior checks or live/runtime verification were performed. Existing same-name-within-one-Project suggestion collapse is documented and unchanged. Continue with one remaining non-context-bound read service at a time.
