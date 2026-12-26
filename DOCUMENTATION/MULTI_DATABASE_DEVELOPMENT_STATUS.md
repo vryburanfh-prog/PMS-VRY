@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07L 13/13 isolated V8 behavior checks; 07K 13/13; 07J 8/8; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07M 12/12 isolated V8 behavior checks; 07L 13/13; 07K 13/13; 07J 8/8; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -1629,3 +1629,15 @@ Next: audit Cross-Module Work separately and preserve its source/response semant
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 Next: statically audit another read-only endpoint and its complete UI/helper/permission/storage dependencies; do not batch-convert related services.
+
+
+## 152. MDB07-07M — Procurement and Financial Project read — 2026-12-26
+
+- Converted `apiGetProcurementFinancialData(projectId)` to typed PROJECT reads for Procurement_Logistics, Financial_Monitoring and Module. Existing Procurement_Logistics.view and Financial_Monitoring.view gates remain before PROJECT resolution; Phase 10 lock retained.
+- Replaced active-workbook Phase 10 storage contracts with PROJECT V2 manifest-derived contracts. `getPhase10WriteCompatibility_()` accepts an optional supplied contract without changing existing callers. Schema diagnostics retain physical row indexes.
+- Preserved alias normalization, committed/budget/actual/variance/burn calculations, procurement value/status summaries, Module filtering, response keys and permission capabilities. Blank/whitespace Project_ID fails before authorization.
+- Added twelve Node test cases; 12/12 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `b5de8bf6a767265823ade8740713523b05bdfd63` (source commit `8c03a3d8af60dd0de1581418a28bd6d0503aba70`).
+- Native Node runner was not executed; checkout failed on DNS resolution for `github.com`. No Actions run was returned. The earlier 129/129 selected MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+Next: audit Phase 10 reconciliation CSV export separately before conversion.
