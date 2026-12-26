@@ -521,3 +521,10 @@ The formal cross-package audit is recorded in `DOCUMENTATION/WP-MDB06_EXIT_GATE_
 Design-level source mapping, central-first authorization, coverage/partial semantics and regression specification T01–T29 pass. Fan-out numeric budgets remain unmeasured and deferred to separately authorized MDB08 non-production validation. Employee_ID global uniqueness remains NOT PROVEN/BLOCKED; Event_Hash writer/reader semantics remain an MDB07 prerequisite. F06-01–F06-14 remain open / 0 closed because these are implementation/remediation requirements, not documentation defects closed by this audit.
 
 **Audit decision: HOLD pending explicit owner acceptance.** MDB06 remains In Progress — Design Only. No test execution, implementation or live operation is claimed.
+
+
+## 20. Owner acceptance and design-package closure — 2026-12-26
+
+The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the residual risks and later-stage dependencies documented in this matrix. WP-MDB06 is **Closed / Accepted — Design Complete**. This owner decision supersedes the Section 19 audit-time HOLD pending acceptance; it does not change any evidence classification or implementation requirement.
+
+Employee_ID global uniqueness remains NOT PROVEN/BLOCKED; Event_Hash writer/reader canonicalization remains an MDB07 prerequisite; OUTBOX_WM_V1 limitations remain; numeric fan-out/row-volume performance remains unmeasured for separately authorized MDB08 non-production validation; F06-01–F06-14 remain open; T01–T29 remain specified but not run. MDB07/MDB08 and all source, test, live-operation, migration, merge and deployment activities retain their separate gates and authorizations.
