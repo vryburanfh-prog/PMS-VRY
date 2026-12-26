@@ -101,16 +101,16 @@ Ten checked-in test cases passed in the isolated V8 compatibility harness. Impor
 | V9 role manifests | 7 | PASS | Not run | Not tested |
 | Event_Hash canonicalization | 9 | PASS | Not run | Not tested |
 | CENTRAL/PROJECT context primitives | 11 | PASS | Not run | Not tested |
-| CENTRAL authorization / PROJECT resolver + page helper test | 14 | PASS | Not run | Not tested |
+| CENTRAL authorization / PROJECT resolver / current-user API dispatch | 20 | PASS | Not run | Not tested |
 | Employee directory read service | 6 | PASS | Not run | Not tested |
 | Explicit progress-evidence context | 6 | PASS | Not run | Not tested |
 | Gantt/baseline read service | 6 | PASS | Not run | Not tested |
 | WBS/schedule read service | 6 | PASS | Not run | Not tested |
 | Project Register read service | 6 | PASS | Not run | Not tested |
 | Dedicated CENTRAL page-access gate | 4 | PASS | Not run | Not tested |
-| **Total selected cases** | **75** | **PASS** | **Not run** | **Not tested** |
+| **Total cases** | **81** | **PASS** | **Not run** | **Not tested** |
 
-The 75 selected cases passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. Six older current-user/`apiDispatch` cases in `multi_database_authorization.test.js` were excluded because this harness does not model the complete dispatcher/cache runtime; they remain a separate verification item. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
+The 81 cases passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. The harness was corrected to emulate Apps Script's shared global namespace across .gs files, allowing all 20 authorization/current-user/API-dispatch tests to execute. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
 
 
 ## 9. MDB07-04 — CENTRAL authorization and PROJECT registry resolver
@@ -251,3 +251,21 @@ Project Register now checks `Project_Register` page access before reading CENTRA
 Six Project Register service cases and four dedicated page-access cases pass. The cross-project Team Workload endpoint was audited and deliberately not converted because it currently merges people by local Employee_ID or Employee_Name; global Employee_ID uniqueness is not proven. See `WP-MDB07_TEAM_WORKLOAD_READ_SERVICE_AUDIT.md`.
 
 The 75 selected compatibility cases include the four service pilots, context/resolver, manifest, Event_Hash, progress-evidence and page-access coverage. Six legacy current-user/apiDispatch cases remain excluded from this isolated harness and must be verified separately. Native Node, Apps Script runtime, browser, live Google resources and GitHub Actions remain untested.
+
+
+## 15. MDB07 consolidated authorization and service regression rerun — 2026-12-26
+
+After correcting the compatibility harness to emulate the Apps Script shared global namespace across .gs files, the full authorization suite passed 20/20, including all current-user request-context, token/cache cleanup and apiDispatch cases. The full ten-suite selected regression set now passes **81/81**:
+
+- Manifest 7
+- Event_Hash 9
+- Context 11
+- Authorization / current user / API dispatch 20
+- Employee directory 6
+- Explicit progress evidence 6
+- Gantt/baseline 6
+- WBS/schedule 6
+- Project Register 6
+- Page access 4
+
+This remains isolated compatibility execution using mocked Node and Apps Script services, not native Node or Apps Script runtime verification.
