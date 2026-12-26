@@ -269,3 +269,16 @@ After correcting the compatibility harness to emulate the Apps Script shared glo
 - Page access 4
 
 This remains isolated compatibility execution using mocked Node and Apps Script services, not native Node or Apps Script runtime verification.
+
+
+## 17. MDB07-06A — CENTRAL authenticated RPC request context source increment
+
+**Decision:** `WP-MDB07_CENTRAL_RPC_REQUEST_CONTEXT_DECISION.md`  
+**Source:** `SOURCE_CODE/Security.gs`  
+**Test:** `tests/multi_database_authorization.test.js`
+
+The authenticated non-login current-user path now resolves CENTRAL through the trusted Script Property and uses `getPmsCentralAuthenticatedUserContext_()`. A private frozen/non-enumerable CENTRAL request context is created and reused by nested wrapper/current-user calls within the dispatch. A JSON-safe legacy-compatible user view is returned to existing permission/UI consumers; the Spreadsheet handle and bearer token are excluded. Dispatcher entry and `finally` explicitly set/clear the request token, cache and private request context via `globalThis`.
+
+Six dispatcher/request-context tests were appended to the resolver suite (current suite source count 19), covering central principal exposure, duplicate token hash, assignment source failure, context/cache reuse, and cleanup after success and exception. The final complete 19-case rerun at the exact current source/test revision is not yet accepted as PASS; keep MDB07-06A **In Progress — verification pending** until confirmed.
+
+Login/logout remain on the legacy path pending MDB07-06B. Endpoint allowlist inventory remains pending MDB07-06C. The three pilots still independently perform CENTRAL auth pending MDB07-06D. No generic domain storage helper was redirected.
