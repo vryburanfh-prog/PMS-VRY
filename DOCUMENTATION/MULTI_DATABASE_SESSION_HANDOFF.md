@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1199,3 +1199,19 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 - No Apps Script runtime, browser, live Script Properties/Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next:** statically audit one bounded read-only service and its complete UI caller, authorization, direct/hidden helper and table-ownership dependencies. Select one next conversion only after the boundary is proven. Keep the Team Workload global-person identity blocker and public import-preview alias decision unchanged. No batch conversion or global generic-reader reroute.
+
+
+## 56. MDB07-07D — Progress and Weekly Reports PROJECT read — 2026-12-26
+
+**Latest source/test checkpoint:** `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`.
+
+- `apiGetProgressAndWeeklyReports(projectId)` now uses the trusted request-scoped CENTRAL context and registry-selected PROJECT context.
+- CENTRAL reads are limited to `Projects`; PROJECT reads are `Progress_Updates`, optional `Weekly_Reports`, `Module`, `Activity` and `Task`.
+- Existing Progress.view / WBS_Schedule.view gates and optional Weekly_Reports.view behavior remain. The existing UI caller, response keys, Project Team Member log filtering and calculation semantics remain unchanged.
+- PROJECT-local Progress_Updates rows are passed explicitly to both the WBS progress projection and Task progress calculation; no hidden global progress-evidence fallback remains in this endpoint.
+- Blank/whitespace Project_ID is rejected before context creation; duplicate CENTRAL Project_ID rows fail closed.
+- Nine checked-in Node test cases were added. The committed endpoint source passed 10/10 deterministic behavior checks in an isolated V8 compatibility harness.
+- Native Node test execution was not performed because checkout could not resolve `github.com`; no Actions run was returned. The prior 129/129 MDB07 selected baseline was not rerun cumulatively.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** statically audit one bounded read-only service, including its UI caller, permissions, direct/hidden helper reads, exact table ownership and cross-project implications. Do not batch-convert, change generic readers globally, or alter the Team Workload identity blocker or import-preview alias decision.
