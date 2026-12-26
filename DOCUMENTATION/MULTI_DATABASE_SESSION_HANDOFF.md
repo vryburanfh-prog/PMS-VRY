@@ -1130,3 +1130,10 @@ The selected ten-suite compatibility set passes 75/75. This includes authorizati
 A separate progress-measurement-contract compatibility run is 10/12 because two assertions still expect V7 schema and V2-to-V7 migration identifiers. Do not claim that wider suite as passing.
 
 **Next bounded increment:** either (a) create a runtime-faithful test harness for the six existing current-user/`apiDispatch` cases and then review the global auth transition, or (b) audit the next read-only service without bulk conversion. Do not convert Team Workload before the Employee_ID/Person_ID identity contract is settled. No native/runtime or live Google operation is authorized by this handoff.
+
+
+## 47. Full authorization and RPC dispatcher test rerun — 2026-12-26
+
+The prior six-test exclusion is superseded. The isolated compatibility harness now emulates Apps Script's shared global namespace across .gs files, so the Security.gs cross-file reference to the authenticated-user assertion helper resolves as it does in the Apps Script global namespace. All 20 tests in `multi_database_authorization.test.js` pass, including the legacy current-user view and API dispatcher context/token/cache cleanup tests.
+
+The selected ten-suite total is now **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current-user/apiDispatch 20, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, page access 4. This is still compatibility/mock evidence, not native Node or Apps Script runtime. Live Google operations, browser acceptance, Actions and deployment remain unperformed.
