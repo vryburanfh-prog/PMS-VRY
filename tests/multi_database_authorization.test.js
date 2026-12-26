@@ -645,3 +645,18 @@ test('apiDispatch clears private central request context after endpoint exceptio
   assert.equal(system.sandbox.AUTH_CONTEXT_CACHE_, null);
   assert.equal(system.sandbox.getPmsCurrentCentralRequestContext_(), null);
 });
+
+
+test('trusted CENTRAL page access helper allows assigned role pages and rejects unavailable or denied pages', () => {
+  const system = loadSystem();
+  const user = authenticate(system);
+  assert.equal(system.sandbox.assertPmsPageAccess_(user, 'Project_Register'), user);
+  assert.throws(
+    () => system.sandbox.assertPmsPageAccess_(user, 'Users_Permissions'),
+    /CENTRAL_PAGE_ACCESS_DENIED/
+  );
+  assert.throws(
+    () => system.sandbox.assertPmsPageAccess_({ authenticated: true, pageAccess: { Project_Register: true } }, 'Project_Register'),
+    /CENTRAL_AUTH_CONTEXT_UNTRUSTED/
+  );
+});
