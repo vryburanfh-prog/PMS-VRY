@@ -1665,3 +1665,11 @@ Next: audit another bounded read-only service before conversion; do not batch-co
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 Next: audit the system readiness/status endpoint independently; keep operational diagnostics separate from business data export.
+
+
+### MDB07-07P — System Readiness role-aware audit — 2026-12-26
+
+- Audited `apiGetSystemReadinessStatus(activeProjectId)`. It still treats `getMasterSpreadsheet_()` plus the legacy V8 single-workbook schema validator as the complete database.
+- The activeProjectId is used for permission scope but the endpoint does not resolve or inspect the corresponding PROJECT database. A CENTRAL-only substitution would still misreport whole-system readiness.
+- The current flat tab inventory and single spreadsheet name/ID are ambiguous under separate CENTRAL/PROJECT V9 role manifests. Apps Script trigger/digest checks are independent operational checks and should remain distinct.
+- Documented the required role-aware response/UI decision in `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source/UI/schema/live-resource changes were made; conversion deferred until the diagnostic scope and UI contract are approved.
