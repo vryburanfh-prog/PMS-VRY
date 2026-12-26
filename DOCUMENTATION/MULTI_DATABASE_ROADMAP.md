@@ -747,3 +747,12 @@ Next bounded increment: static audit one narrow PROJECT-only read service and it
 `apiGetProjectReferenceNames(projectId)` now authorizes `Team_Workload.view` then resolves `WBS_Schedule.view` through CENTRAL before reading any PROJECT data. CENTRAL Projects and PROJECT Module/Activity/Task/Team_Workload are read through their correct contexts. Existing details-modal caller and response contract are preserved. Two-project collision tests confirm local ID separation.
 
 Six focused service cases pass; the allowlist inventory remains 8/8 with this endpoint reclassified as PROJECT-resolver. The selected MDB07 test baseline is 129/129 across 17 suites in the shared-global compatibility harness. Native/runtime/browser/live/Actions remain untested.
+
+
+### MDB07-07C Client Project Options CENTRAL read — 2026-12-26
+
+The Client workspace project-selector endpoint `apiGetClientProjectOptions()` was moved from the legacy active-workbook generic reader to the trusted request-scoped CENTRAL context. It reads only CENTRAL `Projects`, preserves the Client-only role and Projects.view gates, assignment filtering/recheck, archived-row exclusion, response shape and existing UI caller. No PROJECT database is opened.
+
+Seven focused Node test cases were added; eight deterministic behavior checks against the committed endpoint source passed in an isolated V8 compatibility harness at `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`. The checked-in Node test file was not run under Node, and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: statically audit one bounded read-only service and all its helper/UI/authorization/storage dependencies before choosing a further conversion. Keep the Team Workload person-identity blocker and public import-preview alias compatibility question unchanged.
