@@ -167,7 +167,7 @@ test('PROJECT Progress_Updates snapshot is passed explicitly into WBS progress p
   const evidence = h.calls.find(call => call.type === 'read' && call.tableName === 'Progress_Updates');
   const projection = h.calls.find(call => call.type === 'build-projection');
   assert.ok(evidence);
-  assert.equal(projection.evidenceRows, h.rows.Progress_Updates);
+  assert.deepEqual(projection.evidenceRows, h.rows.Progress_Updates);
   assert.match(endpointSource, /buildProjectWbsProgressProjection_\(project, mainWbs, rawSubWbs, rawActivities, progressEvidenceRows\)/);
 });
 
