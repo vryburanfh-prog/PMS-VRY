@@ -427,3 +427,19 @@ The endpoint now reads CENTRAL `Projects` and the selected report source from th
 The Project Progress branch reads PROJECT Progress_Updates, Module, Activity and Task; its complete evidence snapshot is passed explicitly to the progress projection while the existing Project Team Member report-row filter remains. Procurement/Financial reads now derive their normalization contract from the PROJECT V2 manifest rather than the legacy `getPhase10StorageContract_()` helper, which read the active workbook. Existing alias normalization and mutation-lock wrapper are retained. Date-valued fields preserve legacy `yyyy-MM-dd` serialization.
 
 Twelve focused Node test cases were added. The committed endpoint source passed **12/12 deterministic behavior checks** in an isolated V8 compatibility harness at `4208742d9a7ae5510ebcede2ea2414e9c9874d5d` (source commit `28cc8ecf6e5ed8e32250fb712aa4eacf8307bfe5`). The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned.
+
+
+## 27. MDB07-07I — Portfolio multi-Project context aggregation
+
+**Decision:** `WP-MDB07_PORTFOLIO_PROJECT_CONTEXT_AGGREGATION_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetPortfolioData(filters)`  
+**UI caller:** Portfolio dashboard load/filter flow in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_portfolio_project_context_aggregation.test.js`
+
+The endpoint now reads CENTRAL `Projects` and resolves each visible Project independently. Per-Project PROJECT reads include Module, Activity, Task, Progress_Updates, Milestones, Risks, Issues and Deliverables. Existing Portfolio.view and composite source-view checks remain before resolution. Existing assignment visibility, archive handling, project/manager/client/status/health/priority/search filters, progress calculations, KPIs, filter options and response contract are preserved.
+
+Each Project's own Progress_Updates snapshot is passed into its WBS projection. Any visible Project resolution or required source-read failure aborts the portfolio response rather than silently undercounting KPIs; per-Project progress calculation unavailability retains the existing UNAVAILABLE marker and makes average portfolio progress unavailable.
+
+The includeArchived flag is now normalized once through `isTruthySheetFlag_()` and that boolean is used for both the privileged gate and archive filter, closing inconsistent string-flag handling. Date-valued fields preserve legacy `yyyy-MM-dd` serialization.
+
+Fourteen focused Node test cases were added. The committed endpoint source passed **14/14 deterministic behavior checks** in an isolated V8 compatibility harness at `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b` (source commit `cd4d2eecafa954d6354412d0b67b83d9873d717f`). The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned.
