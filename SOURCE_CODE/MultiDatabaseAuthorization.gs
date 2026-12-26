@@ -116,6 +116,27 @@ function createPmsAuthenticatedUserContext_(fields) {
  * Enforce page-level authorization against the trusted CENTRAL-derived user
  * context. This is the server-side page gate for context-bound services.
  */
+/**
+ * Reuse the request-scoped CENTRAL/principal context established by the
+ * dispatcher or direct-call guard. A fallback creates that same branded
+ * request context for trusted internal callers that bypass those wrappers.
+ */
+function getOrCreatePmsCentralRequestContext_() {
+  var current = globalThis.getPmsCurrentCentralRequestContext_();
+  if (current) return current;
+
+  var centralContext = globalThis.resolveCentralDatabaseContext_();
+  var authenticatedUserContext = globalThis.getPmsCentralAuthenticatedUserContext_(
+    centralContext,
+    { token: String(globalThis.AUTH_CALL_TOKEN_ || '').trim() }
+  );
+  globalThis.setPmsCentralRequestContext_(centralContext, authenticatedUserContext);
+
+  var created = globalThis.getPmsCurrentCentralRequestContext_();
+  if (!created) throw new Error('CENTRAL_REQUEST_CONTEXT_CREATION_FAILED');
+  return created;
+}
+
 function assertPmsPageAccess_(authenticatedUserContext, pageName) {
   var userContext = assertPmsAuthenticatedUserContext_(authenticatedUserContext);
   var pageKey = String(pageName || '').trim();
