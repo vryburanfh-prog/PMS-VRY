@@ -1687,3 +1687,15 @@ Next: audit the system readiness/status endpoint independently; keep operational
 - Static inspection only; no tests or live operations were performed.
 
 **Next:** continue a bounded endpoint audit. Keep Executive Dashboard, Team Workload and Alert Thresholds deferred until identity and portfolio provenance decisions are accepted. Do not modify generic readers globally.
+
+
+## 35. MDB07 Bootstrap CENTRAL context read audit — 2026-12-26
+
+- Audited `apiGetBootstrapData()`, its `initApp()` UI caller, authentication path, CENTRAL ownership and returned data exposure.
+- Decision: already CENTRAL-context-bound; no conversion or source change required. Authentication uses the branded CENTRAL/principal request context; Users, Auth_Sessions (bearer path), Role_Permissions and Project_Assignments are read through typed context readers.
+- System_Settings is read through the CENTRAL context and only `enable_financial_module` is exposed to the browser. The optional Users_Admin.view user list is redacted; Auth_Credentials are used only to derive `Has_Password_Login`, not returned.
+- UI checks bootstrap request sequence, explicit sign-out and token continuity before accepting callbacks. No PROJECT database is opened by bootstrap, by design.
+- Older `buildAuthenticatedUserContext_()` contains generic legacy readers but is not used by the current bootstrap path examined; audit its callers separately before any global change.
+- Audit: `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. Static inspection only; no tests or live operations.
+
+**Next:** continue one bounded read endpoint at a time; keep portfolio aggregations deferred until identity/provenance contracts are accepted.
