@@ -145,6 +145,21 @@ test('event-set validation rejects duplicate Event_ID and Event_Sequence without
   assert.ok(duplicateSequence.errors.some(error => error.code === 'EVENT_SEQUENCE_DUPLICATE'));
 });
 
+
+test('JSON key normalization rejects NFC collisions and safely preserves __proto__ as data', () => {
+  const sandbox = loadEventIntegrity();
+  const safePayload = JSON.parse('{"__proto__":{"polluted":true},"label":"safe"}');
+  const event = Object.assign({}, BASE_EVENT, { Updated_Value_JSON: safePayload });
+  const canonical = sandbox.canonicalizePmsProjectEventEnvelope_(event);
+  assert.match(canonical, /"__proto__":\{"polluted":true\}/);
+  assert.equal(Object.prototype.polluted, undefined);
+
+  const collidingPayload = JSON.parse('{"é":1,"é":2}');
+  assert.throws(() => sandbox.canonicalizePmsProjectEventEnvelope_(Object.assign({}, BASE_EVENT, {
+    Updated_Value_JSON: collidingPayload
+  })), /EVENT_JSON_OBJECT_KEY_COLLISION/);
+});
+
 test('empty and non-array event sets are distinguished', () => {
   const sandbox = loadEventIntegrity();
   assert.deepEqual(sandbox.validatePmsProjectEventSet_([]), { valid: true, eventCount: 0, errors: [] });
