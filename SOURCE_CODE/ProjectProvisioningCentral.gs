@@ -130,20 +130,40 @@ function findPmsProjectProvisioningRequestOperation_(journalRows, requestKey) {
     .filter(function(value, index, all) { return value && all.indexOf(value) === index; });
   var types = rows.map(function(row) { return String(row.Operation_Type || '').trim(); })
     .filter(function(value, index, all) { return value && all.indexOf(value) === index; });
+  var projectIds = rows.map(function(row) { return String(row.Project_ID || '').trim(); })
+    .filter(function(value, index, all) { return value && all.indexOf(value) === index; });
+  var databaseIds = rows.map(function(row) { return String(row.Project_Database_ID || '').trim(); })
+    .filter(function(value, index, all) { return value && all.indexOf(value) === index; });
   if (fingerprints.length !== 1 || types.length !== 1 ||
-      types[0] !== PMS_PROJECT_PROVISIONING_CENTRAL_OPERATION_TYPE_) {
+      types[0] !== PMS_PROJECT_PROVISIONING_CENTRAL_OPERATION_TYPE_ ||
+      projectIds.length !== 1 || databaseIds.length !== 1) {
     throw new Error('PROJECT_PROVISIONING_REQUEST_KEY_CONFLICT');
   }
+
+  var seenSequences = Object.create(null);
+  var sequences = rows.map(function(row) {
+    var sequence = Number(row.Step_Sequence);
+    if (!Number.isSafeInteger(sequence) || sequence < 1 || seenSequences[String(sequence)]) {
+      throw new Error('PROJECT_PROVISIONING_JOURNAL_SEQUENCE_INVALID');
+    }
+    seenSequences[String(sequence)] = true;
+    return sequence;
+  }).sort(function(a, b) { return a - b; });
+  sequences.forEach(function(sequence, index) {
+    if (sequence !== index + 1) throw new Error('PROJECT_PROVISIONING_JOURNAL_SEQUENCE_GAP');
+  });
+
   var latest = rows.slice().sort(function(a, b) {
     return Number(b.Step_Sequence) - Number(a.Step_Sequence);
   })[0];
   return {
     operationId: operationIds[0],
-    projectId: String(rows[0].Project_ID || '').trim(),
-    projectDatabaseId: String(rows[0].Project_Database_ID || '').trim(),
+    projectId: projectIds[0],
+    projectDatabaseId: databaseIds[0],
     fingerprint: fingerprints[0],
     lastStep: String(latest.Step_Name || ''),
-    lastSequence: Math.max.apply(null, rows.map(function(row) { return Number(row.Step_Sequence) || 0; }))
+    lastStepStatus: String(latest.Step_Status || ''),
+    lastSequence: sequences.length ? sequences[sequences.length - 1] : 0
   };
 }
 
@@ -237,7 +257,8 @@ function reservePmsProjectProvisioningCentral_(centralContext, authenticatedUser
         success: true, created: false, outcome: 'EXISTING', operationId: existing.operationId,
         projectId: existing.projectId, projectDatabaseId: existing.projectDatabaseId,
         requestKey: requestKey, fingerprint: fingerprint,
-        lastCompletedStep: existing.lastStep, lastSequence: existing.lastSequence,
+        lastCompletedStep: existing.lastStep, lastStepStatus: existing.lastStepStatus,
+        lastSequence: existing.lastSequence,
         lifecycleState: String(registry.Lifecycle_State || 'UNKNOWN'),
         lastOperationStatus: String(registry.Last_Operation_Status || 'UNKNOWN')
       };
