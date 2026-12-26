@@ -41,3 +41,6 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 Regression tests are in `../tests/`; test source readers and GitHub Actions path filters must include the domain module that owns a moved function. The Apps Script source-push workflow copies all `.gs` and `.html` files from this directory.
 
 **Configuration boundary:** no verified `appsscript.json` or `.clasp.json` is maintained in this repository. Do not invent a Script ID or deploy until the existing Apps Script manifest and project mapping are verified.
+
+
+- `MultiDatabaseAuthorization.gs` — CENTRAL-only session/role/assignment resolution and the permission-before-registry, registry-before-open PROJECT database resolver.
