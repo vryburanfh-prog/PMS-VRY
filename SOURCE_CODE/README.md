@@ -30,6 +30,7 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 - `DigestDispatchLedger.gs` — idempotent digest dispatch ledger and reconciliation.
 - `MultiDatabaseManifest.gs` — V9 CENTRAL/PROJECT role manifests and deterministic contract-hash validation.
 - `ProjectEventIntegrity.gs` — canonical immutable project-event serialization, SHA-256 hashing and event-set validation.
+- `MultiDatabaseContext.gs` — trusted central configuration, read-only V9 role verification, and frozen server-only CENTRAL/PROJECT context factories.
 
 ## HTML templates
 
