@@ -30,7 +30,7 @@ var PMS_PROJECT_PROVISIONING_REQUEST_DEFAULTS_ = {
 function normalizePmsProjectProvisioningText_(value, field, defaultValue) {
   var source = value === undefined || value === null ? defaultValue : value;
   if (source === undefined || source === null) source = '';
-  if (typeof source !== 'string' && typeof source !== 'number') {
+  if (typeof source !== 'string') {
     throw new Error('PROJECT_REQUEST_FIELD_TYPE_INVALID:' + field);
   }
   return String(source).normalize('NFC').trim();
