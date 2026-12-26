@@ -919,30 +919,74 @@ function stripInternalSheetRowIndex_(record) {
 
 
 function apiGetProjectRegisterData(filters) {
-  const ctx = assertPageAccess_('Project_Register');
   const options = filters || {};
   const includeArchived = isTruthySheetFlag_(options.includeArchived);
-  const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS);
-  const activityRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS);
-  const taskRows = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES);
-  const projects = (getTableRecords_(DB_CONFIG.TABS.PROJECTS) || []).filter(function (p) {
-    const pid = String(p.Project_ID || '').trim();
+
+  // The page gate is evaluated from the trusted CENTRAL-derived user context.
+  // Project data is then resolved one project at a time; no project workbook
+  // is selected from a client-supplied storage identifier.
+  const centralContext = globalThis.resolveCentralDatabaseContext_();
+  const ctx = globalThis.getPmsCentralAuthenticatedUserContext_(
+    centralContext,
+    { token: String(globalThis.AUTH_CALL_TOKEN_ || '') }
+  );
+  globalThis.assertPmsPageAccess_(ctx, 'Project_Register');
+
+  const centralProjects = globalThis.getPmsContextTableRecords_(centralContext, 'Projects') || [];
+  const visibleProjects = centralProjects.filter(function(project) {
+    const pid = String(project.Project_ID || '').trim();
     if (!pid) return false;
-    if (!ctx.isAdmin && (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1)) return false;
-    if (!includeArchived && isTruthySheetFlag_(p.Is_Archived)) return false;
+    if (!ctx.isAdmin &&
+        (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1)) {
+      return false;
+    }
+    if (!includeArchived && isTruthySheetFlag_(project.Is_Archived)) return false;
     return true;
-  }).map(function(p) {
-    const pid = String(p.Project_ID || '').trim();
+  });
+
+  const projectIds = visibleProjects.map(function(project) {
+    return String(project.Project_ID || '').trim();
+  });
+  if (projectIds.some(function(pid, index) { return projectIds.indexOf(pid) !== index; })) {
+    throw new Error('CENTRAL_PROJECT_ID_DUPLICATE');
+  }
+
+  const projects = visibleProjects.map(function(project) {
+    const pid = String(project.Project_ID || '').trim();
     try {
-      assertPermission_('WBS_Schedule', 'view', pid);
-      const mains = mainRows.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-      const activities = activityRows.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-      const tasks = taskRows.filter(function(row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); });
-      const projection = buildProjectWbsProgressProjection_(p, mains, activities, tasks);
-      const summary = calculateProjectProgressSummaryFromProjection_(p, mains, activities, tasks, projection);
+      const projectContext = globalThis.resolveProjectDatabaseContext_(
+        centralContext,
+        ctx,
+        pid,
+        'WBS_Schedule',
+        'view'
+      );
+      globalThis.assertPmsDatabaseContext_(projectContext, 'PROJECT');
+
+      const mainRows = globalThis.getPmsContextTableRecords_(projectContext, 'Module')
+        .filter(function(row) {
+          return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+        });
+      const activityRows = globalThis.getPmsContextTableRecords_(projectContext, 'Activity')
+        .filter(function(row) {
+          return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+        });
+      const taskRows = globalThis.getPmsContextTableRecords_(projectContext, 'Task')
+        .filter(function(row) {
+          return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+        });
+      const progressEvidenceRows = globalThis.getPmsContextTableRecords_(projectContext, 'Progress_Updates');
+
+      const projection = buildProjectWbsProgressProjection_(
+        project, mainRows, activityRows, taskRows, progressEvidenceRows
+      );
+      const summary = calculateProjectProgressSummaryFromProjection_(
+        project, mainRows, activityRows, taskRows, projection
+      );
       if (!summary.available) throw new Error(summary.reason || 'Project WBS progress unavailable.');
-      return Object.assign({}, p, {
-        Progress_Method: normalizeProgressMethod_(p.Progress_Method),
+
+      return Object.assign({}, project, {
+        Progress_Method: normalizeProgressMethod_(project.Progress_Method),
         Effective_Overall_Planned_Progress: summary.overallPlanned,
         Effective_Overall_Actual_Progress: summary.overallActual,
         Rollup_Weight_Basis: summary.rollupWeightBasis,
@@ -950,23 +994,25 @@ function apiGetProjectRegisterData(filters) {
         Progress_Unavailable_Reason: ''
       });
     } catch (progressError) {
-      return Object.assign({}, p, {
-        Progress_Method: normalizeProgressMethod_(p.Progress_Method),
+      const message = String(progressError && progressError.message || progressError);
+      const permissionDenied = [
+        'PROJECT_MODULE_ACTION_DENIED',
+        'PROJECT_ASSIGNMENT_DENIED',
+        'CENTRAL_PAGE_ACCESS_DENIED'
+      ].indexOf(message) !== -1 || message.indexOf('Permission Denied') === 0;
+      return Object.assign({}, project, {
+        Progress_Method: normalizeProgressMethod_(project.Progress_Method),
         Effective_Overall_Planned_Progress: null,
         Effective_Overall_Actual_Progress: null,
-        Rollup_Weight_Basis: getProjectRollupWeightBasis_(p),
-        Progress_Data_Quality: String(progressError && progressError.message || progressError).indexOf('Permission Denied') === 0 ? 'PERMISSION_DENIED' : 'UNAVAILABLE',
-        Progress_Unavailable_Reason: String(progressError && progressError.message || progressError)
+        Rollup_Weight_Basis: getProjectRollupWeightBasis_(project),
+        Progress_Data_Quality: permissionDenied ? 'PERMISSION_DENIED' : 'UNAVAILABLE',
+        Progress_Unavailable_Reason: message
       });
     }
   }).map(stripInternalSheetRowIndex_);
+
   return { success: true, projects: projects, includeArchived: includeArchived };
 }
-
-/**
- * Project-level planned/actual progress is a derived WBS output, not a Project
- * Register input. Validate any supplied value, then reject the direct write.
- */
 
 function assertNoProjectProgressOverrides_(payload, operationLabel) {
   const source = payload || {};
