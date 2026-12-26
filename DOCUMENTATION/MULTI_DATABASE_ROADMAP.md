@@ -3,7 +3,7 @@
 **Programme:** One Portfolio / Independent Project Databases  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Baseline date:** 2026-12-22  
-**Programme state:** WP-MDB01–WP-MDB06 Closed / Accepted (design); WP-MDB07 Not Started — separate implementation gate  
+**Programme state:** WP-MDB01–WP-MDB06 Closed / Accepted (design); WP-MDB07 In Progress — controlled source/mock implementation  
 **Authority:** `MULTI_DATABASE_ARCHITECTURE_CHARTER.md`  
 **Tracking authority:** `MULTI_DATABASE_DEVELOPMENT_STATUS.md`
 
@@ -640,3 +640,12 @@ The five checked-in suites passed 46/46 in the isolated compatibility harness: m
 The existing `apiGetProjectEmployeeDirectory(projectId)` now uses the CENTRAL auth context, `Team_Workload.view` permission/assignment gate, server-selected PROJECT context and project-local `Team_Workload` read. The existing employee suggestion UI consumer and `{ success, employees }` response remain unchanged. Two-project local Assignment_ID/Employee_ID collision isolation passes.
 
 The endpoint remains behind the existing legacy global RPC authentication pre-check. Global authentication-gateway transition is not included in this pilot. No other endpoint, generic CRUD path, live Google operation, migration, merge or deployment occurred.
+
+
+## WP-MDB07 checkpoint — second read-only pilot and explicit progress-evidence context — 2026-12-26
+
+Both existing read-only service pilots are in place: `apiGetProjectEmployeeDirectory` reads project-local Team_Workload after `Team_Workload.view` resolution; `apiGetGanttAndBaselines` reads CENTRAL Projects and the PROJECT-local Module, Activity, Task, Progress_Updates, Schedule_Dependencies and Project_Baselines after `Gantt_Chart.view` resolution.
+
+The Gantt dependency audit found a hidden legacy Progress_Updates lookup for binary milestone evidence. The evidence-row source is now explicit through the task-progress/WBS projection helper chain; Gantt passes project-local evidence rows. Legacy callers omitting the optional argument retain their single-workbook fallback.
+
+The seven dedicated multi-database suites pass 58/58 in the isolated compatibility harness. Native Node, Apps Script runtime, browser, live Google resource access, Actions and deployment remain untested/not performed. The global RPC/direct-call legacy authentication pre-check remains a transition dependency. See the MDB07 Gantt and progress-evidence decision records.
