@@ -541,3 +541,12 @@ The Team Workload cross-project resource rollup was audited and NOT converted. I
 The separate progress contract compatibility suite is 10/12 because two assertions expect stale schema V7/migration identifiers. Native Node, Apps Script runtime, browser, live Sheets/Drive/Script Properties, Actions, migration, merge, deployment and cutover remain untested/not performed.
 
 **Next bounded step:** first establish a runtime-faithful execution path for the six older current-user/`apiDispatch` tests, then decide whether the global auth gateway transition is ready for its own design increment. Do not bulk-convert additional endpoints. Keep Team Workload blocked until a global person-identity contract is proven/accepted.
+
+
+## Authorization / API dispatcher verification correction — 2026-12-26
+
+The previous checkpoint's six-test exclusion is superseded. The isolated harness now emulates Apps Script's shared global namespace across .gs files. The full `multi_database_authorization.test.js` suite passes **20/20**, including all current-user and `apiDispatch` tests. The issue was only the harness compiling source files into isolated function scopes instead of resolving cross-file globals.
+
+The complete selected ten-suite multi-database set is **81/81**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch 20, employee directory 6, progress evidence 6, Gantt 6, WBS schedule 6, Project Register 6, page access 4. This is mocked compatibility evidence, not native Node or deployed Apps Script runtime verification.
+
+The Team Workload endpoint remains blocked pending a global person-identity decision. Do not merge by Employee_Name and do not assume Employee_ID is globally unique. Do not bulk-convert endpoints. Keep live Sheets/Drive, Script Properties, migration, merge, deployment and cutover outside scope until their separate approval gates.
