@@ -247,8 +247,8 @@ test('CENTRAL update changes one exact row and rejects missing or duplicate reco
   );
   assert.equal(result.previous.Failed_Attempts, 2);
   assert.equal(result.updated.Failed_Attempts, 3);
-  assert.equal(harness.sheets.Auth_Credentials.grid[1][5], 3);
-  assert.equal(harness.sheets.Auth_Credentials.grid[2][5], 0);
+  assert.equal(harness.sheets.Auth_Credentials.grid[1][6], 3);
+  assert.equal(harness.sheets.Auth_Credentials.grid[2][6], 0);
   assert.throws(
     () => harness.api.updatePmsCentralAuthRecordById_(harness.centralContext, 'Auth_Credentials', 'Credential_ID', 'MISSING', { Is_Active: 'FALSE' }),
     /CENTRAL_AUTH_RECORD_MISSING_OR_DUPLICATE/
