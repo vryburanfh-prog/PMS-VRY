@@ -831,3 +831,14 @@ Eight checked-in Node regression cases were added. Eight deterministic behavior 
 The cross-Project Team Workload and Executive Dashboard endpoints remain deferred pending global person identity and portfolio source-coverage contracts; see `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`.
 
 Next: audit one remaining read-only service such as Schedule Risk or Cross-Module Work, one bounded endpoint at a time.
+
+
+### MDB07-07K Schedule Risk multi-Project read — 2026-12-26
+
+`apiGetScheduleRiskData(activeProjectId, options)` now reads CENTRAL Projects and resolves each visible Project independently for PROJECT-owned Activity, Task, Milestones, Deliverables and Permits. Existing privileged management, Projects.view and composite source-view gates remain; activeProjectId is still only the focus marker.
+
+Duplicate CENTRAL IDs fail closed. Required project resolution/source-read failures propagate rather than silently omitting risk items. Existing lookahead, deadline event/fallback/actual-date/status/permit rules, ordering, counts, digest and response contract remain unchanged.
+
+Thirteen checked-in Node regression cases were added. Thirteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `38dffc1c0caca8730c9175a4316ce5310d245bac` (source commit `2d6e6d52239567afffde0bdaa3fbc7434077fc10`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+Next: audit Cross-Module Work separately before selecting another conversion.
