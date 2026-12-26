@@ -523,100 +523,234 @@ function hashPassword_(password, salt) {
   return Utilities.base64EncodeWebSafe(t);
 }
 function createPasswordCredential_(userId, username, password) {
-  ensureHybridAuthTables_();
   const normalized = String(username || '').trim().toLowerCase();
-  const all = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  if (all.some(r => String(r.Username || '').trim().toLowerCase() === normalized)) throw new Error('Username is already registered.');
-  const salt = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, authRandomToken_(), Utilities.Charset.UTF_8));
-  insertRecord_(DB_CONFIG.TABS.AUTH_CREDENTIALS, { Credential_ID: generateNextId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5), User_ID: userId, Username: normalized, Password_Salt: salt, Password_Hash: hashPassword_(password, salt), Is_Active: 'TRUE', Failed_Attempts: 0, Locked_Until: '', Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() });
+  if (!normalized) throw new Error('Username is required.');
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const all = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  if (all.some(r => String(r.Username || '').trim().toLowerCase() === normalized)) {
+    throw new Error('Username is already registered.');
+  }
+  const salt = Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, authRandomToken_(), Utilities.Charset.UTF_8)
+  );
+  return globalThis.insertPmsCentralAuthRecord_(
+    centralContext,
+    DB_CONFIG.TABS.AUTH_CREDENTIALS,
+    {
+      User_ID: String(userId || '').trim(),
+      Username: normalized,
+      Password_Salt: salt,
+      Password_Hash: hashPassword_(password, salt),
+      Is_Active: 'TRUE',
+      Failed_Attempts: 0,
+      Locked_Until: '',
+      Created_At: getNowTimestamp_(),
+      Updated_At: getNowTimestamp_()
+    },
+    { idColumn: 'Credential_ID', prefix: 'CRD', padLength: 5 }
+  );
 }
-function findValidAuthSession_(token) {
+
+function findValidAuthSession_(token, centralContext) {
   const raw = String(token || '').trim();
   if (!raw) return null;
-  const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.AUTH_SESSIONS);
-  if (!sheet) return null;
-  const lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
-  if (lastRow < 2 || lastCol < 1) return null;
-  const headers = sheet.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
-  const hashCol = headers.indexOf('Token_Hash') + 1;
-  if (!hashCol) throw new Error('Token_Hash column is missing from Auth_Sessions.');
+  const central = centralContext || globalThis.resolveCentralDatabaseContext_();
   const digest = hashToken_(raw);
-  const hashes = sheet.getRange(2,hashCol,lastRow-1,1).getValues();
-  let rowNumber = -1;
-  for (let i=0; i<hashes.length; i++) if (String(hashes[i][0] || '') === digest) { rowNumber=i+2; break; }
-  if (rowNumber < 0) return null;
-  const row = sheet.getRange(rowNumber,1,1,lastCol).getValues()[0];
-  const record = {};
-  headers.forEach((h,i) => record[h] = row[i]);
+  const matches = globalThis.getPmsContextTableRecords_(central, DB_CONFIG.TABS.AUTH_SESSIONS)
+    .filter(function(row) { return String(row.Token_Hash || '') === digest; });
+  if (matches.length > 1) throw new Error('AUTH_SESSION_DUPLICATE_TOKEN_HASH');
+  if (!matches.length) return null;
+  const record = matches[0];
   const expiry = new Date(record.Expires_At).getTime();
   if (record.Revoked_At || !expiry || expiry <= Date.now()) return null;
   return record;
 }
 
 function apiLoginWithPassword(username, password) {
-  ensureHybridAuthTables_();
   const name = String(username || '').trim().toLowerCase();
   const pass = String(password || '');
   if (!name || !pass) return { success:false, error:'Enter your username and password.' };
-  const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const cred = creds.find(r => String(r.Username || '').toLowerCase() === name && isTruthySheetFlag_(r.Is_Active));
-  if (!cred) { Utilities.sleep(500); return { success:false, error:'Invalid username or password.' }; }
-  if (cred.Locked_Until && new Date(cred.Locked_Until).getTime() > Date.now()) return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.User_ID) === String(cred.User_ID));
-  if (!user || !isTruthySheetFlag_(user.Is_Active) || normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') return { success:false, error:'This account is inactive or not eligible for password login.' };
-  const candidate = hashPassword_(pass, cred.Password_Salt);
-  if (candidate !== String(cred.Password_Hash || '')) {
-    const attempts = Number(cred.Failed_Attempts || 0) + 1;
-    updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', cred.Credential_ID, { Failed_Attempts: attempts, Locked_Until: attempts >= 5 ? new Date(Date.now()+15*60*1000).toISOString() : '', Updated_At: getNowTimestamp_() });
-    Utilities.sleep(500); return { success:false, error:'Invalid username or password.' };
+
+  const centralContext = globalThis.resolveCentralDatabaseContext_();
+  const credentials = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  const credentialMatches = credentials.filter(function(row) {
+    return String(row.Username || '').trim().toLowerCase() === name;
+  });
+  if (credentialMatches.length !== 1 || !isTruthySheetFlag_(credentialMatches[0].Is_Active)) {
+    Utilities.sleep(500);
+    return { success:false, error:'Invalid username or password.' };
   }
-  updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', cred.Credential_ID, { Failed_Attempts:0, Locked_Until:'', Updated_At:getNowTimestamp_() });
+  const credential = credentialMatches[0];
+  if (credential.Locked_Until && new Date(credential.Locked_Until).getTime() > Date.now()) {
+    return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
+  }
+
+  const users = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.USERS) || [];
+  const userMatches = users.filter(function(row) {
+    return String(row.User_ID || '').trim() === String(credential.User_ID || '').trim();
+  });
+  if (userMatches.length !== 1) {
+    return { success:false, error:'This account is inactive or not eligible for password login.' };
+  }
+  const user = userMatches[0];
+  if (!isTruthySheetFlag_(user.Is_Active) || normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') {
+    return { success:false, error:'This account is inactive or not eligible for password login.' };
+  }
+
+  const candidate = hashPassword_(pass, credential.Password_Salt);
+  if (candidate !== String(credential.Password_Hash || '')) {
+    const attempts = Number(credential.Failed_Attempts || 0) + 1;
+    globalThis.updatePmsCentralAuthRecordById_(
+      centralContext,
+      DB_CONFIG.TABS.AUTH_CREDENTIALS,
+      'Credential_ID',
+      credential.Credential_ID,
+      {
+        Failed_Attempts: attempts,
+        Locked_Until: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : '',
+        Updated_At: getNowTimestamp_()
+      }
+    );
+    Utilities.sleep(500);
+    return { success:false, error:'Invalid username or password.' };
+  }
+
   const token = authRandomToken_();
-  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
-  insertRecord_(DB_CONFIG.TABS.AUTH_SESSIONS, { Session_ID:generateNextId_(DB_CONFIG.TABS.AUTH_SESSIONS,'Session_ID','SES',6), Token_Hash:hashToken_(token), User_ID:user.User_ID, Username:name, Identity_Email:'', Auth_Method:'PASSWORD', Created_At:getNowTimestamp_(), Expires_At:expiry.toISOString(), Revoked_At:'' });
-  writeAuditLog_({email:'username:'+name,fullName:user.Full_Name,user:{email:'username:'+name,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'PASSWORD'}, 'Password login');
-  return { success:true, token:token, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name, role:normalizeRoleName_(user.Role_Name || user.Role_ID)} };
+  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_ * 60 * 60 * 1000);
+  globalThis.updatePmsCentralAuthRecordById_(
+    centralContext,
+    DB_CONFIG.TABS.AUTH_CREDENTIALS,
+    'Credential_ID',
+    credential.Credential_ID,
+    { Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_() }
+  );
+  issuePmsCentralAuthSession_(
+    centralContext,
+    {
+      email: 'username:' + name,
+      fullName: user.Full_Name,
+      user: { email: 'username:' + name, fullName: user.Full_Name }
+    },
+    {
+      Token_Hash: hashToken_(token),
+      User_ID: user.User_ID,
+      Username: name,
+      Identity_Email: '',
+      Auth_Method: 'PASSWORD',
+      Created_At: getNowTimestamp_(),
+      Expires_At: expiry.toISOString(),
+      Revoked_At: ''
+    },
+    'Password login'
+  );
+  return {
+    success: true,
+    token: token,
+    expiresAt: expiry.toISOString(),
+    user: { fullName: user.Full_Name, role: normalizeRoleName_(user.Role_Name || user.Role_ID) }
+  };
 }
+
 function apiLoginWithGoogleCredential(idToken) {
-  ensureHybridAuthTables_();
   const clientId = String(PropertiesService.getScriptProperties().getProperty('GOOGLE_OAUTH_CLIENT_ID') || '').trim();
   if (!clientId) return { success:false, error:'Google sign-in is not configured. Contact the Administrator.' };
   const token = String(idToken || '').trim();
   if (!token || token.length > 10000) return { success:false, error:'Invalid Google sign-in response.' };
-  const response = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions:true });
-  if (response.getResponseCode() !== 200) return { success:false, error:'Google could not verify this sign-in. Please try again.' };
+
+  const response = UrlFetchApp.fetch(
+    'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token),
+    { muteHttpExceptions: true }
+  );
+  if (response.getResponseCode() !== 200) {
+    return { success:false, error:'Google could not verify this sign-in. Please try again.' };
+  }
   const claims = JSON.parse(response.getContentText() || '{}');
   const email = String(claims.email || '').trim().toLowerCase();
   const issuer = String(claims.iss || '');
   const expires = Number(claims.exp || 0);
   const verified = String(claims.email_verified || '').toLowerCase() === 'true';
-  if (String(claims.aud || '') !== clientId || !['accounts.google.com','https://accounts.google.com'].includes(issuer) || !verified || !email || expires <= Math.floor(Date.now()/1000)) {
+  if (String(claims.aud || '') !== clientId ||
+      !['accounts.google.com', 'https://accounts.google.com'].includes(issuer) ||
+      !verified || !email || expires <= Math.floor(Date.now() / 1000)) {
     return { success:false, error:'Google identity verification failed.' };
   }
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
-  if (!user || !isTruthySheetFlag_(user.Is_Active)) return { success:false, error:'This Google account is not registered or is inactive.' };
+
+  const centralContext = globalThis.resolveCentralDatabaseContext_();
+  const users = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.USERS) || [];
+  const matches = users.filter(function(row) {
+    return String(row.Email || '').trim().toLowerCase() === email;
+  });
+  if (matches.length !== 1 || !isTruthySheetFlag_(matches[0].Is_Active)) {
+    return { success:false, error:'This Google account is not registered or is inactive.' };
+  }
+  const user = matches[0];
   const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
   const isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(email);
-  if (role === 'Administrator' && !isAdmin) return { success:false, error:'Administrator access requires a trusted Google account.' };
+  if (role === 'Administrator' && !isAdmin) {
+    return { success:false, error:'Administrator access requires a trusted Google account.' };
+  }
+
   const bearer = authRandomToken_();
-  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
-  insertRecord_(DB_CONFIG.TABS.AUTH_SESSIONS, { Session_ID:generateNextId_(DB_CONFIG.TABS.AUTH_SESSIONS,'Session_ID','SES',6), Token_Hash:hashToken_(bearer), User_ID:user.User_ID, Username:'', Identity_Email:email, Auth_Method:'GOOGLE_OAUTH', Created_At:getNowTimestamp_(), Expires_At:expiry.toISOString(), Revoked_At:'' });
-  writeAuditLog_({email:email,fullName:user.Full_Name,user:{email:email,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'GOOGLE_OAUTH'}, 'Google OAuth login');
-  return { success:true, token:bearer, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name,role:role,isAdmin:isAdmin} };
+  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_ * 60 * 60 * 1000);
+  issuePmsCentralAuthSession_(
+    centralContext,
+    { email: email, fullName: user.Full_Name, user: { email: email, fullName: user.Full_Name } },
+    {
+      Token_Hash: hashToken_(bearer),
+      User_ID: user.User_ID,
+      Username: '',
+      Identity_Email: email,
+      Auth_Method: 'GOOGLE_OAUTH',
+      Created_At: getNowTimestamp_(),
+      Expires_At: expiry.toISOString(),
+      Revoked_At: ''
+    },
+    'Google OAuth login'
+  );
+  return {
+    success: true,
+    token: bearer,
+    expiresAt: expiry.toISOString(),
+    user: { fullName: user.Full_Name, role: role, isAdmin: isAdmin }
+  };
 }
 
 function apiLogout() {
-  const token = String(AUTH_CALL_TOKEN_ || '').trim();
+  const token = String(globalThis.AUTH_CALL_TOKEN_ || '').trim();
   if (token) {
-    const row = findValidAuthSession_(token);
-    if (row) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', row.Session_ID, { Revoked_At:getNowTimestamp_() });
+    const centralContext = globalThis.resolveCentralDatabaseContext_();
+    const row = findValidAuthSession_(token, centralContext);
+    if (row) {
+      globalThis.updatePmsCentralAuthRecordById_(
+        centralContext,
+        DB_CONFIG.TABS.AUTH_SESSIONS,
+        'Session_ID',
+        row.Session_ID,
+        { Revoked_At: getNowTimestamp_() }
+      );
+    }
   }
-  return { success:true };
+  return { success: true };
 }
+
 function revokeUserAuthSessions_(userId) {
-  ensureHybridAuthTables_();
-  (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(r => String(r.User_ID) === String(userId) && !r.Revoked_At).forEach(r => updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() }));
+  const requestContext = globalThis.getOrCreatePmsCentralRequestContext_();
+  const centralContext = requestContext.centralContext;
+  const sessions = globalThis.getPmsContextTableRecords_(centralContext, DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+  sessions.filter(function(row) {
+    return String(row.User_ID || '').trim() === String(userId || '').trim() && !row.Revoked_At;
+  }).forEach(function(row) {
+    globalThis.updatePmsCentralAuthRecordById_(
+      centralContext,
+      DB_CONFIG.TABS.AUTH_SESSIONS,
+      'Session_ID',
+      row.Session_ID,
+      { Revoked_At: getNowTimestamp_() }
+    );
+  });
 }
+
 function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) === 'Administrator'; }
 
 // Dispatcher is the only RPC surface used by the dashboard frontend. The
@@ -629,6 +763,7 @@ var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiArc
  * Dates through the HTML Service RPC boundary can prevent a mutation response
  * from reaching its success handler after the sheet write has already completed.
  */
+
 function serializeApiResponseForClient_(value, seen) {
   if (value === null || value === undefined) return null;
   if (Object.prototype.toString.call(value) === '[object Date]') {
