@@ -48,7 +48,6 @@ test('normalizes required names, strings, numeric values and approved defaults',
   assert.equal(value.Rollup_Weight_Basis, 'TECHNICAL_WBS_WEIGHT');
   assert.equal(value.WBS_Hierarchy_Depth, 2);
   assert.equal(value.Project_Status, 'Planning');
-  assert.equal(value.Project_Health, 'On Track');
   assert.equal(value.Priority, 'Medium');
 });
 
@@ -87,6 +86,8 @@ test('unknown and derived progress fields are rejected', () => {
     /PROJECT_REQUEST_FIELD_NOT_ALLOWED:Unexpected/);
   assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Overall_Actual_Progress: 50 })),
     /PROJECT_REQUEST_FIELD_NOT_ALLOWED:Overall_Actual_Progress/);
+  assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Project_Health: 'Critical' })),
+    /PROJECT_REQUEST_FIELD_NOT_ALLOWED:Project_Health/);
 });
 
 test('required fields, enum values, numeric bounds, dates and WBS depth fail closed', () => {
