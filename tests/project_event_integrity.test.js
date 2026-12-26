@@ -61,7 +61,7 @@ test('canonical envelope fixes field order, nested object order, and normalized 
 
 test('known Event_Hash vector is stable for the canonical base event', () => {
   const sandbox = loadEventIntegrity();
-  assert.equal(sandbox.computePmsProjectEventHash_(BASE_EVENT), 'BASE_VECTOR_HASH');
+  assert.equal(sandbox.computePmsProjectEventHash_(BASE_EVENT), 'b573ada6a601b30663a84e7d928c03b38665844dde8f3724e9e99c522e29542c');
 });
 
 test('Unicode strings normalize to NFC and array order remains significant', () => {
@@ -80,7 +80,7 @@ test('Unicode strings normalize to NFC and array order remains significant', () 
   assert.match(canonical, /"owner":"José"/);
   assert.match(canonical, /"café"/);
   assert.match(canonical, /"Actor_User_ID":null/);
-  assert.equal(sandbox.computePmsProjectEventHash_(event), 'UNICODE_VECTOR_HASH');
+  assert.equal(sandbox.computePmsProjectEventHash_(event), '5f8ceb7ca4b8f6e43d678762f91701d29fa536a746af3bea3734c9730eb74b19');
 
   const reordered = Object.assign({}, event, {
     Updated_Value_JSON: '{"tags":["施工","café","α"],"owner":"José"}'
