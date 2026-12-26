@@ -28,6 +28,8 @@ This folder contains the complete Apps Script project source. All `.gs` files sh
 - `Security.gs` — authentication, authorization, API dispatch, and security helpers.
 - `ProgressMeasurement.gs` — progress standards, calculation and roll-up logic, and schema adapters.
 - `DigestDispatchLedger.gs` — idempotent digest dispatch ledger and reconciliation.
+- `MultiDatabaseManifest.gs` — V9 CENTRAL/PROJECT role manifests and deterministic contract-hash validation.
+- `ProjectEventIntegrity.gs` — canonical immutable project-event serialization, SHA-256 hashing and event-set validation.
 
 ## HTML templates
 
