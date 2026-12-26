@@ -342,13 +342,15 @@ function assertPmsUniqueProvisioningJournalEvidence_(journalRows, registry) {
     if (row.Step_Name === 'PROVISIONING_SUCCEEDED') succeeded.push(row);
   });
 
-  if (activated.length !== 1 || succeeded.length !== 1) {
+  if (!activated.length || succeeded.length !== 1) {
     throw new Error('PROJECT_PROVISIONING_JOURNAL_TERMINAL_EVIDENCE_INVALID');
   }
   var terminal = succeeded[0];
   var terminalSequence = Number(terminal.Step_Sequence);
-  if (terminalSequence !== maxSequence ||
-      Number(activated[0].Step_Sequence) >= terminalSequence ||
+  var priorActivation = activated.filter(function(row) {
+    return Number(row.Step_Sequence) < terminalSequence;
+  }).sort(function(a, b) { return Number(b.Step_Sequence) - Number(a.Step_Sequence); })[0];
+  if (terminalSequence !== maxSequence || !priorActivation ||
       String(terminal.Project_Database_ID || '').trim() !== String(registry.Project_Database_ID || '').trim() ||
       String(terminal.Spreadsheet_ID || '').trim() !== String(registry.Spreadsheet_ID || '').trim() ||
       !normalizePmsCentralTimestamp_(terminal.Completed_At)) {
