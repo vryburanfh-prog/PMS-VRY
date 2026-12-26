@@ -231,7 +231,7 @@ test('PROJECT factory rejects missing authorization, non-ACTIVE registry and inc
 
   assert.throws(() => sandbox.createPmsProjectDatabaseContext_(
     buildValidProjectDescriptor(sandbox, central, { authorization: { permissionGranted: false } })
-  ), /PROJECT_AUTHORIZATION_EVIDENCE_REQUIRED/);
+  ), /PROJECT_AUTHORIZATION_EVIDENCE_INVALID/);
 
   assert.throws(() => sandbox.createPmsProjectDatabaseContext_(
     buildValidProjectDescriptor(sandbox, central, { registry: { Last_Operation_Status: 'ACTIVATING' } })
