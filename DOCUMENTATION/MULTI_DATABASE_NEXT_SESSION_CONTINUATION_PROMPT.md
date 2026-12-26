@@ -391,3 +391,16 @@ All work stays on `pms-multidb/project-isolated-databases`, zero-cost, without l
 The actual V8 schema + role manifest source was executed in an isolated V8 compatibility harness with a mock SHA-256 service. The known `abc` vector passed; CENTRAL 15/222 and PROJECT 21/373 hashes matched the approved V2 values; PROJECT/CENTRAL PMO_Snapshots remained 14/18 fields; retired Client Presentation tables were excluded; contract tampering was rejected. No spreadsheet/Drive/property/cache/lock/network service calls were present in executable manifest code.
 
 This is not native Node runner evidence and not Apps Script runtime validation. The repository Node test `tests/multi_database_manifest.test.js` is still NOT RUN; no Actions workflow was triggered. Keep MDB07-01 In Progress until native test execution and exact-head review.
+
+
+## Latest checkpoint — MDB07-01 / MDB07-02 canonical helpers added (2026-12-26)
+
+MDB07 is In Progress on the existing branch. Read `WP-MDB07_IMPLEMENTATION_MATRIX.md`, `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md` and `WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md`.
+
+MDB07-01 role manifests: all seven checked-in assertions passed in an isolated compatibility harness. CENTRAL V2 is 15/222 with its accepted hash; PROJECT V2 is 21/373 with its accepted hash. Native Node runner remains NOT RUN because this environment could not resolve github.com for an exact branch checkout; Actions were not triggered.
+
+MDB07-02 Event_Hash: added `ProjectEventIntegrity.gs` and eight checked-in regression cases, all passing in the compatibility harness. `PMS_EVENT_SHA256_V1` hashes the exact ordered immutable envelope with SHA-256/UTF-8/lowercase hex; details and pinned vectors are in the decision record. Outbox lifecycle/delivery fields are excluded from the event hash, while Mutation_Status remains part of the outer OUTBOX_WM_V1 digest. No schema additions.
+
+The helpers are not yet wired to business mutation writers, central ingestion, or portfolio watermark readers. Future writer/reader code must call the shared canonicalizer and verifier. Next bounded work: audit the MDB03 finding map and implement central configuration plus typed server-side context primitives, with no PROJECT open before central authentication, assignment/permission and registry gates. Do not jump directly to bulk endpoint conversion or provisioning.
+
+No live Sheets/Drive operations, data migration, trigger/email/snapshot/ledger action, runtime/browser verification, merge, deployment or cutover occurred.
