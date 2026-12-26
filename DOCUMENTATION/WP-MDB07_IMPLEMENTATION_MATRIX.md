@@ -482,3 +482,19 @@ The endpoint now reads CENTRAL `Projects` and resolves each visible Project inde
 Legacy Phase 11/15 active-workbook source helpers have been removed from this endpoint. Required resolution/source-read failures propagate instead of silently substituting empty arrays. Existing module mappings, date field priority, owner/progress selection, done-status/100% behavior, risk-state calculations, lookahead, item shape, counts and response contract remain unchanged.
 
 Thirteen focused Node test cases were added. The committed endpoint source passed **13/13 deterministic behavior checks** in an isolated V8 compatibility harness at `55779c41589e75c4acd51388a86e261364be6ff6` (source commit `575db35f25ba528726ccee1f92a9afcfb317e7fa`). The checked-in Node test file was not run under Node; no Actions run was returned.
+
+
+## 31. MDB07-07M — Procurement and Financial Project read service
+
+**Decision:** `WP-MDB07_PROCUREMENT_FINANCIAL_PROJECT_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProcurementFinancialData(projectId)`  
+**UI caller:** Procurement and Financials module load flow in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_procurement_financial_project_read.test.js`
+
+The endpoint now resolves the selected PROJECT database and reads Procurement_Logistics, Financial_Monitoring and Module only through the typed PROJECT context. Existing Procurement_Logistics.view and Financial_Monitoring.view checks remain before resolution; the Phase 10 mutation lock is retained around reads, normalization, summaries and diagnostics.
+
+Phase 10 contracts now derive from the immutable PROJECT V2 role manifest. The shared `getPhase10WriteCompatibility_()` helper accepts an optional supplied contract; legacy callers remain compatible. This endpoint passes the manifest-derived contracts to compatibility checks and diagnostics, preserves physical row indexes for diagnostics, and removes legacy safeGetRecordsBySheetName_/getPhase10StorageContract_/getTableRecords_ dependencies.
+
+Budget/committed/actual/variance/burn calculations, procurement totals/status summaries, alias normalization, Module filtering, schema diagnostics, response keys and permission capabilities remain unchanged. Blank/whitespace Project_ID is rejected before authorization.
+
+Twelve focused Node test cases were added. The committed endpoint source passed **12/12 deterministic behavior checks** in an isolated V8 compatibility harness at `b5de8bf6a767265823ade8740713523b05bdfd63` (source commit `8c03a3d8af60dd0de1581418a28bd6d0503aba70`). The checked-in Node test file was not run under Node; no Actions run was returned.
