@@ -180,3 +180,14 @@ A hidden context leak was found and corrected before conversion: `getEffectiveTa
 Verification on the active branch: Gantt service 6/6 and progress-evidence context 6/6 pass. The existing focused Gantt assertion in `project_progress_integrity.test.js` was updated and passes 1/1. The complete seven-suite multi-database set passes 58/58 in the isolated compatibility harness.
 
 This remains mocked compatibility evidence only. Native Node, Apps Script runtime, browser, live Sheets/Drive/Script Properties, Actions and deployment were not used. The global `apiDispatch` and direct-call wrappers retain the legacy auth pre-check. No additional endpoint or generic CRUD helper was converted in this increment.
+
+
+## 16. MDB07-05C WBS and schedule read-only pilot — 2026-12-26
+
+Converted `apiGetProjectWbsAndSchedule(projectId)` to use CENTRAL authentication and the `WBS_Schedule.view` PROJECT resolver. CENTRAL `Projects` is read centrally; PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies` and `Progress_Updates` are read from the selected PROJECT context only.
+
+The endpoint now reuses `progressProjection.activityProgressById[Activity_ID]` for effective Task actual progress rather than making a second direct call to the evidence helper. This prevents a second read or hidden fallback after the explicit PROJECT progress-evidence array has already been consumed by the WBS projection. The existing response keys, permissions metadata, hierarchy, progress/dependency diagnostics and UI caller remain unchanged.
+
+Six tests pass in `tests/multi_database_wbs_read_service.test.js`. Coverage includes CENTRAL-before-PROJECT detail ordering, table ownership, two-project local-ID collision isolation, denial before detail reads, blank Project_ID rejection and response/source compatibility.
+
+The current eight-suite multi-database test set passes 64/64 in the isolated compatibility harness. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain untested/not performed. The global API gateway's legacy authentication pre-check remains a transitional dependency.
