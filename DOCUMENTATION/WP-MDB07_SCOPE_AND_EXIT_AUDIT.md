@@ -266,3 +266,17 @@ The four converted services—employee directory, Gantt/baselines, WBS/schedule 
 Added six direct helper tests and an additional authorization/API-dispatch integration test. The four service suites remain 24/24. The full eleven-suite compatibility run is now **88/88**: manifest 7, Event_Hash 9, context 11, authorization/current-user/API dispatch/request reuse 21, employee directory 6, progress evidence 6, Gantt 6, WBS 6, Project Register 6, page access 4 and request-context helper 6.
 
 This is still isolated V8 compatibility execution using mocked Node and Apps Script services. Native Node, deployed Apps Script, browser and live Google runtime remain unverified.
+
+
+## 21. MDB07-06C allowlist authorization inventory — 2026-12-26
+
+Created `WP-MDB07_ALLOWLIST_AUTHORIZATION_INVENTORY.md` and `tests/multi_database_allowlist_authorization.test.js`. Static call-chain review resolved all 81 current allowlisted method names across 12 source modules and grouped their authorization gates. Eight regression cases pass.
+
+The public non-allowlisted surface was also reviewed. `apiPreviewDatabaseImportFromGoogleSheet` is a public legacy alias with no UI reference; it delegates to the allowlisted Administrator-gated restore preview. It is not added to the allowlist or removed by this audit. The tokenized deck endpoint remains an intentional separate public route; dispatcher/password-login/logout are explicit entrypoint/lifecycle exceptions. Locked underscore-suffixed helper functions remain private.
+
+06A, 06B and 06D source/mock work is now present and tested:
+- 06A request context: authorization suite 21/21;
+- 06B CENTRAL auth lifecycle/storage/User Admin: 22/22 across three suites;
+- 06D context reuse: 6/6, with all four project read services retaining their 24/24 tests.
+
+The selected 15-suite MDB07 set is **118/118** in the isolated shared-global V8 compatibility harness. This supersedes older 64/64 and 88/88 interim totals. No native Node, deployed Apps Script, browser, live Google resources or Actions were used. No source endpoint or allowlist content changed in the 06C audit itself.
