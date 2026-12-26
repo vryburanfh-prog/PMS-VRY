@@ -776,3 +776,14 @@ The User Administration list endpoint `apiGetUsersList()` now reads `Auth_Creden
 Seven checked-in Node regression cases were added. Seven deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `9fa7a119de42e6500c33d96a21193b6a91d73e75`. The checked-in Node test file was not run under Node; checkout failed on GitHub DNS resolution and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit one bounded read-only service and all its helper/UI/authorization/storage dependencies before another conversion. Do not batch-convert or reroute generic readers globally.
+
+
+### MDB07-07F Role Access Administration CENTRAL read service — 2026-12-26
+
+`apiGetRoleAccessAdminData(projectId)` now reads CENTRAL `Role_Permissions` and `Users` through the request-scoped CENTRAL context. Existing Projects.view authorization, Administrator/global-viewer behavior, non-Administrator empty privileged arrays, sensitive-field redaction, current-user metadata, response structure and UI caller are preserved.
+
+Six checked-in Node regression cases were added. Six deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `bb698f483a6defddeab5887cefca3ce63dfa5c44`. The checked-in Node test file was not run under Node; checkout failed on GitHub DNS resolution and no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+The Alert Thresholds endpoint was audited and deferred: it aggregates multiple visible projects, uses legacy active-workbook reads for project-local Team_Workload and merges people by Employee_ID or Employee_Name. The global identity contract remains unresolved; it requires a separately designed portfolio service with coverage/provenance controls. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`.
+
+Next: audit one bounded CENTRAL-only or single-Project read service before another conversion. Do not batch-convert or reroute generic readers globally.
