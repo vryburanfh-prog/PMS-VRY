@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07M 12/12 isolated V8 behavior checks; 07L 13/13; 07K 13/13; 07J 8/8; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07N 10/10 isolated V8 behavior checks; 07M 12/12; 07L 13/13; 07K 13/13; 07J 8/8; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -1641,3 +1641,15 @@ Next: statically audit another read-only endpoint and its complete UI/helper/per
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 Next: audit Phase 10 reconciliation CSV export separately before conversion.
+
+
+## 153. MDB07-07N — Phase 10 reconciliation CSV PROJECT export — 2026-12-26
+
+- Converted `apiExportPhase10ReconciliationReport(projectId)` to a registry-selected PROJECT context for Procurement_Logistics and Financial_Monitoring after both existing view permission checks.
+- Phase 10 identity/alias contracts derive from the PROJECT V2 role manifest; the existing Phase 10 lock remains. Physical row indexes are retained for schema diagnostics.
+- Preserved metadata-only/redacted CSV, issue classifications, recommended actions, escaping, row count, truncation/example cap and response fields. Blank/whitespace Project_ID fails before authorization; required read failures propagate.
+- Added ten Node test cases; 10/10 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `f27be6cfe3604d2169b2906ea602bcb448a5c526` (source commit `49dd71efb781c6efd019fb1639161b6f7360814b`).
+- Native Node runner was not executed; checkout failed on DNS resolution for `github.com`. No Actions run was returned. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+Next: audit another bounded read-only service before conversion; do not batch-convert exports and read endpoints.
