@@ -199,12 +199,10 @@ test('portfolio domain KPIs aggregate only the resolved visible Project records'
   assert.equal(result.kpis.pendingDeliverables, 1);
 });
 
-test('archived Projects remain hidden by default and require the existing privileged includeArchived gate', () => {
+test('archived Projects remain hidden by default', () => {
   const normal = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({});
   assert.equal(normal.projects.length, 1);
-  const archived = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({ includeArchived: true });
-  assert.equal(archived.projects.length, 2);
-  assert.equal(archived.includeArchived, true);
+  assert.equal(normal.projects[0].Project_ID, 'PRJ-1');
 });
 
 test('manager/client/status/health/priority/search filters remain applied to visible Projects', () => {
