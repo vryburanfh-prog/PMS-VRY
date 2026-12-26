@@ -413,3 +413,17 @@ The endpoint is now explicitly split across the accepted role manifests: CENTRAL
 The PROJECT-local Progress_Updates snapshot is passed explicitly into the WBS progress projection, closing the legacy evidence-reader fallback. Approval visibility remains conditional: Administrator or explicit Approvals.view; unauthorized callers do not read Approvals. Existing endpoint signature, UI caller, response contract, progress calculations, WBS/archive rules, weekly narrative selection and summaries are preserved.
 
 The typed context reader returns native Date values; to preserve the legacy generic reader's `yyyy-MM-dd` response serialization, the endpoint normalizes Date-valued source fields before calculations and response construction. Twelve focused Node test cases were added. The committed endpoint source passed **12/12 deterministic behavior checks** in an isolated V8 compatibility harness at `31e0dea30dc541022160859db68f11b2b7990797` (source commit `8fb6c66c62e4e476fcd7fb1a94262bc5590729e6`). The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
+
+
+## 26. MDB07-07H — Project Module Report read/export service
+
+**Decision:** `WP-MDB07_PROJECT_MODULE_REPORT_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProjectModuleReportData(projectId, moduleKey)`  
+**UI caller:** Project Module Report export/print flow in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_project_module_report_read_service.test.js`
+
+The endpoint now reads CENTRAL `Projects` and the selected report source from the registry-selected PROJECT context. Existing module view/export gates and the Project Progress WBS_Schedule.view gate remain before PROJECT resolution. All supported module mappings and response/UI contracts are preserved.
+
+The Project Progress branch reads PROJECT Progress_Updates, Module, Activity and Task; its complete evidence snapshot is passed explicitly to the progress projection while the existing Project Team Member report-row filter remains. Procurement/Financial reads now derive their normalization contract from the PROJECT V2 manifest rather than the legacy `getPhase10StorageContract_()` helper, which read the active workbook. Existing alias normalization and mutation-lock wrapper are retained. Date-valued fields preserve legacy `yyyy-MM-dd` serialization.
+
+Twelve focused Node test cases were added. The committed endpoint source passed **12/12 deterministic behavior checks** in an isolated V8 compatibility harness at `4208742d9a7ae5510ebcede2ea2414e9c9874d5d` (source commit `28cc8ecf6e5ed8e32250fb712aa4eacf8307bfe5`). The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned.
