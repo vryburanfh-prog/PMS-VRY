@@ -567,6 +567,40 @@ function findValidAuthSession_(token, centralContext) {
   return record;
 }
 
+function issuePmsCentralAuthSession_(centralContext, userContext, sessionRecord, auditReason) {
+  const stored = globalThis.insertPmsCentralAuthRecord_(
+    centralContext,
+    DB_CONFIG.TABS.AUTH_SESSIONS,
+    sessionRecord,
+    { idColumn: 'Session_ID', prefix: 'SES', padLength: 6 }
+  );
+  try {
+    globalThis.writePmsCentralAuthenticationAudit_(
+      centralContext,
+      userContext,
+      'LOGIN',
+      stored.User_ID,
+      null,
+      { Auth_Method: stored.Auth_Method },
+      auditReason
+    );
+  } catch (auditError) {
+    try {
+      globalThis.updatePmsCentralAuthRecordById_(
+        centralContext,
+        DB_CONFIG.TABS.AUTH_SESSIONS,
+        'Session_ID',
+        stored.Session_ID,
+        { Revoked_At: getNowTimestamp_() }
+      );
+    } catch (compensationError) {
+      throw new Error('CENTRAL_AUTH_SESSION_AUDIT_COMPENSATION_UNCERTAIN');
+    }
+    throw new Error('CENTRAL_AUTH_LOGIN_AUDIT_FAILED');
+  }
+  return stored;
+}
+
 function apiLoginWithPassword(username, password) {
   const name = String(username || '').trim().toLowerCase();
   const pass = String(password || '');
