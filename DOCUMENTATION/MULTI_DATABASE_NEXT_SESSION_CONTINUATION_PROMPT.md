@@ -488,3 +488,12 @@ Before converting another service, read `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_S
 The next bounded activity is a static audit/design of the global `apiDispatch` / direct-call authentication wrappers: exact call order, bearer token context, login/logout exceptions, allowlist, page/module/action checks and how CENTRAL auth can be established before any PROJECT access. Do not modify the gateway in that audit step. Do not batch-convert endpoint handlers at the same time. The separate implementation increment requires its own reviewed decision and tests.
 
 Current three service pilots remain verified at source/mock level. The dedicated multi-database suite total is 64/64 compatibility PASS; native Node, Apps Script runtime, browser, live Google resource operations, Actions and deployment remain untested/not performed.
+
+
+## Latest continuation checkpoint — global RPC auth gateway audit complete (2026-12-26)
+
+Three project read-only endpoints are now context-bound and tested: employee directory, Gantt/baselines and WBS/schedule. Eight dedicated multi-database suites pass 64/64 in the isolated compatibility harness; this is not native Node or Apps Script runtime evidence.
+
+The next bounded target is documented in `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`. The legacy `apiDispatch` and direct wrappers still authenticate through `getCurrentUserContext_()` and `getMasterSpreadsheet_()`, which currently use `SpreadsheetApp.getActiveSpreadsheet()`. The converted endpoints then perform a second CENTRAL auth/resolver pass. Other legacy discrepancies include duplicate token-hash acceptance, swallowed assignment-source errors, email-over-User_ID assignment matching, and runtime `ensureHybridAuthTables_()` calls during login.
+
+**Do next:** prepare the focused gateway transition design and tests, not code conversion yet. Define one private CENTRAL authenticated request context per dispatch; exact unique session validation; fail-closed Users/Role_Permissions/Project_Assignments reads; preserved allowlist/login/logout exceptions and endpoint-specific authorization; no active workbook fallback; clean request-context teardown; and zero PROJECT opens on all auth/permission failures. Do not weaken or remove direct-call guards. Keep gateway implementation separate from further endpoint conversion. No gateway source changes have been made.
