@@ -62,6 +62,13 @@ function createRegisterHarness(options) {
 
   const host = {
     AUTH_CALL_TOKEN_: 'active-rpc-token',
+    getOrCreatePmsCentralRequestContext_() {
+      const centralContext = this.resolveCentralDatabaseContext_();
+      const authenticatedUserContext = this.getPmsCentralAuthenticatedUserContext_(
+        centralContext, { token: String(this.AUTH_CALL_TOKEN_ || '') }
+      );
+      return { centralContext, authenticatedUserContext };
+    },
     resolveCentralDatabaseContext_() {
       calls.push({ step: 'central-context' });
       if (opts.centralError) throw opts.centralError;
