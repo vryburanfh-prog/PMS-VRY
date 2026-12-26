@@ -1,0 +1,67 @@
+# WP-MDB07 — Project Register Provisioning Entry-Point Audit
+
+**Date:** 2026-12-26  
+**Status:** Static source/UI audit complete — provisioning implementation not started  
+**Branch:** `pms-multidb/project-isolated-databases`  
+**Design authority:** Accepted WP-MDB04 provisioning state machine, initializer/verifier specification, failure/recovery matrix and accepted MDB02/MDB03/MDB05 contracts  
+**Implementation stream:** MDB07-06E — bounded Project Register provisioning, journal and outbox foundation
+
+## 1. Audit objective and boundary
+
+Trace the existing Project Register create/update/read paths against the accepted MDB04 new-project provisioning design and identify the smallest safe next source increment. This is a static source and UI inspection only. No source, tests, schemas, live Google resources, permissions, triggers, migration, merge or deployment were changed or executed.
+
+## 2. Entry-point disposition
+
+| Entry point | Current source/UI behavior | Accepted target | Finding |
+|---|---|---|---|
+| `apiCreateProject(payload)` / `apiCreateProjectLocked_(payload)` | Uses legacy `assertPermission_()`, active-workbook ID generation/read/write helpers, then sequentially inserts Projects, creator Project_Assignments and Audit_Logs. It accepts a caller-supplied Project_ID or generates one locally. | Authenticate/authorize against trusted CENTRAL; accept business fields plus Request_Key only; reject caller Project_ID, Project_Database_ID and Spreadsheet_ID; reserve one operation and all server IDs; provision and independently verify one PROJECT workbook before ACTIVE. | **Not implemented / material design gap.** No Request_Key/fingerprint, central registry reservation, append-only operation journal, Drive create/marker, PROJECT initializer, metadata row, independent verifier or activation predicate is wired. |
+| Project Register form submit in `SOURCE_CODE/index.html` | Sends `Project_ID` from the form and business fields; new record calls `apiCreateProject(payload)`; no Request_Key is generated or retained. Existing callback expects `res.project.Project_ID`; failure text warns outcome may be unknown and refreshes. | New save creates one high-entropy Request_Key, reuses it across duplicate submit/retry/reconnect until resolved, never sends caller-selected storage or project IDs, and consumes the provisioning operation/status response. | **Not implemented.** Current UI contract is incompatible with the accepted Request_Key and server-generated Project_ID contract. |
+| `apiGetProjectRegisterData(filters)` | Reads CENTRAL Projects via typed context, resolves each visible project as a verified ACTIVE PROJECT context for WBS progress, and returns `{success, projects, includeArchived}`. It has no separate actor-scoped pending-operation collection. | CENTRAL-first read model derives provisioning state from Projects, registry and journal; returns pending/partial reservation status separately for the initiating actor; opens PROJECT only for ACTIVE/currently verified projects after authorization. Reload/poll is read-only. | **Partially implemented.** Active Project WBS reads are context-bound; provisioning state/reload recovery and partial-reservation visibility are absent. |
+| `apiUpdateProject(projectId, updates, reason)` / locked helper | Uses legacy active-workbook authorization and generic record update/audit helpers. | CENTRAL-only metadata edit; never provisions, replaces or rebinds a PROJECT database. | **Not converted.** Must be handled as a distinct bounded CENTRAL metadata writer increment; do not combine with new-project orchestration. |
+| `apiArchiveProject(...)` | Mutates central Projects through legacy helpers and checks child WBS via generic active-workbook reads. | Project lifecycle changes must preserve CENTRAL/PROJECT ownership and cannot bypass registry lifecycle controls. | **Not converted.** Separate lifecycle audit required; do not bundle into first provisioning increment. |
+
+## 3. Confirmed missing implementation surface
+
+The branch's source tree contains the role manifests, typed contexts, CENTRAL auth/authorization helpers and Event_Hash canonicalizer. The current `MultiDatabaseAuthorization.gs` includes a typed table reader and auth-specific CENTRAL insert/update/delete helpers, but no general typed CENTRAL/PROJECT table writer, no provisioning orchestrator, no role-aware initializer/verifier and no event-outbox persistence/central ingestion writer.
+
+The existing generic `insertRecord_`, `updateRecordById_`, `deleteRecordById_` and `getMasterSpreadsheet_()` helpers remain legacy active-workbook operations. They must not be reused for a new multi-database provisioning or project mutation path without explicit typed context binding.
+
+The existing `createPMSDatabaseTemplateFromSchema_()` builds the full legacy V8 workbook. The accepted MDB04 initializer explicitly prohibits using it as a PROJECT-role initializer.
+
+## 4. Accepted design constraints carried forward
+
+1. CENTRAL is resolved from trusted Script Properties; no active-workbook fallback.
+2. Authentication and Projects.create authorization precede reservation and any Drive/PROJECT access.
+3. The browser sends a high-entropy Request_Key and normalized project business fields only. It must not select Project_ID, Project_Database_ID, Spreadsheet_ID, folder, role, manifest or initializer.
+4. The pair Operation_Type + Request_Key is unique in the append-only CENTRAL Database_Operation_Journal. Same key/same fingerprint returns the existing operation; same key/different fingerprint rejects; no blind second Drive create.
+5. The central reservation records Operation_ID, Project_ID, Project_Database_ID, Project row, creator assignment and REQUESTED registry binding with read-back evidence before Drive work.
+6. A single exact Drive resource is created under the configured identity/folder and reconciled by operation marker. Unknown outcome blocks another create.
+7. The exact PROJECT V2 manifest (21 tabs / 373 headers) is initialized in canonical order, with one Project_Database_Metadata row and no business seed rows. Initializer read-back and independent read-only verifier are separate stages.
+8. The immutable event envelope uses the shared `PMS_EVENT_SHA256_V1` helpers. Mutation_Status is outside Event_Hash but included in the MDB06 `OUTBOX_WM_V1` outer event-set digest.
+9. Every cross-spreadsheet step is separately journaled/read back. There is no distributed transaction. UNKNOWN remains visible and requires evidence-based reconciliation.
+10. Existing-project metadata edits remain CENTRAL-only and must never enter provisioning.
+
+## 5. First bounded implementation sequence
+
+| Order | Proposed bounded increment | Deliverable / gate |
+|---:|---|---|
+| 1 | **MDB07-06E1 — pure request normalization and fingerprint** | Freeze exact business-field allowlist, defaults, type/range validation and deterministic canonical key order from the accepted Project Register payload contract; add SHA-256 helper using Apps Script V8 Utilities and pinned vectors. No SpreadsheetApp/DriveApp/PropertiesService/LockService side effects. |
+| 2 | MDB07-06E2 — typed CENTRAL reservation and append-only journal primitives | Add exact-manifest-bound typed CENTRAL writer helpers and short ScriptLock reservation/idempotency path; read back every row and failure-inject each write boundary. No Drive creation yet. |
+| 3 | MDB07-06E3 — PROJECT initializer and independent verifier | Add trusted descriptor-bound exact PROJECT workbook initialization and independent read-only verification; use Drive/Sheets mocks only. |
+| 4 | MDB07-06E4 — provisioning orchestration and recovery | Add Drive create/marker, stage journal, UNKNOWN/FAILED handling, same-operation reconciliation and verified activation; failure-inject every step. |
+| 5 | MDB07-06E5 — existing API/UI and reload-safe status integration | Wire existing `apiCreateProject`, remove client Project_ID trust, retain Request_Key, add actor-scoped pending-operation DTO to Project Register read, preserve existing-project edit behavior. |
+| 6 | Separate bounded increment — CENTRAL-only `apiUpdateProject` and Project lifecycle writes | Convert metadata/archive lifecycle writes only after the provisioning path and exact ownership rules are stable; do not rebind storage. |
+
+The order above is a bounded implementation plan within accepted MDB04/MDB07 scope, not approval for live resource operations. Every increment requires its own source diff, deterministic tests and evidence update.
+
+## 6. Immediate blockers to coding the first increment
+
+- The accepted design requires a deterministic allowlist and normalization contract for every business field. The current create API constructs defaults and values inline, while the UI includes a caller Project_ID. The first increment must explicitly freeze which values are fingerprinted and ensure generated/actor/timestamp/UI-only fields are excluded without omitting legitimate business inputs.
+- The current test tree has a Project Register read-service suite but no dedicated Project Register create/provisioning contract suite. MDB07-06E1 must add focused tests for empty/invalid Request_Key, normalized-equivalent payloads, changed payload under same key, default application, numeric/date normalization, unknown fields and server-generated identity exclusion.
+- The exact branch native Node runner has not been executed; new test source can first be run in a local isolated Node harness if available, but results must be classified separately from Apps Script runtime and live validation.
+
+## 7. Exit disposition
+
+**Decision:** Provisioning remains an open MDB07 implementation obligation. The existing Project Register read service is context-bound for ACTIVE project progress, but that does not satisfy the new-project Save Project provisioning design. No scope expansion is required: this work is expressly included by accepted MDB04 and MDB07.
+
+**Next action:** begin MDB07-06E1 only after recording the precise normalized business-field contract and its test vectors. Do not start Drive/Sheets writes, create a test workbook, or change live configuration as part of this first pure increment.
