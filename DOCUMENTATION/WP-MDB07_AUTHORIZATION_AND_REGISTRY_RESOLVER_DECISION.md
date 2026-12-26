@@ -92,3 +92,17 @@ The PROJECT resolver's pre-open reads use CENTRAL context only. A PROJECT table 
 
 Native Node runner and Apps Script runtime execution are not claimed here. GitHub Actions were not triggered. The test file must be executed at a known exact head before MDB07-04 is marked complete.
 undefined
+
+## 9. Final source-hardening addendum — 2026-12-26
+
+The resolver implementation and fixtures were refined to preserve the existing application's canonical identity behavior and avoid false-positive activation:
+
+- Session bearer hashing delegates to the existing `hashToken_()` helper; the resolver does not create a subtly different Base64-web-safe token representation.
+- Assignment matching uses `User_ID` whenever the assignment row contains one. Email comparison is only a legacy fallback when the assignment row has a blank User_ID. A conflicting populated User_ID cannot inherit another user's email assignment.
+- The existing `Assignment_Status` remains authoritative; legacy `Is_Active` is used only when Assignment_Status is blank.
+- A registry binding must be globally unique by Project_ID, Project_Database_ID, Spreadsheet_ID and Provisioning_Operation_ID.
+- The CENTRAL Projects table must contain exactly one matching Project_ID before the project registry is resolved.
+- Every provisioning journal step must carry a consistent nonblank Operation_Type, Request_Key and Request_Fingerprint. Any populated project/database/file identity must match the binding. A prior REGISTRY_ACTIVATED step must identify the same database/file, followed by exactly one final PROVISIONING_SUCCEEDED step with a completion timestamp.
+- Multiple append-only REGISTRY_ACTIVATED entries are tolerated for controlled activation retries; the latest activation before the terminal success is selected. No destructive cleanup or blind retry is implied.
+
+The current checked-in test file has been updated to reflect these requirements. The final hardened test suite still needs a complete, reviewable execution record at the exact current HEAD before MDB07-04 is considered complete.
