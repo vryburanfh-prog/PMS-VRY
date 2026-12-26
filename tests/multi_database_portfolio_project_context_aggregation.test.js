@@ -205,6 +205,15 @@ test('archived Projects remain hidden by default', () => {
   assert.equal(normal.projects[0].Project_ID, 'PRJ-1');
 });
 
+test('string archive flags are normalized before privilege checks and filtering', () => {
+  const falseFlag = makeHarness({ globalViewer: true, archivedSecond: true, role: 'Member' }).endpoint({ includeArchived: 'FALSE' });
+  assert.deepEqual(falseFlag.projects.map(project => project.Project_ID), ['PRJ-1']);
+  assert.throws(
+    () => makeHarness({ globalViewer: true, archivedSecond: true, role: 'Member' }).endpoint({ includeArchived: 'TRUE' }),
+    /archived Project Register records are restricted/
+  );
+});
+
 test('manager/client/status/health/priority/search filters remain applied to visible Projects', () => {
   const result = makeHarness({ globalViewer: true }).endpoint({
     manager: 'Manager B', client: 'Client B', status: 'Delayed',
