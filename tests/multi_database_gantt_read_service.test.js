@@ -167,7 +167,9 @@ function createGanttHarness(options) {
     isPrivilegedProjectRole_() { return false; }
   };
 
-  const endpoint = new Function('globalThis', endpointSource + '\nreturn apiGetGanttAndBaselines;')(host);
+  const parameterNames = ['globalThis'].concat(Object.keys(host));
+  const parameterValues = [host].concat(Object.keys(host).map(key => host[key]));
+  const endpoint = new Function(...parameterNames, endpointSource + '\nreturn apiGetGanttAndBaselines;')(...parameterValues);
   return { endpoint, calls, host, contexts };
 }
 
