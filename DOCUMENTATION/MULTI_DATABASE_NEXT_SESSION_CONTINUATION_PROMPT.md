@@ -479,3 +479,12 @@ All eight dedicated multi-database suites pass **64/64** in the isolated V8 comp
 The existing global `apiDispatch` and direct-call wrapper still perform the legacy auth pre-check. Do not infer global gateway migration. Native runtime, browser, live Script Properties/Sheets/Drive, migration, merge, deployment and cutover remain untested/not performed.
 
 **Next bounded increment:** continue the read-only endpoint inventory and choose one small service only after tracing its entire helper/table dependency graph. The global auth gateway is a separate design decision; do not combine with another endpoint conversion or bulk-convert APIs.
+
+
+## Next bounded audit — legacy RPC authentication gateway transition
+
+Before converting another service, read `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`. Project Overview, Project Register and Schedule Risk are deferred for dependency/coverage reasons. Team Workload is blocked by unresolved global Employee_ID uniqueness and the MDB06 no-name-merge gate.
+
+The next bounded activity is a static audit/design of the global `apiDispatch` / direct-call authentication wrappers: exact call order, bearer token context, login/logout exceptions, allowlist, page/module/action checks and how CENTRAL auth can be established before any PROJECT access. Do not modify the gateway in that audit step. Do not batch-convert endpoint handlers at the same time. The separate implementation increment requires its own reviewed decision and tests.
+
+Current three service pilots remain verified at source/mock level. The dedicated multi-database suite total is 64/64 compatibility PASS; native Node, Apps Script runtime, browser, live Google resource operations, Actions and deployment remain untested/not performed.
