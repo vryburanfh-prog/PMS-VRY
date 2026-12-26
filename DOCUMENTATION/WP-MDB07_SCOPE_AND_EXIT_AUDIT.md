@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report and MDB07-07I Portfolio aggregation; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report, MDB07-07I Portfolio aggregation and MDB07-07J typed-reader Date compatibility; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 and MDB07-07J 8/8 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -397,3 +397,15 @@ The static audit `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` blocks mech
 - No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 selected MDB07 baseline was not rerun cumulatively.
 
 **Next:** audit one remaining multi-Project aggregation and its identity/coverage contract; do not mechanically convert Team Workload or Executive Dashboard person roll-ups by employee name.
+
+
+## 19. MDB07-07J — Typed context reader Date compatibility — 2026-12-26
+
+- Updated `getPmsContextTableRecords_()` to format Date-valued cells using the same project-time-zone `yyyy-MM-dd` serialization as the legacy generic reader.
+- Preserved non-Date values, blank-row omission, physical row indexes, role-manifest ownership and exact physical header validation.
+- Added eight regression tests; 8/8 deterministic behavior checks passed against the committed reader source in an isolated V8 compatibility harness at `89580fee41b4a98983ee3edecc6727eabc313771` (source commit `cc227ca390180067e64ae645d273aceb95169347`).
+- Native Node runner, Apps Script runtime, browser and live Google resources remain unverified; the prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+
+### Deferred cross-Project dashboard audit
+
+The read-only audit `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` defers `apiGetTeamWorkloadData()` and `apiGetExecutiveDashboardData()`. Both need cross-Project fan-out and a safe global employee identity contract; they currently merge people by Employee_ID or Employee_Name. Do not merge by name or assume Employee_ID global uniqueness.
