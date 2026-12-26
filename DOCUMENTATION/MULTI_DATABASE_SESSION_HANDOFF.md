@@ -7,7 +7,7 @@
 **Handoff date:** 2026-12-26  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-multidb/project-isolated-databases`  
-**Latest source/test checkpoint:** `89580fee41b4a98983ee3edecc6727eabc313771`; subsequent tracking-document commits remain on the same branch.
+**Latest source/test checkpoint:** `38dffc1c0caca8730c9175a4316ce5310d245bac`; subsequent tracking-document commits remain on the same branch.
 
 ## 1. Purpose
 
@@ -1299,3 +1299,17 @@ Next candidate should be statically audited before conversion. Keep Team Workloa
 ### Deferred cross-Project aggregations
 
 See `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`. Team Workload and Executive Dashboard require multi-Project source fan-out and a safe global employee identity contract; neither may merge people by name or assume Employee_ID is globally unique.
+
+
+## 63. MDB07-07K — Schedule Risk multi-Project context read — 2026-12-26
+
+**Latest source/test checkpoint:** `38dffc1c0caca8730c9175a4316ce5310d245bac`.
+
+- `apiGetScheduleRiskData(activeProjectId, options)` now reads CENTRAL Projects and resolves each visible Project for PROJECT-owned Activity, Task, Milestones, Deliverables and Permits.
+- Existing privileged management, Projects.view and composite source-view gates remain. activeProjectId remains a focus marker while the scan covers all visible projects.
+- Duplicate CENTRAL IDs fail closed. Required source-resolution/read errors propagate; no legacy active-workbook reader remains in the endpoint.
+- Existing lookahead/date-event/fallback/actual-date/status/permit rules, sorting, counts, digest and response contract remain.
+- Thirteen deterministic behavior checks passed in an isolated V8 compatibility harness. Checked-in Node tests were not run by Node; no Actions run was returned.
+- No Apps Script runtime, browser, live Google resource, migration, merge, deployment or cutover operation occurred.
+
+**Next:** statically audit Cross-Module Work independently before any conversion.
