@@ -131,7 +131,9 @@ function canonicalizePmsProjectEventEnvelope_(event) {
     Reason: normalizePmsProjectEventText_(event.Reason, 'Reason', false, false)
   };
 
-  return '{' + Object.keys(canonical).map(function(key) {\n    return JSON.stringify(key) + ':' + serializePmsProjectEventCanonicalJsonValue_(canonical[key]);\n  }).join(',') + '}';
+  return '{' + Object.keys(canonical).map(function(key) {
+    return JSON.stringify(key) + ':' + serializePmsProjectEventCanonicalJsonValue_(canonical[key]);
+  }).join(',') + '}';
 }
 
 /** Compute the version-pinned SHA-256 hash as lowercase hexadecimal UTF-8. */
