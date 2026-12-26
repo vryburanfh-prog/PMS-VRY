@@ -886,3 +886,12 @@ Existing permission gates, filenames, row filters, CSV headers, audit labels and
 Fourteen checked-in Node regression cases were added. Fourteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe` (source commit `1719fb2e7c758dee820a5ed39229a8c1bcd40e98`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: audit the system readiness/status endpoint separately from business-data reads.
+
+
+### System Readiness role-aware audit — 2026-12-26
+
+`apiGetSystemReadinessStatus(activeProjectId)` remains deferred. It audits one active workbook with the legacy V8 single-database schema and does not inspect the selected PROJECT database. A CENTRAL-only substitution would not establish whole-system readiness. The flat tab inventory/single spreadsheet metadata need a separate role-aware CENTRAL/PROJECT response and UI decision. Apps Script trigger/digest checks remain separate operational diagnostics.
+
+See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source/UI/schema/live-resource changes were made.
+
+Next: audit another bounded business-data endpoint; do not claim multi-database readiness from the existing endpoint.
