@@ -329,7 +329,7 @@ function assertPmsUniqueProvisioningJournalEvidence_(journalRows, registry) {
     requestKey = rowRequestKey;
     fingerprint = rowFingerprint;
 
-    if (String(row.Project_ID || '').trim() !== String(registry.Project_ID || '').trim()) {
+    if (row.Project_ID && String(row.Project_ID).trim() !== String(registry.Project_ID || '').trim()) {
       throw new Error('PROJECT_PROVISIONING_JOURNAL_PROJECT_MISMATCH');
     }
     if (row.Project_Database_ID && String(row.Project_Database_ID).trim() !== String(registry.Project_Database_ID || '').trim()) {
