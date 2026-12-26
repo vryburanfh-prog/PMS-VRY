@@ -1252,3 +1252,19 @@ Completed the cross-package consistency review against accepted MDB02, MDB03, MD
 The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
 
 This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
+
+
+## 125. WP-MDB07 opened; MDB07-01 role-manifest implementation checkpoint — 2026-12-26
+
+The owner instructed continuation following formal MDB06 acceptance. WP-MDB07 is now **In Progress — Controlled Source/Mock Implementation** on the existing `pms-multidb/project-isolated-databases` branch. The bounded package scope is recorded in `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md`; increment sequencing is in `WP-MDB07_IMPLEMENTATION_MATRIX.md`.
+
+**MDB07-01 artifacts added:**
+- `SOURCE_CODE/MultiDatabaseManifest.gs` — pure V9 CENTRAL/PROJECT role-manifest builder, canonical SHA-256 calculation and fail-closed structural/hash validation.
+- `tests/multi_database_manifest.test.js` — Node regression specifications for approved totals/hashes, retired table exclusion, role-specific PMO_Snapshots headers, defensive copies, canonical hash sensitivity and schema drift failure.
+- `DOCUMENTATION/WP-MDB07_IMPLEMENTATION_MATRIX.md` — bounded implementation sequence and increment evidence register.
+
+The accepted manifest constants are CENTRAL V2 = 15 tabs / 222 headers / `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7`; PROJECT V2 = 21 tabs / 373 headers / `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. The V8 `DatabaseSchema.gs` source was not changed. Both role manifests exclude Client Presentation tables; Client role access is not changed.
+
+**Evidence status:** regression test source authored; tests NOT RUN. GitHub Actions were not triggered. Static source/schema review only. No live Sheets/Drive operations, provisioning, trigger/email/snapshot/ledger action, runtime/browser verification, benchmark, migration, merge, deployment or cutover occurred. Existing legacy V7/462 test assertions against current V8/469 source remain separately identified for test-contract reconciliation; they are not treated as V9 manifest evidence.
+
+**Current increment:** MDB07-01 is implemented at source/test-authoring level and awaits executable regression verification before being marked complete. Next: verify/execute the test at an identified repository head, correct any deterministic failures, then freeze the Event_Hash canonicalization decision in MDB07-02. Do not start broader context/resolver or provisioning conversions until the first increment's regression evidence is established.
