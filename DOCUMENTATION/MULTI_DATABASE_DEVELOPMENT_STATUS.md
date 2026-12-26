@@ -1348,3 +1348,16 @@ The endpoint's two-project collision test uses identical `Assignment_ID` and `Em
 Verification limitation: these 46 cases were run as checked-in test source in an isolated V8 compatibility harness with mocked Node and Apps Script services. Native Node, Google Apps Script runtime, browser behavior and live Sheets/Drive remain NOT TESTED. GitHub Actions were not triggered.
 
 Transition caveat: the existing global `apiDispatch` and direct-call wrapper still perform the legacy auth pre-check before the new endpoint body. This single-service pilot does not claim that the global gateway has been migrated. No live property, spreadsheet, permission, Drive object, migration, deployment, merge or cutover occurred.
+
+
+## 132. MDB07-05B Gantt/baseline read-only pilot and progress-evidence context — 2026-12-26
+
+Converted `apiGetGanttAndBaselines(projectId)` in `SOURCE_CODE/Code.gs` to use CENTRAL authentication and the server-selected `Gantt_Chart.view` PROJECT context. CENTRAL `Projects` remains central-owned; schedule and WBS data is read through the PROJECT context from `Module`, `Activity`, `Task`, `Progress_Updates`, `Schedule_Dependencies` and `Project_Baselines`.
+
+The hidden milestone evidence lookup was made context-aware in `SOURCE_CODE/Database.gs`: `hasApprovedProgressEvidenceForTask_`, `getEffectiveTaskActualProgress_` and `buildProjectWbsProgressProjection_` accept explicit progress-evidence rows. Explicit arrays (including empty arrays) are authoritative; invalid explicit input fails closed; omitted arguments preserve the legacy fallback for existing unconverted callers. Gantt passes PROJECT-local `Progress_Updates` into the projection.
+
+Added `tests/progress_evidence_context.test.js` (6/6) and `tests/multi_database_gantt_read_service.test.js` (6/6). Existing `project_progress_integrity.test.js` Gantt assertion was updated and its focused Gantt case passes 1/1. Two-project collision coverage reuses local Module/Activity/Task/Dependency/Baseline IDs and verifies project-specific data.
+
+The consolidated seven-suite multi-database compatibility run passed **58/58**: manifest 7, Event_Hash 9, context 11, authorization/resolver 13, employee directory 6, progress evidence 6, Gantt 6. This is checked-in test source executed through an isolated V8 compatibility harness with mocked Node/Apps Script APIs, not native Node or Apps Script runtime. GitHub Actions were not triggered.
+
+The existing global `apiDispatch` and direct-call wrapper still perform the legacy authentication pre-check; no global gateway migration is claimed. No live property, spreadsheet, Drive object, permission, runtime, browser, migration, merge, deployment or cutover operation occurred.
