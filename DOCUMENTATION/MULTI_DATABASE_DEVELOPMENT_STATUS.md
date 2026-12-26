@@ -1243,3 +1243,14 @@ Completed the cross-package consistency review against accepted MDB02, MDB03, MD
 - Employee_ID global uniqueness remains NOT PROVEN/BLOCKED. Event_Hash writer/reader canonicalization remains an MDB07 prerequisite. Numeric fan-out/row-volume limits remain unmeasured.
 
 **Audit decision: HOLD — internal consistency review complete; owner acceptance pending.** MDB06 remains In Progress — Design Only; F06-01–F06-14 remain 14 open / 0 closed. No source/test/schema/workflow changes, tests, live Sheets/Drive operations, trigger execution, email, snapshot capture, ledger reconciliation, runtime/browser checks, performance measurement, migration, merge or deployment occurred. Zero-cost policy maintained.
+
+## 124. WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+
+## WP-MDB06 owner acceptance and formal closure — 2026-12-26
+
+**Owner decision: ACCEPTED.** The owner explicitly accepted WP-MDB06 following the internal consistency audit, including the documented residual risks and later-stage dependencies. WP-MDB06 is **Closed / Accepted — Design Complete**. This supersedes the audit-time HOLD / owner-acceptance-pending disposition.
+
+The following remain open and are carried forward: Employee_ID global uniqueness is NOT PROVEN/BLOCKED; cross-project workload must never merge by Employee_Name. Event_Hash writer/reader canonicalization and test vectors remain an MDB07 prerequisite. OUTBOX_WM_V1 cannot detect out-of-band business-row edits or provide multi-workbook transaction isolation. Numeric fan-out/row-volume performance remains unmeasured and belongs to separately authorized MDB08 non-production validation. F06-01–F06-14 remain open implementation findings; T01–T29 remain specifications only and were not run.
+
+This is design-package closure only. It does not authorize MDB07 implementation, source/test/schema/workflow changes, test execution, live Sheets/Drive access or mutation, trigger operations, email, snapshot capture, ledger reconciliation, browser/runtime checks, benchmarks, migration, merge, deployment or cutover. Those actions retain their separate gates and explicit authorization requirements. All work remains on the existing branch under the zero-cost policy.
