@@ -119,16 +119,17 @@ function buildValidProjectDescriptor(sandbox, centralContext, overrides) {
     Spreadsheet_ID: PROJECT_SPREADSHEET_ID,
     Step_Name: 'PROVISIONING_SUCCEEDED'
   };
+  const authorization = Object.assign({
+    authenticated: true,
+    permissionGranted: true,
+    projectId: PROJECT_ID,
+    moduleName: 'WBS_Schedule',
+    action: 'view'
+  }, overrides && overrides.authorization || {});
   const descriptor = {
     centralContext,
     projectId: PROJECT_ID,
-    authorizationEvidence: {
-      authenticated: true,
-      permissionGranted: true,
-      projectId: PROJECT_ID,
-      moduleName: 'WBS_Schedule',
-      action: 'view'
-    },
+    authorizationEvidence: sandbox.createPmsProjectAuthorizationEvidence_(authorization),
     registryRecord: registry,
     metadataRecord: metadata,
     terminalProvisioningJournalEntry: journal,
@@ -138,7 +139,6 @@ function buildValidProjectDescriptor(sandbox, centralContext, overrides) {
     if (overrides.registry) Object.assign(descriptor.registryRecord, overrides.registry);
     if (overrides.metadata) Object.assign(descriptor.metadataRecord, overrides.metadata);
     if (overrides.journal) Object.assign(descriptor.terminalProvisioningJournalEntry, overrides.journal);
-    if (overrides.authorization) Object.assign(descriptor.authorizationEvidence, overrides.authorization);
     if (overrides.spreadsheet) descriptor.spreadsheet = overrides.spreadsheet;
   }
   return descriptor;
@@ -208,6 +208,21 @@ test('PROJECT factory accepts only matching ACTIVE, VERIFIED, journal-backed ser
   assert.equal(Object.isFrozen(project), true);
   assert.equal(JSON.stringify(project), '{}');
   assert.equal(sandbox.assertPmsDatabaseContext_(project, 'PROJECT'), project);
+});
+
+
+test('PROJECT factory rejects plain caller-created authorization evidence', () => {
+  const { sandbox } = loadContextSandbox();
+  const central = sandbox.resolveCentralDatabaseContext_();
+  const descriptor = buildValidProjectDescriptor(sandbox, central);
+  descriptor.authorizationEvidence = {
+    authenticated: true,
+    permissionGranted: true,
+    projectId: PROJECT_ID,
+    moduleName: 'WBS_Schedule',
+    action: 'view'
+  };
+  assert.throws(() => sandbox.createPmsProjectDatabaseContext_(descriptor), /PROJECT_AUTHORIZATION_EVIDENCE_UNTRUSTED/);
 });
 
 test('PROJECT factory rejects missing authorization, non-ACTIVE registry and incomplete journal evidence', () => {
