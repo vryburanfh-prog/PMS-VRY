@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-03 source helpers, regression specifications, two decision records and implementation matrix
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names and MDB07-07C Client project options; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: MDB07-01 7/7, MDB07-02 9/9 and MDB07-03 10/10 checked-in cases pass in isolated compatibility harness; native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C endpoint source 8/8 isolated V8 behavior checks; checked-in Node suite and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -302,3 +302,19 @@ Its table ownership is now explicit: CENTRAL `Projects`; PROJECT `Module`, `Acti
 Six tests pass in `tests/multi_database_reference_names_read_service.test.js`, including same local IDs across two projects, permission denial before resolver, registry failure before detail reads and absence of legacy generic readers. The allowlist inventory remains 8/8 with `apiGetProjectReferenceNames` reclassified under PROJECT resolver.
 
 The cumulative selected MDB07 compatibility baseline is **129/129 across 17 suites**. No native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge or deployment was used.
+
+
+## 12. MDB07-07C — Client Project Options CENTRAL read — 2026-12-26
+
+**Disposition:** Implemented and source/compatibility checked; WP-MDB07 remains open.
+
+- Endpoint: `apiGetClientProjectOptions()` in `SOURCE_CODE/Code.gs`.
+- The endpoint now establishes/reuses the request-scoped CENTRAL context and reads only CENTRAL `Projects` through the typed context reader.
+- Existing Client-only role, Projects.view permission, assigned Project_ID filtering, per-row assignment recheck, archived-row exclusion, response structure and fields remain unchanged.
+- The Client workspace UI caller remains unchanged.
+- No PROJECT database is opened. No generic table reader, active-workbook fallback, schema/manifest, permission, persisted data or live resource was changed.
+- Seven checked-in Node regression cases were added. Eight deterministic behavior checks against the committed endpoint source passed in an isolated V8 compatibility harness at commit `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20`.
+- Native Node did not run: repository checkout was blocked by DNS resolution for `github.com`. No Actions run was returned. Apps Script/browser/live Google verification remains unperformed.
+- The prior 129/129 selected MDB07 baseline was not rerun cumulatively at this head.
+
+**Next:** statically audit one bounded read-only service and all hidden helper/UI/permission/storage dependencies before selecting another conversion. Do not bulk-convert or change generic readers globally.
