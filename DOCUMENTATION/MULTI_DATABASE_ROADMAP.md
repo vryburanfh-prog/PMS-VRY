@@ -910,3 +910,10 @@ The Executive Dashboard portfolio read is audited and deliberately deferred. It 
 ## WP-MDB07 monitoring reconciliation — 2026-12-26
 
 The MDB07 work package remains In Progress. The current implementation matrix and status tracker supersede the historical early checkpoint that listed only MDB07-01 as implemented. The latest source/test checkpoint is `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe`; the branch HEAD at the time of the first status-table reconciliation was `0c8f29ff929e8c7e9b4c3e4d2d456cbacc48a1c3`; later tracking/index/handoff corrections are also documentation-only. Resolve the current branch ref before the next session. The remaining work is not limited to further read endpoints: the approved MDB07 scope also requires bounded writer/reader integration, idempotency/failure-recovery evidence, regression/security verification and a formal exit audit. MDB08 and PG-01 remain gated.
+
+ 
+## Current execution checkpoint — MDB07-06E1 (2026-12-26)
+
+Project Register provisioning has entered its first bounded source increment. The pure request contract and checked-in test specification are committed as `SOURCE_CODE/ProjectProvisioningRequest.gs` and `tests/project_provisioning_request.test.js`. Six isolated source-level checks and static syntax/service-boundary checks passed; the native Node suite remains NOT RUN. No API/UI integration or resource writes occurred.
+
+**Next permitted action:** execute and review the native E1 test suite and exact diff. Do not begin MDB07-06E2 reservation/journal or Drive creation until E1 evidence is reviewed. WP-MDB07 remains In Progress; MDB08 and PG-01 remain gated.
