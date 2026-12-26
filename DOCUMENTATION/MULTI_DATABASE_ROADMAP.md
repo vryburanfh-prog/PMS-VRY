@@ -820,3 +820,14 @@ Each Project's own Progress_Updates snapshot is passed explicitly to its WBS pro
 Fourteen checked-in Node regression cases were added. Fourteen deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b` (source commit `cd4d2eecafa954d6354412d0b67b83d9873d717f`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
 
 Next: statically audit the Executive Dashboard and Team Workload cross-Project aggregations; keep person identity and source coverage explicit and do not merge employees by name.
+
+
+### MDB07-07J Typed context reader Date compatibility — 2026-12-26
+
+The typed `getPmsContextTableRecords_()` adapter now converts Date-valued cells to the legacy `yyyy-MM-dd` representation using the Apps Script project time zone. Non-Date values, blank-row omission, row indexes, manifest ownership and exact header checks remain unchanged.
+
+Eight checked-in Node regression cases were added. Eight deterministic behavior checks passed against committed reader source in an isolated V8 compatibility harness at `89580fee41b4a98983ee3edecc6727eabc313771` (source commit `cc227ca390180067e64ae645d273aceb95169347`). The checked-in Node test file was not run by Node; no Actions run was returned. No live Google, runtime, browser, migration, merge or deployment operation occurred.
+
+The cross-Project Team Workload and Executive Dashboard endpoints remain deferred pending global person identity and portfolio source-coverage contracts; see `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md`.
+
+Next: audit one remaining read-only service such as Schedule Risk or Cross-Module Work, one bounded endpoint at a time.
