@@ -92,3 +92,18 @@ A second review found two issues before native test acceptance:
 The existing Project Register form still submits a caller-controlled `Project_ID` (`p-id`). E1 correctly rejects that field. This is an identified E5 UI integration obligation: remove the client ID from the create payload and preserve only server-generated identity. Do not relax the E1 allowlist to accommodate the legacy field.
 
 **Native Node suite remains NOT RUN.** A direct repository checkout attempt could not resolve github.com from the execution environment. This is an environment limitation, not a passing test result. Continue only with source review and permitted static checks until native test execution is available.
+
+
+## MDB07-06E1 — Native Node regression execution result (2026-12-26)
+
+**Result: PASS — 8 tests passed, 0 failed, 0 skipped.**
+
+- Executed the checked-in command: `node --test tests/project_provisioning_request.test.js`.
+- Runtime: Node.js `v22.16.0`.
+- Source under test was verified byte-for-byte against the current GitHub branch blob SHA `2c6452ecf9151b6167e0f093fdcc8ba49932f4b0`.
+- Test file was verified byte-for-byte against the current GitHub branch blob SHA `1cf5fcea7ac8cf6dada90c402f75d0a49524f3b2`.
+- Covered normalization/defaults; property-order-independent canonical JSON/fingerprint; Request_Key exclusion; Unicode NFC; server-generated identifier rejection; unknown/derived field rejection; invalid required/type/numeric/date/enum/WBS-depth inputs; and versioned SHA-256.
+- The first execution exposed a cross-realm plain-object guard incompatibility between Node's `vm` test context and the source's realm-local `Object.prototype` comparison. Corrected the source guard to recognize ordinary objects across realms while rejecting non-record object types. The corrected source was committed as `644b16f44dff119515160b528810d5bd5c9a6f70`; the exact committed source and exact checked-in test file were then rerun successfully.
+- This is native Node regression evidence, not Apps Script runtime, browser, Google Sheets, Drive, or live integration acceptance.
+
+**E1 disposition:** Native regression gate satisfied. E1 may be marked source/test complete subject to normal code review. Proceed to MDB07-06E2 only as a separate bounded increment: design/implement typed CENTRAL reservation and operation-journal primitives, backed by mocks and failure-path tests. Do not create live resources, alter production schema/data, migrate, deploy, merge or cut over.
