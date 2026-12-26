@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options and MDB07-07D Progress/Weekly Reports; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports and MDB07-07E User Administration; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8 and MDB07-07D 10/10 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10 and MDB07-07E 7/7 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -333,3 +333,16 @@ The cumulative selected MDB07 compatibility baseline is **129/129 across 17 suit
 - The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
 
 **Next:** statically audit one bounded read-only service and its full UI/helper/permission/storage dependency set before any next conversion.
+
+
+## 14. MDB07-07E — User Administration CENTRAL read service — 2026-12-26
+
+- `apiGetUsersList()` now reads `Auth_Credentials`, `Project_Assignments` and `Users` only through the same request-scoped CENTRAL context.
+- Existing `Users_Admin.view` gate remains first and denies before context creation or table reads.
+- Active credential detection, active assignment grouping/deduplication, selected safe user-field projection, actor field, response contract and both existing UI callers remain unchanged.
+- No PROJECT database is opened. No generic table reader, schema, manifest, permission, role, assignment policy, persisted data or live resource changed.
+- Seven Node test cases were added; 7/7 deterministic behavior checks passed against the committed endpoint source in an isolated V8 compatibility harness at `9fa7a119de42e6500c33d96a21193b6a91d73e75`.
+- The checked-in Node test file was not run by Node; checkout failed on DNS resolution for `github.com`. No Actions run was returned.
+- The prior 129/129 selected MDB07 baseline was not rerun cumulatively; native/runtime/browser/live Google gates remain unverified.
+
+**Next:** statically audit one bounded read-only service and its full UI/helper/permission/storage dependency set before another conversion. Do not batch-convert.
