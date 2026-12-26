@@ -1423,3 +1423,12 @@ A branch-wide consistency review reconciled the status tracker, roadmap, WP-MDB0
 The 139 focused MDB07-07C–07O checks are isolated V8 behavior checks, not a cumulative native Node test run. No GitHub Actions push run was returned for the source checkpoint or documentation checkpoint. Native Node, Apps Script runtime, browser and live Google validation remain unverified. No live data, schema, permissions, migration, deployment, merge or cutover operation occurred.
 
 **Current WP-MDB07 remaining work:** bounded writer/reader integration, approved idempotency/failure-recovery coverage, exact-head regression and security/isolation verification, then formal exit audit and owner acceptance. The read-service conversion sequence alone does not satisfy the whole WP. System Readiness and Executive Dashboard remain deferred; Team Workload and Alert Thresholds remain dependent on the global employee identity/provenance contract. Bootstrap, Project Employee Directory and Project Register are already context-bound.
+
+
+## Latest continuation checkpoint — Project Register provisioning audit
+
+The latest branch review found the MDB07 implementation matrix had stale initial increment rows; these were reconciled. MDB07-06A–06D are completed gateway/auth work with mock compatibility evidence; MDB07-06E is the still-open Project Register provisioning/outbox/journal stream; MDB07-07A–07O are the bounded read-service sequence with focused mock evidence; remaining 07P+ services remain subject to candidate audit and dependency classification.
+
+The new audit `DOCUMENTATION/WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md` confirms that `apiCreateProjectLocked_()` still uses legacy active-workbook helpers, accepts caller Project_ID and has no Request_Key/fingerprint, registry/journal reservation, dedicated PROJECT workbook initialization/verification or activation. The browser Save Project flow also sends no Request_Key. `apiGetProjectRegisterData()` reads ACTIVE project WBS via typed contexts but does not return the actor-scoped pending/partial provisioning status collection. `apiUpdateProject()` remains a separate legacy CENTRAL metadata write path.
+
+Next: start MDB07-06E1 only — pure request normalization and deterministic SHA-256 fingerprinting, with tests and no spreadsheet/Drive/Properties/lock side effects. Then proceed in separate bounded increments for CENTRAL reservation/journal, PROJECT initializer/verifier, Drive orchestration/recovery and API/UI/status wiring. No live resource operations, migration, merge, deployment or cutover.
