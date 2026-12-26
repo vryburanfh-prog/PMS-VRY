@@ -769,3 +769,18 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit another remaining read-only service, including the complete UI caller, permission gates, hidden helper reads, source ownership and response behavior. Do not batch-convert.
+
+
+## Latest continuation checkpoint — MDB07-07M Procurement and Financial Project read (2026-12-26)
+
+`apiGetProcurementFinancialData(projectId)` now reads Procurement_Logistics, Financial_Monitoring and Module only from the registry-selected PROJECT context. Existing Procurement_Logistics.view and Financial_Monitoring.view gates remain before resolution; blank/whitespace Project_ID is rejected before authorization.
+
+- Source commit: `8c03a3d8af60dd0de1581418a28bd6d0503aba70`.
+- Test commit / source-test checkpoint: `b5de8bf6a767265823ade8740713523b05bdfd63`.
+- New test file: `tests/multi_database_procurement_financial_project_read.test.js` (twelve Node test cases).
+- Twelve deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Phase 10 contracts are derived from the PROJECT V2 role manifest; shared `getPhase10WriteCompatibility_()` accepts an optional supplied contract while legacy callers remain compatible. Existing Phase 10 lock remains; schema diagnostics retain physical row indexes.
+- Existing financial/procurement calculations, aliases, module filtering, response and permission fields remain.
+- Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit `apiExportPhase10ReconciliationReport(projectId)` independently. Do not batch-convert it with the read endpoint.
