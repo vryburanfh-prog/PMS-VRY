@@ -480,3 +480,8 @@ See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source, UI, schema, trig
 ## Executive Dashboard portfolio read audit — 2026-12-26
 
 The audit is recorded in `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`. Conversion is deferred because the dashboard still uses active-workbook reads across CENTRAL/PROJECT-owned data, merges employees by `Employee_ID || Employee_Name`, omits explicit per-Project progress evidence, and uses active-workbook Phase 10 schema inspection. No source or tests changed. Project Register is already typed/context-bound. The audit adds no MDB07 source-completion credit; MDB07 remains In Progress and requires further bounded endpoint work plus native/runtime gates.
+
+
+## Bootstrap CENTRAL context read audit — 2026-12-26
+
+`apiGetBootstrapData()` was statically audited and is already CENTRAL-context-bound. Authentication, roles, assignments and optional user-list sources use typed CENTRAL reads; settings are allowlisted and the user list is redacted. No source/test changes were required. See `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. This audit does not close MDB07 or satisfy runtime/production verification gates.
