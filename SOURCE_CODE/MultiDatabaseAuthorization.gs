@@ -55,7 +55,14 @@ function getPmsContextTableRecords_(databaseContext, tableName) {
   values.forEach(function(row, offset) {
     if (row.every(function(cell) { return cell === '' || cell === null; })) return;
     var record = { _rowIndex: offset + 2 };
-    tab.headers.forEach(function(header, index) { record[header] = row[index]; });
+    tab.headers.forEach(function(header, index) {
+      var value = row[index];
+      // Match the legacy database reader's date representation for API compatibility.
+      if (value instanceof Date) {
+        value = Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      }
+      record[header] = value;
+    });
     records.push(record);
   });
   return records;
