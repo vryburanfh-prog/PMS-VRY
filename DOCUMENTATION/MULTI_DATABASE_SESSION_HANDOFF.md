@@ -1163,3 +1163,14 @@ MDB07-06A, 06B and 06D are no longer pending: the CENTRAL request-context lifecy
 The 15-suite selected current regression set is **118/118** in the shared-global V8 compatibility harness. Native Node, Apps Script runtime, browser, live Google resources and Actions remain untested/not run. No migration, merge, deployment or cutover occurred.
 
 Next bounded item: review the bootstrap endpoint's remaining generic reads of CENTRAL-owned System_Settings/Users/Project_Assignments and define a small explicit-central read change. Keep that isolated from the public alias decision and do not globally reroute generic data helpers.
+
+
+## 53. MDB07-07A CENTRAL bootstrap display-data read ownership — 2026-12-26
+
+Read `WP-MDB07_BOOTSTRAP_CENTRAL_READ_OWNERSHIP_DECISION.md`.
+
+The bootstrap API now reads CENTRAL `System_Settings`, `Users`, `Project_Assignments` and `Auth_Credentials` only through the request-scoped CENTRAL context. The context is obtained once. Users, assignments and credentials remain conditional on `Users_Admin.view`. The endpoint retains the same response shape, whitelisted setting, sanitized user fields and assignment/password-login status behavior; generic readers are gone from this method. No generic helpers were redirected globally.
+
+Focused verification: bootstrap 5/5; User Admin path 4/4; authorization 21/21; allowlist audit 8/8. Changed source/test syntax checks pass. The cumulative selected MDB07 baseline is 123/123 across 16 compatibility suites. Native Node, Apps Script runtime, browser, live Google resources and Actions remain untested.
+
+Open item: the public non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` alias has no UI caller but delegates to the Administrator-gated allowlisted restore-preview method. Keep it unchanged until compatibility with any external callers is confirmed. Next work should be a source-only dependency audit of another read-only project service; do not remove the alias or redirect generic table readers.
