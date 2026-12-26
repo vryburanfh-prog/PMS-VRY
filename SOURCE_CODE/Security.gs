@@ -340,44 +340,134 @@ function applyManagementViewAllPagesPolicy_() {
 
 /** Identifies the signed-in Google user. Never substitute the script owner identity. */
 var AUTH_CONTEXT_CACHE_ = null;
+
+// The private CENTRAL request context exists only for the current Apps Script
+// execution. It is cleared at dispatcher entry/exit and is never serialized.
+var PMS_CENTRAL_REQUEST_CONTEXT_BRAND_ = {};
+var PMS_CENTRAL_REQUEST_CONTEXT_ = null;
+
+function setPmsCentralRequestContext_(centralContext, authenticatedUserContext) {
+  assertPmsDatabaseContext_(centralContext, 'CENTRAL');
+  assertPmsAuthenticatedUserContext_(authenticatedUserContext);
+
+  var requestContext = {};
+  Object.defineProperty(requestContext, 'centralContext', {
+    value: centralContext, enumerable: false, writable: false, configurable: false
+  });
+  Object.defineProperty(requestContext, 'authenticatedUserContext', {
+    value: authenticatedUserContext, enumerable: false, writable: false, configurable: false
+  });
+  Object.defineProperty(requestContext, '__pmsCentralRequestContextBrand__', {
+    value: PMS_CENTRAL_REQUEST_CONTEXT_BRAND_, enumerable: false, writable: false, configurable: false
+  });
+  PMS_CENTRAL_REQUEST_CONTEXT_ = Object.freeze(requestContext);
+  return PMS_CENTRAL_REQUEST_CONTEXT_;
+}
+
+function getPmsCurrentCentralRequestContext_() {
+  var context = PMS_CENTRAL_REQUEST_CONTEXT_;
+  if (!context || context.__pmsCentralRequestContextBrand__ !== PMS_CENTRAL_REQUEST_CONTEXT_BRAND_ ||
+      !Object.isFrozen(context)) return null;
+  try {
+    assertPmsDatabaseContext_(context.centralContext, 'CENTRAL');
+    assertPmsAuthenticatedUserContext_(context.authenticatedUserContext);
+    return context;
+  } catch (err) {
+    return null;
+  }
+}
+
+function clearPmsCentralRequestContext_() {
+  PMS_CENTRAL_REQUEST_CONTEXT_ = null;
+}
+
+/**
+ * Return only the legacy-compatible, JSON-safe user view. The branded
+ * CENTRAL/principal objects and Spreadsheet handle remain server-side.
+ */
+function createPmsLegacyUserContextView_(authenticatedUserContext) {
+  assertPmsAuthenticatedUserContext_(authenticatedUserContext);
+  return {
+    authenticated: true,
+    email: String(authenticatedUserContext.email || ''),
+    fullName: String(authenticatedUserContext.fullName || ''),
+    role: String(authenticatedUserContext.role || ''),
+    isAdmin: authenticatedUserContext.isAdmin === true,
+    isGlobalViewer: authenticatedUserContext.isGlobalViewer === true,
+    authMethod: String(authenticatedUserContext.authMethod || ''),
+    user: JSON.parse(JSON.stringify(authenticatedUserContext.user || {})),
+    assignedProjectIds: Array.from(authenticatedUserContext.assignedProjectIds || []),
+    permissions: JSON.parse(JSON.stringify(authenticatedUserContext.permissions || {})),
+    pageAccess: JSON.parse(JSON.stringify(authenticatedUserContext.pageAccess || {}))
+  };
+}
+
+function getPmsLegacyAuthenticationFailureMessage_(error) {
+  var code = String(error && error.message || error || '');
+  if (code === 'AUTH_SESSION_INVALID_OR_DUPLICATE' ||
+      code === 'AUTH_SESSION_EXPIRED_OR_REVOKED') {
+    return 'Your session has expired or is invalid. Please sign in again.';
+  }
+  if (code === 'CENTRAL_USER_INACTIVE') {
+    return 'Account inactive or unavailable. Contact an Administrator.';
+  }
+  if (code === 'GOOGLE_ACTIVE_IDENTITY_UNAVAILABLE') {
+    return 'Google account not detected. Sign in with your username and password, or use a registered Google account.';
+  }
+  if (code === 'AUTH_GOOGLE_IDENTITY_MISMATCH') {
+    return 'Google identity does not match the registered user.';
+  }
+  if (code === 'AUTH_ADMIN_REQUIRES_TRUSTED_GOOGLE' || code === 'ADMINISTRATOR_NOT_TRUSTED') {
+    return 'Administrator privilege is not authorized for this Google account.';
+  }
+  return 'Authentication could not be verified. Please sign in again or contact an Administrator.';
+}
+
 function getCurrentUserContext_() {
-  const cacheKey = String(AUTH_CALL_TOKEN_ || '').trim() || ('google:' + String(Session.getActiveUser().getEmail() || '').trim().toLowerCase());
+  const token = String(AUTH_CALL_TOKEN_ || '').trim();
+  let cacheKey = token ? 'token:' + hashToken_(token) : '';
+  if (!token) {
+    let activeEmail = '';
+    try { activeEmail = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); }
+    catch (err) { activeEmail = ''; }
+    cacheKey = 'google:' + activeEmail;
+  }
+
   if (AUTH_CONTEXT_CACHE_ && AUTH_CONTEXT_CACHE_.key === cacheKey) return AUTH_CONTEXT_CACHE_.value;
+
+  // Direct nested calls within one execution may already have a branded context.
+  const currentRequest = getPmsCurrentCentralRequestContext_();
+  if (currentRequest) {
+    const cachedView = createPmsLegacyUserContextView_(currentRequest.authenticatedUserContext);
+    AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: cachedView };
+    return cachedView;
+  }
+
   const resolved = getCurrentUserContextUncached_();
   AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: resolved };
   return resolved;
 }
-function getCurrentUserContextUncached_() {
-  const token = String(AUTH_CALL_TOKEN_ || '').trim();
-  if (token) {
-    const session = findValidAuthSession_(token);
-    if (!session) return { authenticated: false, email: '', fullName: '', role: '', error: 'Your session has expired. Please sign in again.' };
-    const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.User_ID) === String(session.User_ID));
-    if (!user || !isTruthySheetFlag_(user.Is_Active)) return { authenticated: false, email: '', fullName: '', role: '', error: 'Account inactive or unavailable. Contact an Administrator.' };
-    const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
-    const authMethod = String(session.Auth_Method || '').toUpperCase();
-    if (authMethod === 'GOOGLE_OAUTH') {
-      const verifiedEmail = String(session.Identity_Email || '').trim().toLowerCase();
-      if (!verifiedEmail || verifiedEmail !== String(user.Email || '').trim().toLowerCase()) return { authenticated:false, email:'', fullName:'', role:role, error:'Google identity does not match the registered user.' };
-      const trustedAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(verifiedEmail);
-      if (role === 'Administrator' && !trustedAdmin) return { authenticated:false, email:verifiedEmail, fullName:user.Full_Name || verifiedEmail, role:role, error:'Administrator privilege is not authorized for this Google account.' };
-      return buildAuthenticatedUserContext_(user, verifiedEmail, trustedAdmin);
-    }
-    if (role === 'Administrator') return { authenticated: false, email: '', fullName: '', role: role, error: 'Administrator accounts must authenticate with a trusted Google account.' };
-    return buildAuthenticatedUserContext_(user, String(user.Email || ('username:' + session.Username)).trim().toLowerCase(), false);
-  }
 
-  const activeEmail = Session.getActiveUser().getEmail();
-  const normalizedEmail = String(activeEmail || '').trim().toLowerCase();
-  if (!normalizedEmail) return { authenticated: false, email: '', fullName: '', role: '', error: 'Google account not detected. Sign in with your username and password, or use a registered Google account.' };
-  const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
-  const user = users.find(u => String((u && u.Email) || '').trim().toLowerCase() === normalizedEmail);
-  if (!user) return { authenticated: false, email: normalizedEmail, fullName: '', role: '', error: 'Access denied: your Google account is not registered in the Users sheet.' };
-  if (!isTruthySheetFlag_(user.Is_Active)) return { authenticated: false, email: normalizedEmail, fullName: String(user.Full_Name || '').trim(), role: String(user.Role_Name || '').trim(), error: 'Account inactive. Contact an Administrator.' };
-  const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
-  const isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(normalizedEmail);
-  if (role === 'Administrator' && !isAdmin) return { authenticated: false, email: normalizedEmail, fullName: user.Full_Name || normalizedEmail, role: role, error: 'Administrator privilege is not authorized for this Google account.' };
-  return buildAuthenticatedUserContext_(user, normalizedEmail, isAdmin);
+function getCurrentUserContextUncached_() {
+  clearPmsCentralRequestContext_();
+  try {
+    const centralContext = resolveCentralDatabaseContext_();
+    const authenticatedUserContext = getPmsCentralAuthenticatedUserContext_(
+      centralContext,
+      { token: String(AUTH_CALL_TOKEN_ || '').trim() }
+    );
+    setPmsCentralRequestContext_(centralContext, authenticatedUserContext);
+    return createPmsLegacyUserContextView_(authenticatedUserContext);
+  } catch (err) {
+    clearPmsCentralRequestContext_();
+    return {
+      authenticated: false,
+      email: '',
+      fullName: '',
+      role: '',
+      error: getPmsLegacyAuthenticationFailureMessage_(err)
+    };
+  }
 }
 
 function buildAuthenticatedUserContext_(user, identity, isAdmin) {
@@ -571,6 +661,7 @@ function apiDispatch(functionName, args, token) {
   if (!allowed || name === 'apiDispatch') throw new Error('API method is not available.');
   AUTH_CALL_TOKEN_ = String(token || '');
   AUTH_CONTEXT_CACHE_ = null;
+  clearPmsCentralRequestContext_();
   try {
     if (name !== 'apiLoginWithPassword' && name !== 'apiLoginWithGoogleCredential' && name !== 'apiLogout') {
       const ctx = getCurrentUserContext_();
@@ -579,7 +670,7 @@ function apiDispatch(functionName, args, token) {
     const fn = globalThis[name];
     if (typeof fn !== 'function') throw new Error('API method not found.');
     return serializeApiResponseForClient_(fn.apply(null, Array.isArray(args) ? args : []));
-  } finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
+  } finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; clearPmsCentralRequestContext_(); }
 }
 
 // Guard every callable API function, including calls made directly from a
