@@ -198,3 +198,16 @@ The Task response now reuses `progressProjection.activityProgressById` instead o
 Six tests pass, including two-project collisions for local Module/Activity/Task/Dependency identifiers, auth/resolver failure before detail reads, blank Project_ID rejection, response-surface compatibility and source inspection for absence of legacy database readers.
 
 The eight-suite compatibility result is now 64/64. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain untested/not performed. The global dispatcher/direct-call legacy authentication pre-check remains a transition dependency.
+
+
+## 14. Next endpoint candidate screening — 2026-12-26
+
+**Decision record:** `DOCUMENTATION/WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`
+
+No fourth endpoint was selected. Static review found:
+- `apiGetProjectOverviewData`: ten source tables and composite permissions, too broad for a safe next single-service change.
+- `apiGetTeamWorkloadData`: portfolio-wide cross-project personnel roll-up keyed by `Employee_ID || Employee_Name`; blocked by MDB06's NOT PROVEN global Employee_ID uniqueness and no-name-merge decisions.
+- `apiGetProjectRegisterData`: multi-project WBS fan-out requires accepted coverage/watermark/completeness semantics; not a single-project read pilot.
+- `apiGetScheduleRiskData`: safe Phase 15 source adapters and alias/table ownership need a separate helper-level dependency audit.
+
+Disposition: do not partially convert these endpoints. The next bounded audit should focus on the existing global RPC authentication gateway transition or another truly single-project, single-permission read service. Keep gateway analysis separate from any further endpoint conversion.
