@@ -1397,3 +1397,18 @@ Main finding: the global dispatcher and direct-call wrappers still use legacy au
 Additional findings: legacy session lookup uses the first token-hash match instead of enforcing uniqueness; assignment source errors are logged and swallowed; legacy assignment matching uses email OR User_ID; and password/Google login calls `ensureHybridAuthTables_()`, which can create/extend authentication tabs at runtime.
 
 Created `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` with the proposed request-context lifecycle, direct-call/login/logout handling, permission-preservation requirements and test gates. No gateway source, test, schema, workflow or runtime file was changed by this audit. Gateway implementation remains NOT STARTED.
+
+
+## 136. MDB07 global RPC gateway transition plan — 2026-12-26
+
+Completed static gateway audit and proposed implementation sequence. See `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md` and `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`.
+
+The legacy `apiDispatch` and direct-call wrappers still authenticate through the active-workbook `getCurrentUserContext_()` path before endpoint invocation. The audit identifies token uniqueness, swallowed assignment-source failures, email-over-User_ID assignment matching and runtime auth-table schema repair as compatibility/security gaps relative to the new CENTRAL resolver.
+
+Proposed bounded work:
+- MDB07-06A: one private CENTRAL auth/request context per authenticated dispatch and wrapper reuse;
+- MDB07-06B: migrate password/Google login and logout session lifecycle to CENTRAL, remove ensure-on-login schema repair;
+- MDB07-06C: inventory method-level page/module/action/admin authorization for the closed allowlist;
+- MDB07-06D: update the three converted pilots to reuse dispatcher-created context.
+
+**Source implementation NOT STARTED.** No gateway source or test file was changed in the audit/design. The global security boundary is kept separate from further endpoint conversion.
