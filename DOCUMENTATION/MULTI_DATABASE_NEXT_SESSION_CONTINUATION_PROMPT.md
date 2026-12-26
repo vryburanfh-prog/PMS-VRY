@@ -44,6 +44,9 @@ Read current branch versions of:
 16. DOCUMENTATION/WP-MDB04_ROLE_MANIFEST_AND_INITIALIZER_SPEC.md and DOCUMENTATION/WP-MDB04_EXIT_GATE_AUDIT.md.
 17. DOCUMENTATION/MULTI_DATABASE_WORK_PACKAGE_EXIT_AUDIT_TEMPLATE.md
 18. DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md for final-gate boundaries.
+19. DOCUMENTATION/WP-MDB07_SCOPE_AND_EXIT_AUDIT.md — active implementation scope, monitoring and exit gates.
+20. DOCUMENTATION/WP-MDB07_PROJECT_PROVISIONING_ENTRYPOINT_AUDIT.md — accepted provisioning contract and current E1/E2 sequence.
+21. SOURCE_CODE/ProjectProvisioningRequest.gs and tests/project_provisioning_request.test.js — current E1 implementation and focused test specification.
 
 ## MDB05 objective and current baseline
 Design a reversible project-by-project migration from the current shared workbook into the accepted CENTRAL and per-project PROJECT databases, preserving identity, relationships, audit lineage, history and data values.
