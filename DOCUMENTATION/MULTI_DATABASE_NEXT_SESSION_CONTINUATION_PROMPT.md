@@ -567,3 +567,18 @@ Validation:
 The remaining suites are manifest 7, Event_Hash 9, context 11, progress evidence 6, page access 4. This is mocked V8 compatibility execution with a shared-global Apps Script shim, not native Node or deployed Apps Script runtime.
 
 The Team Workload endpoint remains blocked until its cross-project Employee_ID/Person_ID identity contract is established. No live Sheets/Drive/Script Properties, migration, merge, deployment or cutover has occurred.
+
+
+## Latest continuation checkpoint — MDB07-06C allowlist inventory complete (2026-12-26)
+
+The current source state has 06A (CENTRAL dispatcher request context), 06B (CENTRAL login/logout and auth storage), and 06D (four read-only services reusing the dispatcher context) implemented and compatibility tested. 06C static allowlist inventory is now complete and regression guarded.
+
+- 81/81 public dispatcher allowlist names resolve across 12 source modules.
+- Authorization grouping: 42 module/action, 16 composite module/action, 5 Administrator, 11 database-transfer Administrator, 4 PROJECT resolver, 2 authenticated bootstrap/session and 1 Google credential login exception.
+- Non-allowlisted public surface: dispatcher/password login/logout lifecycle exceptions, public tokenized deck endpoint, and the legacy `apiPreviewDatabaseImportFromGoogleSheet` alias. That alias has no UI references, delegates to an Administrator-gated allowlisted method, and is preserved pending a separate compatibility decision.
+- New allowlist static regression suite: 8/8.
+- Current 15-suite MDB07 selected compatibility set: **118/118**.
+
+All results are isolated compatibility/mock evidence, not native Node or deployed Apps Script runtime evidence. No browser, live Google operation, Actions or deployment occurred.
+
+**Next bounded task:** audit and convert only the CENTRAL-owned display-data reads inside `apiGetBootstrapData` (System_Settings, Users and Project_Assignments) to explicit CENTRAL context reads. Keep its existing response contract, privacy/redaction rules and `Users_Admin.view` gating. Do not redirect generic `getTableRecords_` or `getCachedTableRecords_` globally. Keep the non-allowlisted import-preview alias as a separate open compatibility decision.
