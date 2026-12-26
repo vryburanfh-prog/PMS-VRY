@@ -1386,3 +1386,14 @@ See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source or UI change was 
 - See `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`.
 
 **Next:** one bounded read-service audit at a time; do not bulk-convert or reroute generic readers.
+
+
+## 70. MDB07 Bootstrap CENTRAL context read audit — 2026-12-26
+
+- Audited `apiGetBootstrapData()` and its `initApp()` caller. Decision: already CENTRAL-context-bound; no source conversion required.
+- Authenticated context is resolved from CENTRAL Users, Auth_Sessions (bearer session path), Role_Permissions and Project_Assignments using typed context readers. System_Settings is typed and only `enable_financial_module` is exposed.
+- The optional Users_Admin.view user list is redacted; credential records are used only to derive a boolean password-login flag. No password hashes/salts or sessions are returned.
+- UI bootstrap callback rejects stale request/token/sign-out callbacks. No PROJECT database is opened during bootstrap by design.
+- See `WP-MDB07_BOOTSTRAP_CENTRAL_CONTEXT_READ_AUDIT.md`. No source/test/live changes.
+
+**Next:** audit another bounded read endpoint; keep multi-Project aggregation endpoints deferred.
