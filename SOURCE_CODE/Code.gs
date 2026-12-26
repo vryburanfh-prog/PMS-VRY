@@ -68,8 +68,9 @@ function apiGetBootstrapData() {
   if (ctx.permissions && ctx.permissions['Users_Admin'] && ctx.permissions['Users_Admin'].view) {
     const rawUsers = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
     const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+    const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
     const passwordUserIds = new Set(
-      (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [])
+      (globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [])
         .filter(function (credential) { return isTruthySheetFlag_(credential.Is_Active); })
         .map(function (credential) { return String(credential.User_ID || ''); })
     );
@@ -270,8 +271,8 @@ function apiCreateUserLocked_(userPayload, mutation) {
   }
 
   if (wantsPasswordLogin) {
-    runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
-    const existingCredentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+    const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
+    const existingCredentials = globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
     if (existingCredentials.some(r => String(r.Username || '').trim().toLowerCase() === username)) throw new Error('Username is already registered.');
   }
   const existingUsers = getTableRecords_(DB_CONFIG.TABS.USERS);
@@ -331,7 +332,7 @@ function apiUpdateUserLocked_(userId, payload, mutation) {
     return String(user.User_ID).trim() === String(userId).trim();
   }) || null;
   if (!existing) throw new Error('User not found.');
-  runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
+  const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
   const email = String(payload.email !== undefined ? payload.email : existing.Email).trim().toLowerCase();
   const fullName = String(payload.fullName !== undefined ? payload.fullName : existing.Full_Name).trim();
   if (payload.assignedProjectIds !== undefined) {
@@ -348,7 +349,7 @@ function apiUpdateUserLocked_(userId, payload, mutation) {
   }
   const department = String(payload.department !== undefined ? payload.department : existing.Department || existing.Department_Or_Team || '').trim();
   const position = String(payload.position !== undefined ? payload.position : existing.Position || '').trim();
-  const existingCredential = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).find(r => String(r.User_ID) === String(userId));
+  const existingCredential = (globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).find(r => String(r.User_ID) === String(userId));
   const hasPasswordCredential = Boolean(existingCredential && isTruthySheetFlag_(existingCredential.Is_Active));
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid Google email address.');
   if (!email && (!hasPasswordCredential || roleName === 'Administrator')) throw new Error('A valid Google email is required unless this non-administrator has an active password login.');
@@ -364,7 +365,7 @@ function apiUpdateUserLocked_(userId, payload, mutation) {
   if (duplicate) throw new Error('Another user already uses this email address.');
   const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
   const result = runUserAdminMutationStep_(mutation, 'Users profile updated', function () { return updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch); });
-  if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) runUserAdminMutationStep_(mutation, 'Password credential disabled for Administrator role', function () { return updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() }); });
+  if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) runUserAdminMutationStep_(mutation, 'Password credential disabled for Administrator role', function () { return globalThis.updatePmsCentralAuthRecordById_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() }); });
   if (roleName !== normalizeRoleName_(existing.Role_Name || existing.Role_ID) || email !== String(existing.Email || '').trim().toLowerCase()) runUserAdminMutationStep_(mutation, 'Authentication sessions revoked', function () { return revokeUserAuthSessions_(userId); });
   if (normalizeRoleName_(existing.Role_Name || existing.Role_ID) === 'Administrator' && (roleName !== 'Administrator' || email !== String(existing.Email || '').trim().toLowerCase())) runUserAdminMutationStep_(mutation, 'Previous trusted Administrator email removed', function () { return removeTrustedAdminEmail_(existing.Email); });
   if (roleName === 'Administrator') runUserAdminMutationStep_(mutation, 'Trusted Administrator email registered', function () { return addTrustedAdminEmail_(email); });
@@ -389,11 +390,12 @@ function apiAdminResetPasswordLocked_(userId, newPassword, mutation) {
   if (!user) throw new Error('User not found.');
   if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
   if (String(newPassword || '').length < 12) throw new Error('Password must be at least 12 characters.');
-  const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
+  const creds = globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
   const credential = creds.find(r => String(r.User_ID) === String(userId));
   if (!credential) throw new Error('This user does not have a password login.');
   const salt = authRandomToken_();
-  runUserAdminMutationStep_(mutation, 'Password credential reset', function () { return updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, { Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_() }); });
+  runUserAdminMutationStep_(mutation, 'Password credential reset', function () { return globalThis.updatePmsCentralAuthRecordById_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, { Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_() }); });
   runUserAdminMutationStep_(mutation, 'Authentication sessions revoked', function () { return revokeUserAuthSessions_(userId); });
   runUserAdminMutationStep_(mutation, 'RESET_PASSWORD audit written', function () { return writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password'); });
   return { success: true, userId: String(userId) };
@@ -427,16 +429,16 @@ function apiAdminDeleteUserLocked_(userId, confirmationText, mutation) {
   if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
     assertAnotherActiveTrustedAdministratorRemains_(id, 'delete the account');
   }
-  runUserAdminMutationStep_(mutation, 'Authentication tables prepared', function () { return ensureHybridAuthTables_(); });
+  const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
 
   const oldProfile = Object.assign({}, target);
   runUserAdminMutationStep_(mutation, 'DELETE_USER intent audit written', function () { return writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null, 'Deletion initiated; inspect operation outcome before assuming all related records were removed.'); });
-  const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+  const sessions = globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_SESSIONS) || [];
   const sessionIds = sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID);
-  if (sessionIds.length) runUserAdminMutationStep_(mutation, 'Authentication sessions deleted', function () { return deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionIds); });
-  const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  if (sessionIds.length) runUserAdminMutationStep_(mutation, 'Authentication sessions deleted', function () { return globalThis.deletePmsCentralAuthRecordsByIds_(centralAuthContext, DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionIds); });
+  const credentials = globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
   const credentialIds = credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID);
-  if (credentialIds.length) runUserAdminMutationStep_(mutation, 'Password credentials deleted', function () { return deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentialIds); });
+  if (credentialIds.length) runUserAdminMutationStep_(mutation, 'Password credentials deleted', function () { return globalThis.deletePmsCentralAuthRecordsByIds_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentialIds); });
   const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
   const targetEmail = String(target.Email || '').trim().toLowerCase();
   const assignmentIds = assignments.filter(function (r) { return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail); }).map(r => r.Assignment_ID);
@@ -8283,8 +8285,8 @@ function getSafeActiveUserEmail_() {
 
 function apiGetUsersList() {
   const ctx = assertPermission_('Users_Admin', 'view', null);
-  ensureHybridAuthTables_();
-  const passwordUserIds = new Set((getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(r => isTruthySheetFlag_(r.Is_Active)).map(r => String(r.User_ID)));
+  const centralAuthContext = globalThis.getOrCreatePmsCentralRequestContext_().centralContext;
+  const passwordUserIds = new Set((globalThis.getPmsContextTableRecords_(centralAuthContext, DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(r => isTruthySheetFlag_(r.Is_Active)).map(r => String(r.User_ID)));
   const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
   const assignedByUser = {};
   assignmentRows.forEach(function (a) {
