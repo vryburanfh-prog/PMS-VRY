@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | MDB07-01 | Pure V9 CENTRAL/PROJECT role manifests, V2 SHA-256 and fail-closed validation | `SOURCE_CODE/MultiDatabaseManifest.gs`; `tests/multi_database_manifest.test.js` | Mock cases PASS; native Node pending | 7 checked-in cases passed in compatibility harness; exact native Node checkout blocked by GitHub DNS. |
 | MDB07-02 | Freeze immutable Event_Hash canonicalization, SHA-256 and known vectors | `SOURCE_CODE/ProjectEventIntegrity.gs`; `tests/project_event_integrity.test.js`; decision record | Helper/vector tests PASS in compatibility harness; writer/reader integration pending | 8 cases passed; native Node pending; later writer/reader must call this shared helper. |
-| MDB07-03 | Trusted central config and immutable typed context primitives | New narrowly scoped infrastructure module + tests | Not Started | No storage access in the manifest increment. |
+| MDB07-03 | Trusted central config and immutable typed contexts | `SOURCE_CODE/MultiDatabaseContext.gs`; `tests/multi_database_context.test.js`; decision record | 10/10 compatibility cases PASS | Native Node pending; resolver/order and endpoint integration remain separate. |
 | MDB07-04 | Central authentication/assignment/registry/journal/metadata gate and exact project resolver | Security/context layer + negative tests | Not Started | Must assert no PROJECT open on denied, stale, duplicate, incomplete or incompatible bindings. |
 | MDB07-05 | First read-only service conversion | Selected source service + two-project collision/isolation tests | Not Started | No write path until access and source snapshot contract passes. |
 | MDB07-06 | Idempotent provisioning/outbox/journal foundation | Provisioning and mutation infrastructure + failure-injection tests | Not Started | Drive/Sheets mocks only; no live resource creation. |
@@ -80,3 +80,26 @@ Selected algorithm: `PMS_EVENT_SHA256_V1` — lowercase SHA-256 over UTF-8 canon
 The source exposes the common canonicalizer/hash/verifier/set-validation functions for both future writer and reader paths. Redaction remains caller responsibility under MDB02; the helper does not inspect or redact arbitrary business payloads.
 
 Eight checked-in cases passed in an isolated V8 compatibility harness with mocked Node/Apps Script APIs, including the pinned base/Unicode SHA vectors, lifecycle exclusion, tamper and malformed-input rejection, duplicate identity/sequence, NFC key collision and `__proto__` safety. This is not native Node or Apps Script runtime evidence. No writer/outbox persistence or reader/watermark endpoint was integrated yet; those are later bounded increments and must reuse these helpers.
+
+
+## 7. MDB07-03 — Trusted configuration and typed database contexts
+
+**Decision:** `WP-MDB07_CONTEXT_PRIMITIVES_DECISION.md`  
+**Source:** `SOURCE_CODE/MultiDatabaseContext.gs`  
+**Tests:** `tests/multi_database_context.test.js`
+
+Added trusted central ID lookup from Script Property `PMS_CENTRAL_SPREADSHEET_ID`, exact read-only CENTRAL V2 workbook manifest verification, branded/frozen/non-enumerable CENTRAL and PROJECT context factories, and fail-closed context guards. The PROJECT factory requires ACTIVE/VERIFIED/SUCCEEDED registry state, matching V9 PROJECT V2 registry/metadata/hash, authorization evidence scoped to the same project/action, exact terminal `PROVISIONING_SUCCEEDED` journal binding, and exact physical PROJECT manifest.
+
+Ten checked-in test cases passed in the isolated V8 compatibility harness. Important: provisioning Operation_ID is distinct from the latest Last_Operation_ID; the registry's latest operation pointer may advance after successful provisioning. The factory retains the provisioning ID and checks its terminal journal proof.
+
+**Not yet implemented:** the actual central-only authentication/assignment/registry reader, the Project resolver that enforces permission-before-registry and registry-before-open, context-bound CRUD repositories, and endpoint conversion. The PROJECT context factory accepts a workbook handle from its trusted caller; it does not prove that the caller opened it only after authorization. The resolver must enforce that sequence.
+
+## 8. MDB07 evidence summary — 2026-12-26
+
+| Increment | Checked-in cases | Compatibility harness | Native Node | Runtime / live |
+|---|---:|---|---|---|
+| MDB07-01 V9 role manifests | 7 | PASS | Not run; exact checkout blocked by DNS | Not tested |
+| MDB07-02 Event_Hash canonicalization | 9 | PASS | Not run; exact checkout blocked by DNS | Not tested |
+| MDB07-03 trusted config / typed contexts | 10 | PASS | Not run; exact checkout blocked by DNS | Not tested |
+
+All three test files are source-controlled. The compatibility harness executed the actual checked-in test source with mocked Node and Apps Script APIs; do not label this as native Node or Apps Script runtime. No Actions workflows were triggered.
