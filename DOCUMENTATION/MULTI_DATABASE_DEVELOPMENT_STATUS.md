@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07G 12/12 isolated V8 behavior checks; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07H 12/12 isolated V8 behavior checks; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -83,6 +83,7 @@ This workstream now has source/mock compatibility evidence. Do not describe it a
 | 2026-12-26 | `9fa7a119de42e6500c33d96a21193b6a91d73e75` | MDB07-07E User Administration CENTRAL read behavior checks | 7/7 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `bb698f483a6defddeab5887cefca3ce63dfa5c44` | MDB07-07F Role Access Administration CENTRAL read behavior checks | 6/6 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `31e0dea30dc541022160859db68f11b2b7990797` | MDB07-07G Project Overview composite read behavior checks, including legacy date serialization | 12/12 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
+| 2026-12-26 | `4208742d9a7ae5510ebcede2ea2414e9c9874d5d` | MDB07-07H Project Module Report read/export behavior checks | 12/12 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | GitHub Actions push runs | No runs returned | Not executed / not evidenced |
 
 Native Node checkout/test execution was blocked because the environment could not resolve `github.com`. No Apps Script runtime, browser, live Sheets/Drive/Script Properties, permission, migration, trigger, email, merge, deployment or cutover operation was performed.
@@ -1566,3 +1567,15 @@ Next: select another bounded CENTRAL-only or single-Project read after a full de
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 Next: statically audit one bounded read-only service before another conversion; do not batch-convert endpoints or reroute generic readers globally.
+
+
+## 147. MDB07-07H — Project Module Report read/export — 2026-12-26
+
+- Converted `apiGetProjectModuleReportData(projectId, moduleKey)` to typed CENTRAL/PROJECT reads. CENTRAL: `Projects`; PROJECT: selected module source, with Project Progress additionally reading `Progress_Updates`, `Module`, `Activity` and `Task`.
+- Preserved view/export permission order, Project Progress WBS_Schedule.view gate, Team Member log filtering, full evidence input to progress calculation, weekly normalization, report response/UI contract and date serialization.
+- Replaced the hidden active-workbook Phase 10 storage-contract read with a contract derived from the PROJECT V2 role manifest; retained Phase 10 alias normalization and mutation lock.
+- Added twelve Node test cases; 12/12 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `4208742d9a7ae5510ebcede2ea2414e9c9874d5d` (source commit `28cc8ecf6e5ed8e32250fb712aa4eacf8307bfe5`).
+- Native Node test runner was not executed; checkout failed on DNS resolution for `github.com`. No Actions run was returned. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+Next: statically audit one bounded read-only service before another conversion; do not batch-convert.
