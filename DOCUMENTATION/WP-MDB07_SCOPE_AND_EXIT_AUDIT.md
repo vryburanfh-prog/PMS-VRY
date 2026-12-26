@@ -246,3 +246,12 @@ The six previously excluded current-user/`apiDispatch` tests now pass as part of
 The earlier six-test exclusion was a harness issue: each source file had been evaluated in an isolated function scope, while Apps Script .gs files share one global namespace. The harness now resolves the one cross-file Security.gs reference through the shared sandbox. With that correction, all 20 tests in `multi_database_authorization.test.js` pass, including the current-user view, token/session failure, per-request caching and apiDispatch cleanup cases.
 
 The complete selected regression set is 81/81 across ten suites. No production source workaround was introduced for the harness limitation; only the test execution adapter emulates the Apps Script shared global namespace. Native Node and Apps Script runtime remain untested.
+
+
+## 20. MDB07-06A CENTRAL RPC request context source increment — 2026-12-26
+
+Updated `SOURCE_CODE/Security.gs` so authenticated non-login current-user resolution uses the trusted CENTRAL resolver and central authenticated-user context. A private branded/frozen request context is reused by nested current-user/wrapper checks, while the public `getCurrentUserContext_()` return remains a JSON-safe legacy-compatible user view. The dispatcher now explicitly manages token/cache/context through `globalThis` at entry and `finally`.
+
+Six new dispatcher-context regression tests were appended to `multi_database_authorization.test.js` (suite currently 19 cases). They cover context non-serialization, duplicate sessions, assignment-source failure, request reuse and cleanup after both success and endpoint exception. The updated exact-head suite has not yet been recorded as a final PASS in this audit. MDB07-06A remains In Progress — test verification pending.
+
+No login/logout handler, allowlist, endpoint authorization rule, generic table reader or domain storage helper was changed. MDB07-06B/C/D remain not started. No live Google resource or runtime operation occurred.
