@@ -676,3 +676,12 @@ Next bounded step: static audit/design of the legacy global RPC authentication g
 Static audit completed; implementation not started. The legacy `apiDispatch` and direct-call wrappers still authenticate through `getCurrentUserContext_()`, whose session/user/role/assignment storage path uses `getMasterSpreadsheet_()` / `SpreadsheetApp.getActiveSpreadsheet()`, not the accepted Script-Property-selected CENTRAL context. The three new read-only service pilots add CENTRAL validation inside their endpoint bodies, but this does not migrate the global gateway.
 
 Legacy differences include non-unique session-token lookup, assignment-source failure swallowing, email-over-User_ID assignment matching and login-time `ensureHybridAuthTables_()` schema mutation. See `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`. Next bounded task: design/test one request-scoped CENTRAL principal and dispatcher transition; no source implementation or endpoint conversion in that audit.
+
+
+
+
+### MDB07-06 global RPC gateway transition — design plan complete, implementation not started
+
+Static audit identified the active-workbook legacy authentication path in `apiDispatch` / direct-call wrappers, non-unique legacy session selection, swallowed assignment-source errors, email-over-User_ID assignment behavior, and schema-repair side effects in login. The target architecture is documented in `WP-MDB07_RPC_GATEWAY_TRANSITION_DECISION_PLAN.md`.
+
+Proposed sub-increments: 06A central request context per dispatcher request; 06B CENTRAL login/logout lifecycle with no schema repair during login; 06C closed-allowlist method authorization inventory; 06D reuse of the dispatcher request context in the three converted read pilots. No gateway source change has been made. Do not change generic storage routing or endpoint conversions as part of the gateway audit.
