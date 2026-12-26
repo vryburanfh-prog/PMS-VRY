@@ -1486,3 +1486,14 @@ This replaces the three remaining legacy generic/cache reads in this method. The
 Added `tests/multi_database_bootstrap_central_read_service.test.js` (5/5). Updated the User Admin storage-path test to assert all four explicit CENTRAL readers (4/4). Main authorization suite 21/21 and allowlist inventory suite 8/8 also pass. The selected MDB07 suite baseline is now **123/123 across 16 suites** in the isolated shared-global V8 compatibility harness.
 
 This remains mock/compatibility evidence, not native Node or deployed Apps Script runtime evidence. No browser, live Script Properties, Sheets, Drive, GitHub Actions or deployment was used. No migration, merge or cutover occurred.
+
+
+## 141. MDB07-07B Project Reference Names context conversion — 2026-12-26
+
+Converted `apiGetProjectReferenceNames(projectId)` in `SOURCE_CODE/Code.gs`. It uses the existing CENTRAL request context, explicitly requires `Team_Workload.view`, and resolves the selected PROJECT database with `WBS_Schedule.view` plus assignment/registry/journal/schema checks. PROJECT Module, Activity, Task and Team_Workload are read only from the resolved PROJECT context; CENTRAL Projects supplies the project display name.
+
+The `index.html` details-modal caller and response shape remain unchanged. The employee map remains project-local and uses Assigned_Project_ID; no cross-project employee merge is performed.
+
+Added `tests/multi_database_reference_names_read_service.test.js`: 6/6 compatibility PASS. Two-project collision tests reuse Module_ID, Activity_ID, Task_ID and Employee_ID values and verify each response remains local. Permission and registry failure happen before detail reads.
+
+The allowlist inventory regression remains 8/8 and now places this endpoint in the PROJECT-resolver category. The selected MDB07 compatibility total is **129/129 across 17 suites**. This is shared-global mock execution only, not native Node or deployed Apps Script evidence. No live Google access or Actions/runtime/browser/deployment was performed.
