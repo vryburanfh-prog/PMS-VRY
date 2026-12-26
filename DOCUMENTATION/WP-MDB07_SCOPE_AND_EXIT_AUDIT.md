@@ -58,9 +58,9 @@ The exit audit must record exact branch and commit, each criterion as Pass / Fai
 
 - Start date: 2026-12-26
 - Current status: In Progress — Controlled Source/Mock Implementation
-- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview and MDB07-07H Project Module Report; focused regression specifications and decision records
+- Evidence produced: MDB07-01–MDB07-04 foundations, MDB07-06 gateway/auth, MDB07-07A bootstrap, MDB07-07B reference names, MDB07-07C Client project options, MDB07-07D Progress/Weekly Reports, MDB07-07E User Administration, MDB07-07F Role Access Administration, MDB07-07G Project Overview, MDB07-07H Project Module Report and MDB07-07I Portfolio aggregation; focused regression specifications and decision records
 - Findings opened / closed: 0 / 0
-- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
+- Tests: prior selected MDB07 baseline 129/129; MDB07-07C 8/8, MDB07-07D 10/10, MDB07-07E 7/7 and MDB07-07F 6/6 and MDB07-07G 12/12 and MDB07-07H 12/12 and MDB07-07I 14/14 isolated V8 behavior checks; checked-in Node suites and native Node runner not executed
 - Blockers: Native Node runner unavailable due outbound GitHub DNS; writer/reader integration remains a later increment
 - Exit audit: Not started
 - Owner decision: MDB07 continuation instructed; final package acceptance pending
@@ -385,3 +385,15 @@ The static audit `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md` blocks mech
 - No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 selected MDB07 baseline was not rerun cumulatively.
 
 **Next:** statically audit one bounded read-only service and its full UI/helper/permission/storage dependencies before another conversion. Do not batch-convert.
+
+
+## 18. MDB07-07I — Portfolio multi-Project context aggregation — 2026-12-26
+
+- Converted `apiGetPortfolioData(filters)` to CENTRAL `Projects` plus per-visible-Project PROJECT contexts for Module, Activity, Task, Progress_Updates, Milestones, Risks, Issues and Deliverables.
+- Preserved Portfolio.view and composite source-view gates before resolution; existing assigned/global visibility, archive behavior, project/manager/client/status/health/priority/search filters, progress calculations, KPIs, filter options and response contract remain.
+- Each Project's own progress evidence is passed to its WBS projection. Visible Project resolution/source-read failures abort the response to prevent partial/understated portfolio KPIs; calculation-level progress unavailability remains explicitly marked and suppresses the average.
+- Normalized includeArchived once and reused the boolean for both privilege gate and filtering; preserved legacy date serialization.
+- Added fourteen Node test cases; 14/14 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `3eb2b187552f5dde2ad0c2d58c97abfe1bebfd9b` (source commit `cd4d2eecafa954d6354412d0b67b83d9873d717f`). Checked-in Node tests were not run by Node.
+- No live Apps Script, browser, Google resource, migration, merge, deployment or cutover operation occurred. The earlier 129/129 selected MDB07 baseline was not rerun cumulatively.
+
+**Next:** audit one remaining multi-Project aggregation and its identity/coverage contract; do not mechanically convert Team Workload or Executive Dashboard person roll-ups by employee name.
