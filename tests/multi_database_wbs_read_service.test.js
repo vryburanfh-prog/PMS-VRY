@@ -70,6 +70,13 @@ function createWbsHarness(options) {
   const host = {
     PMS_PROGRESS_ROLLUP_BASES_: { TECHNICAL: 'TECHNICAL_WBS_WEIGHT', MANUAL: 'MANUAL_WBS_WEIGHT', LEGACY: 'LEGACY_COMPATIBILITY' },
     AUTH_CALL_TOKEN_: 'active-rpc-token',
+    getOrCreatePmsCentralRequestContext_() {
+      const centralContext = this.resolveCentralDatabaseContext_();
+      const authenticatedUserContext = this.getPmsCentralAuthenticatedUserContext_(
+        centralContext, { token: String(this.AUTH_CALL_TOKEN_ || '') }
+      );
+      return { centralContext, authenticatedUserContext };
+    },
     resolveCentralDatabaseContext_() {
       calls.push({ step: 'central-context' });
       if (opts.centralError) throw opts.centralError;
