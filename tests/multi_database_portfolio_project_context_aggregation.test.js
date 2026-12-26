@@ -199,13 +199,20 @@ test('portfolio domain KPIs aggregate only the resolved visible Project records'
   assert.equal(result.kpis.pendingDeliverables, 1);
 });
 
-test('archive visibility and manager/client/status/health/priority/search filters remain applied', () => {
+test('archived Projects remain hidden by default and require the existing privileged includeArchived gate', () => {
   const normal = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({});
   assert.equal(normal.projects.length, 1);
-  const archived = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({ includeArchived: true, manager: 'Manager B', client: 'Client B', status: 'Delayed', health: 'Red', priority: 'Medium', search: 'Project Two' });
-  assert.equal(archived.projects.length, 1);
-  assert.equal(archived.projects[0].Project_ID, 'PRJ-2');
+  const archived = makeHarness({ globalViewer: true, archivedSecond: true }).endpoint({ includeArchived: true });
+  assert.equal(archived.projects.length, 2);
   assert.equal(archived.includeArchived, true);
+});
+
+test('manager/client/status/health/priority/search filters remain applied to visible Projects', () => {
+  const result = makeHarness({ globalViewer: true }).endpoint({
+    manager: 'Manager B', client: 'Client B', status: 'Delayed',
+    health: 'Red', priority: 'Medium', search: 'Project Two'
+  });
+  assert.deepEqual(result.projects.map(project => project.Project_ID), ['PRJ-2']);
 });
 
 test('Date-valued CENTRAL project fields retain legacy yyyy-MM-dd serialization', () => {
