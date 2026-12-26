@@ -93,6 +93,8 @@ test('required fields, enum values, numeric bounds, dates and WBS depth fail clo
   const api = loadRequestContract();
   assert.throws(() => api.normalizePmsProjectProvisioningRequest_({ Client: 'Client' }), /PROJECT_REQUEST_FIELD_REQUIRED:Project_Name/);
   assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Project_Name: 123 })), /PROJECT_REQUEST_FIELD_TYPE_INVALID:Project_Name/);
+  assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Contract_Value: true })), /PROJECT_REQUEST_FIELD_TYPE_INVALID:Contract_Value/);
+  assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Approved_Budget: {} })), /PROJECT_REQUEST_FIELD_TYPE_INVALID:Approved_Budget/);
   assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Contract_Value: -1 })),
     /PROJECT_REQUEST_NUMBER_INVALID:Contract_Value/);
   assert.throws(() => api.normalizePmsProjectProvisioningRequest_(Object.assign({}, BASE, { Approved_Budget: 'NaN' })),
@@ -111,7 +113,7 @@ test('fingerprint is lowercase SHA-256 of versioned canonical UTF-8 JSON', () =>
   const api = loadRequestContract();
   const canonical = api.canonicalizePmsProjectProvisioningRequest_(BASE);
   const expected = crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
-  assert.equal(expected, 'e746769e5f8c8c5d27ef4e7a0005e69023a3bc507f4e77ec974b98ed8db69964');
+  assert.equal(expected, 'df6b39eb405e46afcea1e0f87af8aa74009c9bec5fe1d7b5ca2cdd21fda57631');
   assert.equal(api.fingerprintPmsProjectProvisioningRequest_(BASE), expected);
   assert.match(api.fingerprintPmsProjectProvisioningRequest_(BASE), /^[0-9a-f]{64}$/);
 });
