@@ -654,3 +654,22 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit one additional read-only service and trace its UI caller, permission gates, direct/hidden helper reads, exact CENTRAL/PROJECT table ownership, response behavior and cross-project implications. Do not batch-convert, redirect generic readers globally, alter Team Workload identity semantics, or remove the public import-preview alias. Keep zero-cost and branch isolation.
+
+
+## Latest continuation checkpoint — MDB07-07F Role Access Administration CENTRAL read (2026-12-26)
+
+`apiGetRoleAccessAdminData(projectId)` now reads `Role_Permissions` and `Users` through the same request-scoped CENTRAL context. Existing Projects.view authorization, Administrator/global-viewer determination, non-Administrator empty privileged arrays, sensitive-field redaction, current-user/role metadata, response contract and UI caller remain unchanged. No PROJECT database is opened.
+
+- Source commit: `2e24b828d34933e1864cd0391a86f336ddc4c8d2`.
+- Test commit / source-test checkpoint: `bb698f483a6defddeab5887cefca3ce63dfa5c44`.
+- New test file: `tests/multi_database_role_access_admin_central_read_service.test.js` (six Node test cases).
+- Six deterministic behavior checks against committed endpoint source passed in an isolated V8 compatibility harness.
+- Checked-in Node tests and native Node runner: NOT RUN. Checkout could not resolve `github.com`; no Actions run was returned.
+- Prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+### Deferred Alert Thresholds candidate
+
+`apiGetAlertThresholdsData()` was statically audited but deliberately not converted. It aggregates multiple visible projects, reads project-local Team_Workload through legacy active-workbook helpers, and merges people by `Employee_ID || Employee_Name`. The accepted global identity contract is not proven; the endpoint also requires portfolio coverage/provenance handling. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`. Do not treat it as a single-Project read or merge by name.
+
+**Next bounded action:** audit one additional CENTRAL-only or single-Project read service with complete UI/helper/permission/storage trace. Do not batch-convert or reroute generic readers globally.
