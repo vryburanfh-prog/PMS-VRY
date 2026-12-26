@@ -649,3 +649,12 @@ Both existing read-only service pilots are in place: `apiGetProjectEmployeeDirec
 The Gantt dependency audit found a hidden legacy Progress_Updates lookup for binary milestone evidence. The evidence-row source is now explicit through the task-progress/WBS projection helper chain; Gantt passes project-local evidence rows. Legacy callers omitting the optional argument retain their single-workbook fallback.
 
 The seven dedicated multi-database suites pass 58/58 in the isolated compatibility harness. Native Node, Apps Script runtime, browser, live Google resource access, Actions and deployment remain untested/not performed. The global RPC/direct-call legacy authentication pre-check remains a transition dependency. See the MDB07 Gantt and progress-evidence decision records.
+
+
+
+
+### MDB07-05C WBS/schedule read-only pilot — 2026-12-26
+
+The existing `apiGetProjectWbsAndSchedule(projectId)` now resolves CENTRAL authentication and `WBS_Schedule.view`, reads CENTRAL `Projects`, and reads PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies` and `Progress_Updates` only through the selected PROJECT context. Task effective actual progress reuses the evidence-aware WBS projection output to avoid a second legacy fallback.
+
+Six focused WBS-service tests pass. The eight dedicated MDB07 suites pass 64/64 in the isolated compatibility harness. The broader progress-measurement test still reports 10/12 due stale V7 migration expectations. Native Node/runtime, browser and live operations remain untested. The global legacy API pre-auth wrapper remains a transition dependency.
