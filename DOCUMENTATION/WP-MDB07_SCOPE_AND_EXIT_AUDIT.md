@@ -475,3 +475,8 @@ The read-only audit `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.m
 `apiGetSystemReadinessStatus(activeProjectId)` was audited and deferred. It validates one active workbook using the legacy V8 single-workbook schema and returns a flat tab inventory; it does not resolve/inspect the selected PROJECT database. A CENTRAL-only replacement would still not establish whole-system readiness. The existing UI response contract needs a separate CENTRAL/PROJECT role-aware design, and Apps Script trigger/digest status must remain distinct from database readiness.
 
 See `WP-MDB07_SYSTEM_READINESS_ROLE_AWARE_AUDIT.md`. No source, UI, schema, trigger, digest, live resource or persisted data changed.
+
+
+## Executive Dashboard portfolio read audit — 2026-12-26
+
+The audit is recorded in `WP-MDB07_EXECUTIVE_DASHBOARD_PORTFOLIO_READ_AUDIT.md`. Conversion is deferred because the dashboard still uses active-workbook reads across CENTRAL/PROJECT-owned data, merges employees by `Employee_ID || Employee_Name`, omits explicit per-Project progress evidence, and uses active-workbook Phase 10 schema inspection. No source or tests changed. Project Register is already typed/context-bound. The audit adds no MDB07 source-completion credit; MDB07 remains In Progress and requires further bounded endpoint work plus native/runtime gates.
