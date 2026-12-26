@@ -369,3 +369,17 @@ The source audit found and closed a hidden context leak: the WBS progress projec
 Nine focused Node test cases were added. The committed endpoint source passed **10/10 deterministic behavior checks** in an isolated V8 compatibility harness at `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`. The checked-in Node test file was not run under Node; checkout was blocked by DNS resolution for `github.com`. No Actions run was returned.
 
 The existing UI caller, response keys, Project Team Member log filtering, optional Weekly_Reports permission and progress calculations remain unchanged. No schema, manifest, permissions, live data, runtime or deployment operation occurred. The prior selected 129/129 MDB07 baseline was not rerun cumulatively.
+
+
+## 23. MDB07-07E — User Administration CENTRAL read service
+
+**Decision:** `WP-MDB07_USERS_ADMIN_CENTRAL_READ_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetUsersList()`  
+**UI callers:** User Administration list refresh and edit-load paths in `SOURCE_CODE/index.html`  
+**Regression:** `tests/multi_database_users_admin_central_read_service.test.js`
+
+The endpoint already reused the request-scoped CENTRAL context for Auth_Credentials. Its remaining generic reads have now been moved to the same typed CENTRAL context: Project_Assignments and Users. The three table reads are therefore all explicitly CENTRAL-owned. No PROJECT database is opened.
+
+The existing Users_Admin.view gate remains first and blocks before context creation/table reads. Active assignment grouping, duplicate Project_ID removal, active credential lookup, selected safe user fields, actor value, response structure and UI callers remain unchanged. No schema, role, permission or assignment policy changed.
+
+Seven focused Node test cases were added. The committed endpoint source passed **7/7 deterministic behavior checks** in an isolated V8 compatibility harness at `9fa7a119de42e6500c33d96a21193b6a91d73e75`. The checked-in Node test file was not run under Node; native checkout remains blocked by DNS resolution for `github.com`, and no Actions run was returned. The prior selected 129/129 MDB07 baseline was not rerun cumulatively.
