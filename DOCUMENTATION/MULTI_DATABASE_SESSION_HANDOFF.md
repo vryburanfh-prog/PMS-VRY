@@ -1043,3 +1043,14 @@ Latest MDB07-04 source review must include:
 - authorization evidence is private branded context, not plain caller object.
 
 The current exact-head resolver suite must be executed/reviewed after these changes; earlier mock results refer to older revisions. Continue to keep page-level permission and endpoint-specific checks at their server-side service boundary before resolver invocation. No page-specific endpoint or generic CRUD conversion is claimed yet.
+
+
+## 44. MDB07-05 read-only endpoint pilot — 2026-12-26
+
+Read `WP-MDB07_READ_ONLY_ENDPOINT_PILOT_DECISION.md`.
+
+The first existing project read endpoint, `apiGetProjectEmployeeDirectory(projectId)`, now uses the explicit CENTRAL auth context, `Team_Workload.view` resolver and PROJECT-local `Team_Workload` reader. Its `{ success, employees }` response shape is unchanged and the `index.html` datalist caller is unchanged.
+
+Six service tests pass in the compatibility harness. A two-project test deliberately reuses the same local Assignment_ID and Employee_ID in both project databases, with different employee names/positions, and verifies each request receives only the matching project-local result. Auth/authorization denial happens before a project table read; no client storage ID or active-workbook fallback is used.
+
+The exact-branch five-suite total is 46/46 compatibility cases passing (manifest 7, Event_Hash 9, context 11, authorization 13, read service 6). Native Node/Apps Script/browser/runtime evidence is still absent. The existing global gateway/direct-call wrapper still authenticates via its legacy pre-check; this pilot does not convert the whole gateway. No other endpoint was migrated.
