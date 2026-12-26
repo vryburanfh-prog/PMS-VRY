@@ -347,8 +347,8 @@ var PMS_CENTRAL_REQUEST_CONTEXT_BRAND_ = {};
 var PMS_CENTRAL_REQUEST_CONTEXT_ = null;
 
 function setPmsCentralRequestContext_(centralContext, authenticatedUserContext) {
-  assertPmsDatabaseContext_(centralContext, 'CENTRAL');
-  assertPmsAuthenticatedUserContext_(authenticatedUserContext);
+  globalThis.assertPmsDatabaseContext_(centralContext, 'CENTRAL');
+  globalThis.assertPmsAuthenticatedUserContext_(authenticatedUserContext);
 
   var requestContext = {};
   Object.defineProperty(requestContext, 'centralContext', {
@@ -369,8 +369,8 @@ function getPmsCurrentCentralRequestContext_() {
   if (!context || context.__pmsCentralRequestContextBrand__ !== PMS_CENTRAL_REQUEST_CONTEXT_BRAND_ ||
       !Object.isFrozen(context)) return null;
   try {
-    assertPmsDatabaseContext_(context.centralContext, 'CENTRAL');
-    assertPmsAuthenticatedUserContext_(context.authenticatedUserContext);
+    globalThis.assertPmsDatabaseContext_(context.centralContext, 'CENTRAL');
+    globalThis.assertPmsAuthenticatedUserContext_(context.authenticatedUserContext);
     return context;
   } catch (err) {
     return null;
@@ -436,9 +436,9 @@ function getCurrentUserContext_() {
   if (AUTH_CONTEXT_CACHE_ && AUTH_CONTEXT_CACHE_.key === cacheKey) return AUTH_CONTEXT_CACHE_.value;
 
   // Direct nested calls within one execution may already have a branded context.
-  const currentRequest = getPmsCurrentCentralRequestContext_();
+  const currentRequest = globalThis.getPmsCurrentCentralRequestContext_();
   if (currentRequest) {
-    const cachedView = createPmsLegacyUserContextView_(currentRequest.authenticatedUserContext);
+    const cachedView = globalThis.createPmsLegacyUserContextView_(currentRequest.authenticatedUserContext);
     AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: cachedView };
     return cachedView;
   }
@@ -449,23 +449,23 @@ function getCurrentUserContext_() {
 }
 
 function getCurrentUserContextUncached_() {
-  clearPmsCentralRequestContext_();
+  globalThis.clearPmsCentralRequestContext_();
   try {
-    const centralContext = resolveCentralDatabaseContext_();
-    const authenticatedUserContext = getPmsCentralAuthenticatedUserContext_(
+    const centralContext = globalThis.resolveCentralDatabaseContext_();
+    const authenticatedUserContext = globalThis.getPmsCentralAuthenticatedUserContext_(
       centralContext,
       { token: String(AUTH_CALL_TOKEN_ || '').trim() }
     );
-    setPmsCentralRequestContext_(centralContext, authenticatedUserContext);
-    return createPmsLegacyUserContextView_(authenticatedUserContext);
+    globalThis.setPmsCentralRequestContext_(centralContext, authenticatedUserContext);
+    return globalThis.createPmsLegacyUserContextView_(authenticatedUserContext);
   } catch (err) {
-    clearPmsCentralRequestContext_();
+    globalThis.clearPmsCentralRequestContext_();
     return {
       authenticated: false,
       email: '',
       fullName: '',
       role: '',
-      error: getPmsLegacyAuthenticationFailureMessage_(err)
+      error: globalThis.getPmsLegacyAuthenticationFailureMessage_(err)
     };
   }
 }
