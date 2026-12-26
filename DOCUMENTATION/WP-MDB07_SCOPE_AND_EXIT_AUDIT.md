@@ -200,3 +200,12 @@ Added `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`. No further endpoint 
 Project overview was deferred due its ten-source-table and composite-permission footprint. Team workload was blocked by the unresolved global Employee_ID uniqueness gate and its cross-project `Employee_ID || Employee_Name` aggregation. Project Register was deferred because full authorized-project fan-out and portfolio completeness semantics are required. Schedule Risk was deferred pending a complete Safe Phase 15 adapter/alias helper map.
 
 This is a deliberate scope-control disposition, not an implementation failure. The three existing read-only pilots remain the bounded reference pattern. The next work item should separately inspect the global RPC authentication gateway transition or identify a genuinely narrow single-project read service. Do not combine gateway redesign with another endpoint conversion.
+
+
+## 18. Global RPC authentication gateway transition audit — 2026-12-26
+
+Static audit completed and documented in `WP-MDB07_GLOBAL_RPC_GATEWAY_TRANSITION_AUDIT.md`. The existing RPC dispatcher and direct-call wrappers still use legacy `getCurrentUserContext_()`, whose session/user/role/assignment storage path resolves via `SpreadsheetApp.getActiveSpreadsheet()`. This is not the accepted Script-Property-selected CENTRAL context.
+
+The audit records additional fail-closed differences: duplicate token hashes are not rejected by the legacy session lookup; assignment-source read failures can still return an authenticated context; email can match despite a different populated User_ID; and login calls `ensureHybridAuthTables_()`, which can mutate auth sheet schema at runtime.
+
+Target design: one server-created CENTRAL request principal per RPC; unique, valid central session; fail-closed central identity/permission/assignment dependencies; preserved allowlist and endpoint-specific page/module/action checks; explicit login/logout lifecycle; no active-workbook fallback; and no PROJECT open until all central checks pass. Implementation and tests remain NOT STARTED. This audit changed documentation only.
