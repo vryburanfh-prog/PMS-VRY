@@ -201,6 +201,95 @@ function insertPmsCentralAuthRecord_(centralContext, tableName, record, idSpec) 
   });
 }
 
+
+function updatePmsCentralAuthRecordById_(centralContext, tableName, idColumn, recordId, updates) {
+  var idKey = String(idColumn || '').trim();
+  var wantedId = String(recordId || '').trim();
+  if (!idKey || !wantedId || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
+    throw new Error('CENTRAL_AUTH_UPDATE_INVALID');
+  }
+  return withPmsCentralAuthWriteLock_(function() {
+    var table = getPmsCentralAuthWritableTable_(centralContext, tableName);
+    if (table.headers.indexOf(idKey) === -1) throw new Error('CENTRAL_AUTH_ID_COLUMN_MISSING:' + idKey);
+    Object.keys(updates).forEach(function(key) {
+      if (table.headers.indexOf(key) === -1) throw new Error('CENTRAL_AUTH_FIELD_NOT_IN_SCHEMA:' + tableName + ':' + key);
+    });
+    var matches = getPmsContextTableRecords_(table.context, tableName).filter(function(row) {
+      return String(row[idKey] || '').trim() === wantedId;
+    });
+    if (matches.length !== 1) throw new Error('CENTRAL_AUTH_RECORD_MISSING_OR_DUPLICATE:' + tableName + ':' + idKey);
+    var target = matches[0];
+    var changed = [];
+    table.headers.forEach(function(header, index) {
+      if (Object.prototype.hasOwnProperty.call(updates, header)) {
+        changed.push({ index: index, value: updates[header] === undefined || updates[header] === null ? '' : updates[header] });
+      }
+    });
+    var cursor = 0;
+    while (cursor < changed.length) {
+      var end = cursor;
+      while (end + 1 < changed.length && changed[end + 1].index === changed[end].index + 1) end++;
+      table.sheet.getRange(Number(target._rowIndex), changed[cursor].index + 1, 1, end - cursor + 1)
+        .setValues([changed.slice(cursor, end + 1).map(function(item) { return item.value; })]);
+      cursor = end + 1;
+    }
+    return { previous: target, updated: Object.assign({}, target, updates) };
+  });
+}
+
+function deletePmsCentralAuthRecordsByIds_(centralContext, tableName, idColumn, recordIds) {
+  var idKey = String(idColumn || '').trim();
+  var ids = Array.isArray(recordIds) ? recordIds.map(function(id) { return String(id || '').trim(); }).filter(Boolean) : [];
+  if (!idKey) throw new Error('CENTRAL_AUTH_DELETE_INVALID');
+  if (!ids.length) return { deletedCount: 0, deletedIds: [] };
+  return withPmsCentralAuthWriteLock_(function() {
+    var table = getPmsCentralAuthWritableTable_(centralContext, tableName);
+    if (table.headers.indexOf(idKey) === -1) throw new Error('CENTRAL_AUTH_ID_COLUMN_MISSING:' + idKey);
+    var uniqueIds = ids.filter(function(id, index, all) { return all.indexOf(id) === index; });
+    var matches = getPmsContextTableRecords_(table.context, tableName).filter(function(row) {
+      return uniqueIds.indexOf(String(row[idKey] || '').trim()) !== -1;
+    });
+    matches.forEach(function(row) {
+      var id = String(row[idKey] || '').trim();
+      if (matches.filter(function(other) { return String(other[idKey] || '').trim() === id; }).length !== 1) {
+        throw new Error('CENTRAL_AUTH_RECORD_ID_DUPLICATE:' + tableName + ':' + idKey);
+      }
+    });
+    matches.sort(function(a, b) { return Number(b._rowIndex) - Number(a._rowIndex); })
+      .forEach(function(row) { table.sheet.deleteRow(Number(row._rowIndex)); });
+    return {
+      deletedCount: matches.length,
+      deletedIds: matches.map(function(row) { return String(row[idKey]).trim(); })
+    };
+  });
+}
+
+function writePmsCentralAuthenticationAudit_(centralContext, userContext, action, recordId, previousValue, updatedValue, reason) {
+  var actorEmail = String(
+    userContext && userContext.user && userContext.user.email ||
+    userContext && userContext.email || 'unknown'
+  ).trim();
+  var actorName = String(
+    userContext && userContext.user && userContext.user.fullName ||
+    userContext && userContext.fullName || actorEmail
+  ).trim();
+  var safePrevious = previousValue !== undefined && previousValue !== null
+    ? globalThis.redactAuditValue_(previousValue, 0) : '';
+  var safeUpdated = updatedValue !== undefined && updatedValue !== null
+    ? globalThis.redactAuditValue_(updatedValue, 0) : '';
+  return globalThis.insertPmsCentralAuthRecord_(centralContext, 'Audit_Logs', {
+    Timestamp: globalThis.getNowTimestamp_(),
+    User_Email: actorEmail,
+    User_Name: actorName,
+    Action: String(action || ''),
+    Module_Name: 'Authentication',
+    Record_ID: recordId || '',
+    Previous_Value: safePrevious !== '' ? JSON.stringify(safePrevious) : '',
+    Updated_Value: safeUpdated !== '' ? JSON.stringify(safeUpdated) : '',
+    Reason_For_Change: reason || ''
+  }, { idColumn: 'Audit_ID', prefix: 'AUD', padLength: 5 });
+}
+
 function assertPmsPageAccess_(authenticatedUserContext, pageName) {
   var userContext = assertPmsAuthenticatedUserContext_(authenticatedUserContext);
   var pageKey = String(pageName || '').trim();
