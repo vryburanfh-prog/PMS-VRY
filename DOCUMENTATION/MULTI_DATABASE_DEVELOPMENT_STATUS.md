@@ -1268,3 +1268,17 @@ The accepted manifest constants are CENTRAL V2 = 15 tabs / 222 headers / `e9dc0a
 **Evidence status:** regression test source authored; tests NOT RUN. GitHub Actions were not triggered. Static source/schema review only. No live Sheets/Drive operations, provisioning, trigger/email/snapshot/ledger action, runtime/browser verification, benchmark, migration, merge, deployment or cutover occurred. Existing legacy V7/462 test assertions against current V8/469 source remain separately identified for test-contract reconciliation; they are not treated as V9 manifest evidence.
 
 **Current increment:** MDB07-01 is implemented at source/test-authoring level and awaits executable regression verification before being marked complete. Next: verify/execute the test at an identified repository head, correct any deterministic failures, then freeze the Event_Hash canonicalization decision in MDB07-02. Do not start broader context/resolver or provisioning conversions until the first increment's regression evidence is established.
+
+
+## 126. MDB07-01 isolated mock execution — 2026-12-26
+
+Executed the actual checked-in V8 schema and new role-manifest source together in an isolated V8 compatibility harness using a mocked Apps Script Utilities SHA-256 service.
+
+- SHA-256 `abc` known vector: PASS.
+- CENTRAL V2: 15 tabs / 222 headers, approved hash reproduced, validator PASS.
+- PROJECT V2: 21 tabs / 373 headers, approved hash reproduced, validator PASS.
+- PROJECT/CENTRAL PMO_Snapshots: 14/18 headers respectively.
+- Retired Client Presentation tables absent; changed contract version rejected.
+- Executable source scan: 0 calls to SpreadsheetApp, DriveApp, PropertiesService, CacheService, LockService or UrlFetchApp.
+
+This is focused mock execution, not native Node test-runner evidence or Apps Script runtime verification. `tests/multi_database_manifest.test.js` remains NOT RUN; Actions were not triggered. MDB07-01 remains open until native regression execution and exact-head review. No live operations occurred.
