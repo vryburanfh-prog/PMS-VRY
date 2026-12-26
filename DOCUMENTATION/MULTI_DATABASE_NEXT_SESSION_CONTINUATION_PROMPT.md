@@ -799,3 +799,22 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit another read-only endpoint and all its UI/helper/permission/storage dependencies. Do not batch-convert.
+
+
+## Latest continuation checkpoint — MDB07-07O Scoped CSV export context binding (2026-12-26)
+
+`apiExportScopedDatasetCsv(datasetKey, projectId)` now uses typed contexts for all four supported keys:
+- workload: selected PROJECT Team_Workload
+- procurement: selected PROJECT Procurement_Logistics
+- financials: selected PROJECT Financial_Monitoring
+- portfolio: CENTRAL Projects plus each visible PROJECT's Module, Activity, Task and Progress_Updates
+
+- Source commit: `1719fb2e7c758dee820a5ed39229a8c1bcd40e98`.
+- Test commit / source-test checkpoint: `4fd5b4d303739e243c0c110dc511da9a3a6fb1fe`.
+- New test file: `tests/multi_database_scoped_csv_export_contexts.test.js` (fourteen Node test cases).
+- Fourteen deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness.
+- Existing permission/audit labels, filenames, row filters, CSV headers and response behavior remain. Portfolio progress evidence is project-local; duplicate CENTRAL IDs fail closed; required source failures abort export preparation.
+- CSV serialization still precedes success audit; audit persistence failure remains explicitly uncertain and not verified.
+- Checked-in Node tests and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit `apiGetSystemReadinessStatus()` independently, especially the distinction between CENTRAL database readiness and project-local database readiness. Do not convert operational diagnostics as if they were ordinary business-data reads.
