@@ -116,7 +116,7 @@ function makeHarness(options) {
     (candidate, current) => !current,
     (records, projectId) => ({ total: records.length, open: 0, closed: records.length }),
     () => 0,
-    { formatDate: () => '2026-12-26' },
+    { formatDate: date => date instanceof Date ? date.toISOString().slice(0, 10) : '2026-12-26' },
     { getScriptTimeZone: () => 'Asia/Manila' }
   );
   return { endpoint, calls, central, project, ctx, rows };
@@ -208,7 +208,7 @@ test('typed source Date values retain legacy yyyy-MM-dd serialization', () => {
   h.rows.Deliverables[0].Due_Date = new Date('2026-12-27T00:00:00Z');
   const result = h.endpoint('PRJ-1');
   assert.equal(result.project.Contract_Start_Date, '2026-12-26');
-  assert.equal(result.deliverableRecords[0].Due_Date, '2026-12-26');
+  assert.equal(result.deliverableRecords[0].Due_Date, '2026-12-27');
 });
 
 test('the original response keeps WBS, deliverable, risk, issue and milestone summaries', () => {
