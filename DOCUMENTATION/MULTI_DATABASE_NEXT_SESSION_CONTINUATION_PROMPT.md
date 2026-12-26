@@ -415,3 +415,14 @@ Ten checked-in context tests passed in the isolated compatibility harness. CENTR
 **Next:** implement the central-only authorization and registry reader plus fail-closed Project resolver. Tests must count PROJECT open calls and prove no open on unauthenticated/unauthorized/assignment-denied, missing/duplicate registry, SUSPENDED/FAILED/UNKNOWN/ACTIVATING, stale/unverified, wrong hash/metadata, missing terminal journal or mismatched project binding. The resolver must authorize before reading registry as designed and open only the exact Spreadsheet_ID returned by the validated unique CENTRAL registry row. No client Spreadsheet_ID, active-workbook fallback or Administrator bypass.
 
 Native Node and Apps Script runtime remain untested; no live operation or Actions trigger occurred.
+
+
+## Latest continuation checkpoint — MDB07-04 resolver added; final exact-head verification pending (2026-12-26)
+
+MDB07-04 added `MultiDatabaseAuthorization.gs` plus `multi_database_authorization.test.js` and strengthened the branded auth evidence / registry binding checks in `MultiDatabaseContext.gs`.
+
+The resolver reads CENTRAL auth, sessions, role policy, assignments, Projects, registry and operation journal through the branded CENTRAL context. It applies module/action and canonical assignment checks before any registry lookup; validates unique Project/registry/database/file/provisioning-operation identity, ACTIVE/VERIFIED/SUCCEEDED, V9/PROJECT V2 hash and journal chain; only then opens the exact server-stored Spreadsheet_ID. The local PROJECT manifest and exactly one metadata row are verified before returning a PROJECT context.
+
+Important compatibility rules: use `hashToken_()`; User_ID wins where populated and email is fallback only for a legacy blank User_ID; Assignment_Status is authoritative over Is_Active; Provisioning_Operation_ID is separate from Last_Operation_ID; Admin still cannot bypass registry/lifecycle. The latest fixtures and tests include collisions, missing Project rows, journal fingerprint/operation type/activation identity and zero-open assertions.
+
+**Do not mark MDB07-04 complete yet.** The final source and fixtures changed after earlier mock checks; the complete final suite must be rerun at exact HEAD. Native Node / Apps Script runtime remain untested. No Actions/live resources/runtime or migration was used. After verification and exact-head review, proceed to a single read-only endpoint/service conversion, not bulk CRUD migration.
