@@ -105,9 +105,10 @@ Ten checked-in test cases passed in the isolated V8 compatibility harness. Impor
 | Employee directory read service | 6 | PASS | Not run | Not tested |
 | Explicit progress-evidence context | 6 | PASS | Not run | Not tested |
 | Gantt/baseline read service | 6 | PASS | Not run | Not tested |
-| **Total** | **58** | **PASS** | **Not run** | **Not tested** |
+| WBS/schedule read service | 6 | PASS | Not run | Not tested |
+| **Total** | **64** | **PASS** | **Not run** | **Not tested** |
 
-All seven checked-in suites (58/58 cases) passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
+All eight checked-in suites (64/64 cases) passed in an isolated V8 compatibility harness with mocked Node and Apps Script APIs. This is not native Node or Apps Script runtime evidence. No Actions workflow was triggered.
 
 
 ## 9. MDB07-04 — CENTRAL authorization and PROJECT registry resolver
@@ -182,3 +183,18 @@ The hidden milestone evidence lookup was removed from this context-bound path by
 Six Gantt service cases and six progress-evidence context cases pass. Two-project tests deliberately reuse local IDs across project databases and confirm each request receives only its own Module/Task/Baseline data. The Gantt response surface and `Gantt_Chart.view` access contract are preserved.
 
 The existing global RPC dispatcher/direct-call wrapper still performs its legacy auth pre-check. This is not a global gateway migration. Native Node, Apps Script runtime, browser, live Google resources and GitHub Actions remain untested.
+
+
+## 13. MDB07-05C — WBS and schedule read-only endpoint pilot
+
+**Decision:** `DOCUMENTATION/WP-MDB07_WBS_SCHEDULE_READ_ONLY_ENDPOINT_PILOT_DECISION.md`  
+**Source:** `SOURCE_CODE/Code.gs` — `apiGetProjectWbsAndSchedule(projectId)`  
+**Test:** `tests/multi_database_wbs_read_service.test.js`
+
+The existing endpoint now uses CENTRAL authentication and the `WBS_Schedule.view` PROJECT resolver. CENTRAL `Projects` remains central-owned. PROJECT `Module`, `Activity`, `Task`, `Schedule_Dependencies` and `Progress_Updates` are read through the verified project context.
+
+The Task response now reuses `progressProjection.activityProgressById` instead of invoking the milestone evidence helper a second time. This avoids a duplicate read or legacy fallback after the explicit PROJECT evidence snapshot is already in the progress projection. Existing response keys, hierarchy depth, progress/dependency diagnostics and permission display flags are preserved; the existing UI caller is unchanged.
+
+Six tests pass, including two-project collisions for local Module/Activity/Task/Dependency identifiers, auth/resolver failure before detail reads, blank Project_ID rejection, response-surface compatibility and source inspection for absence of legacy database readers.
+
+The eight-suite compatibility result is now 64/64. Native Node, Apps Script runtime, browser, live Google resources, Actions, migration, merge and deployment remain untested/not performed. The global dispatcher/direct-call legacy authentication pre-check remains a transition dependency.
