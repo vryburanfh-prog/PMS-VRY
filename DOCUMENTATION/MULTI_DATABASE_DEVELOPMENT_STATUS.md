@@ -1374,3 +1374,15 @@ Added `tests/multi_database_wbs_read_service.test.js`: 6/6 compatibility PASS. I
 The eight dedicated multi-database suites now pass **64/64** in the isolated V8 compatibility harness: manifest 7, Event_Hash 9, context 11, authorization/resolver 13, employee directory 6, progress evidence 6, Gantt 6, WBS/schedule 6. This remains mocked compatibility evidence, not native Node or Apps Script runtime evidence. No Actions or live Google operation occurred.
 
 The global `apiDispatch` / direct-call legacy authentication pre-check remains in place. No global gateway, mutation endpoint, generic CRUD helper or other endpoint conversion is claimed. No live property, spreadsheet, Drive object, permission, migration, merge, deployment or cutover occurred.
+
+
+## 134. MDB07 next read-only endpoint candidate screening — 2026-12-26
+
+Static screening recorded in `WP-MDB07_READ_ONLY_ENDPOINT_CANDIDATE_SCREENING.md`. No fourth service was converted.
+
+- Project overview was deferred: ten source tables plus composite permissions and multiple roll-up/approval/report dependencies.
+- Team workload is blocked: global Employee_ID uniqueness is NOT PROVEN and current cross-project aggregation uses `Employee_ID || Employee_Name`, contrary to MDB06's no-name-merge rule.
+- Project Register was deferred: it needs all-authorized-project fan-out, registry binding and portfolio coverage/watermark/completeness behavior.
+- Schedule Risk was deferred: Safe Phase 15 row adapters and storage alias ownership require separate helper tracing.
+
+The current three read-only endpoint pilots remain intact. Next bounded design/audit target: the legacy global RPC authentication gateway transition, kept separate from any endpoint conversion. No code changed in this screening increment.
