@@ -424,7 +424,7 @@ function getPmsLegacyAuthenticationFailureMessage_(error) {
 }
 
 function getCurrentUserContext_() {
-  const token = String(AUTH_CALL_TOKEN_ || '').trim();
+  const token = String(globalThis.AUTH_CALL_TOKEN_ || '').trim();
   let cacheKey = token ? 'token:' + hashToken_(token) : '';
   if (!token) {
     let activeEmail = '';
@@ -433,18 +433,18 @@ function getCurrentUserContext_() {
     cacheKey = 'google:' + activeEmail;
   }
 
-  if (AUTH_CONTEXT_CACHE_ && AUTH_CONTEXT_CACHE_.key === cacheKey) return AUTH_CONTEXT_CACHE_.value;
+  if (globalThis.AUTH_CONTEXT_CACHE_ && globalThis.AUTH_CONTEXT_CACHE_.key === cacheKey) return globalThis.AUTH_CONTEXT_CACHE_.value;
 
   // Direct nested calls within one execution may already have a branded context.
   const currentRequest = globalThis.getPmsCurrentCentralRequestContext_();
   if (currentRequest) {
     const cachedView = globalThis.createPmsLegacyUserContextView_(currentRequest.authenticatedUserContext);
-    AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: cachedView };
+    globalThis.AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: cachedView };
     return cachedView;
   }
 
   const resolved = getCurrentUserContextUncached_();
-  AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: resolved };
+  globalThis.AUTH_CONTEXT_CACHE_ = { key: cacheKey, value: resolved };
   return resolved;
 }
 
@@ -454,7 +454,7 @@ function getCurrentUserContextUncached_() {
     const centralContext = globalThis.resolveCentralDatabaseContext_();
     const authenticatedUserContext = globalThis.getPmsCentralAuthenticatedUserContext_(
       centralContext,
-      { token: String(AUTH_CALL_TOKEN_ || '').trim() }
+      { token: String(globalThis.AUTH_CALL_TOKEN_ || '').trim() }
     );
     globalThis.setPmsCentralRequestContext_(centralContext, authenticatedUserContext);
     return globalThis.createPmsLegacyUserContextView_(authenticatedUserContext);
@@ -659,8 +659,8 @@ function apiDispatch(functionName, args, token) {
   const name = String(functionName || '');
   const allowed = PMS_API_ALLOWLIST_.indexOf(name) !== -1 || name === 'apiLoginWithPassword' || name === 'apiLoginWithGoogleCredential' || name === 'apiLogout';
   if (!allowed || name === 'apiDispatch') throw new Error('API method is not available.');
-  AUTH_CALL_TOKEN_ = String(token || '');
-  AUTH_CONTEXT_CACHE_ = null;
+  globalThis.AUTH_CALL_TOKEN_ = String(token || '');
+  globalThis.AUTH_CONTEXT_CACHE_ = null;
   clearPmsCentralRequestContext_();
   try {
     if (name !== 'apiLoginWithPassword' && name !== 'apiLoginWithGoogleCredential' && name !== 'apiLogout') {
@@ -670,7 +670,7 @@ function apiDispatch(functionName, args, token) {
     const fn = globalThis[name];
     if (typeof fn !== 'function') throw new Error('API method not found.');
     return serializeApiResponseForClient_(fn.apply(null, Array.isArray(args) ? args : []));
-  } finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; clearPmsCentralRequestContext_(); }
+  } finally { globalThis.AUTH_CALL_TOKEN_ = ''; globalThis.AUTH_CONTEXT_CACHE_ = null; clearPmsCentralRequestContext_(); }
 }
 
 // Guard every callable API function, including calls made directly from a
