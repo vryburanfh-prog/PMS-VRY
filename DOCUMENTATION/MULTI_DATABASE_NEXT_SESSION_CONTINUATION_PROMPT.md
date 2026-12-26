@@ -622,3 +622,20 @@ The Client project selector endpoint `apiGetClientProjectOptions()` now uses the
 - No live Apps Script, browser, Script Properties, Sheets, Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** statically audit one more narrowly bounded read-only service. Trace the exact UI caller, permission/page/action gates, all direct and hidden helper reads, table ownership, response contract and cross-project implications. Do not batch-convert, reroute generic readers globally, change Team Workload identity semantics, or remove the public import-preview alias. Keep zero-cost and branch isolation.
+
+
+## Latest continuation checkpoint — MDB07-07D Progress and Weekly Reports PROJECT read (2026-12-26)
+
+`apiGetProgressAndWeeklyReports(projectId)` has been converted to the trusted request-scoped CENTRAL context and registry-selected PROJECT context. It reads CENTRAL `Projects`; PROJECT `Progress_Updates`, optional `Weekly_Reports`, `Module`, `Activity` and `Task`. Existing Progress.view / WBS_Schedule.view checks, optional Weekly_Reports.view, UI caller, response shape, Project Team Member log filtering and progress calculation behavior are preserved.
+
+The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly into both `buildProjectWbsProgressProjection_()` and `getEffectiveTaskActualProgress_()`, closing the hidden legacy active-workbook progress-evidence fallback. Blank/whitespace Project_ID is rejected before context creation; duplicate CENTRAL Project_ID rows fail closed.
+
+- Source commit: `8e90623100893bdaa589c3c4d5d1342142925609`.
+- Test commit / source-test checkpoint: `cb1bf6c2a230052bdc0d57f2123cb415bdd46272`.
+- New test file: `tests/multi_database_progress_weekly_reports_read_service.test.js` (nine Node test cases).
+- Ten deterministic behavior checks against committed endpoint source passed in an isolated V8 compatibility harness.
+- Checked-in Node tests and native Node runner: NOT RUN. GitHub checkout could not resolve `github.com`; no Actions run was returned.
+- Prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- No Apps Script runtime, browser, live Sheets/Drive/Script Properties, migration, merge, deployment or cutover operation occurred.
+
+**Next bounded action:** statically audit one additional read-only service and trace its full UI caller, permissions, direct/hidden helper reads, storage ownership, and cross-project implications. Select one conversion only if its entire boundary is proven. Do not batch-convert endpoints, redirect generic readers globally, alter Team Workload identity semantics, or remove the public import-preview alias. Keep zero-cost and branch isolation.
