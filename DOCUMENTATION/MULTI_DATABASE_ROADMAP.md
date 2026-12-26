@@ -604,3 +604,12 @@ MDB07-01 adds a pure V9 role-manifest implementation and Node regression specifi
 MDB07 is In Progress — Controlled Source/Mock Implementation. MDB07-01 adds V9 CENTRAL/PROJECT role manifests; all seven checked-in cases passed in an isolated compatibility harness, while native Node execution remains unverified. MDB07-02 adds `PMS_EVENT_SHA256_V1` canonical event-hash helpers, a formal field/serialization decision and eight regression cases; all eight passed in the compatibility harness. Native Node checkout was blocked by outbound GitHub DNS; no Actions were triggered.
 
 The V8 single-workbook schema remains unchanged. No database schema, live Sheets/Drive, runtime, migration, merge, deployment or cutover operations occurred. The event-hash helper is not yet connected to mutation writers, central ingestion or the watermark reader; future paths must reuse the same functions. See `WP-MDB07_IMPLEMENTATION_MATRIX.md` and `WP-MDB07_EVENT_HASH_CANONICALIZATION_DECISION.md`.
+
+
+
+
+## WP-MDB07 checkpoint — MDB07-03 typed contexts — 2026-12-26
+
+Added trusted CENTRAL config lookup, exact role-manifest physical verification, and private branded/frozen/non-enumerable CENTRAL/PROJECT context constructors. Ten checked-in tests passed in isolated compatibility harness. The new central resolver uses only the configured Script Property and has no active-workbook fallback. The Project factory checks ACTIVE/VERIFIED/SUCCEEDED registry, metadata, manifest, spreadsheet ID, terminal provisioning journal and same-project authorization evidence.
+
+The actual Project resolver and endpoint authorization-before-open path remain not started. The Project factory does not prove call ordering; it must only be used by the later private resolver after central authorization/registry validation and exact project open. Native Node/runtime remain untested; no live resources or Actions were used.
