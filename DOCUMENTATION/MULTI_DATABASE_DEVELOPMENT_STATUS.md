@@ -1731,3 +1731,19 @@ Static source/UI audit completed and recorded in `DOCUMENTATION/WP-MDB07_PROJECT
 **Decision:** MDB07-06E is a required, still-unimplemented part of the accepted MDB04/MDB07 scope. The next bounded source increment is MDB07-06E1: pure request normalization and SHA-256 fingerprinting, with no spreadsheet, Drive, Properties or lock side effects. Freeze the business-field allowlist/defaults/type normalization and add deterministic tests first. Subsequent increments cover typed CENTRAL reservation/journal, exact PROJECT initializer/verifier, Drive orchestration/recovery, then API/UI/reload integration. No live operations are authorized.
 
 The initial implementation matrix's ambiguous MDB07-06 and MDB07-07+ rows have been reconciled into completed 06A–06D, open 06E provisioning, completed 07A–07O reads, and remaining 07P+ service triage. No source/test changes or tests were executed in this audit.
+
+ 
+## 39. MDB07-06E1 — Project Register request normalization and fingerprint — 2026-12-26
+
+**Disposition:** Source and regression specification authored; focused source-level checks passed; native Node test suite NOT RUN. MDB07-06E1 remains In Progress pending native test execution and evidence review.
+
+- Source: `SOURCE_CODE/ProjectProvisioningRequest.gs` (source change commit `97f53e105bed15d97677f6fd5a5cc68cae7f5ea4`; current blob `cdeefdd642ca8ee97b97ff68111a3bca5341603f`).
+- Tests: `tests/project_provisioning_request.test.js` (test change commit `ef029b8585c78313039814954d05e3adf028a987`; current blob `b1d61584e0ca5b9daac8cf652cb55a008c1ed2f1`).
+- Frozen request contract: 22 ordered business fields; explicit defaults; strict text/numeric/date/enum validation; version marker `PMS_PROJECT_PROVISIONING_REQUEST_V1`; deterministic canonical JSON; lowercase SHA-256.
+- `Request_Key` is accepted as transport/idempotency metadata but excluded from the business fingerprint. Caller-supplied `Project_ID`, `Project_Database_ID` and `Spreadsheet_ID` are rejected. Actor-derived manager fallback, generated IDs, timestamps, derived progress, and UI-only/unknown fields are excluded or rejected.
+- The pinned base vector is `e746769e5f8c8c5d27ef4e7a0005e69023a3bc507f4e77ec974b98ed8db69964`.
+- Six focused source checks passed in an isolated JavaScript harness: required/default normalization, canonical contract version, lowercase digest shape, Request_Key exclusion, client Project_ID rejection and invalid-date rejection. Source syntax compilation passed; static scan found no calls to SpreadsheetApp, DriveApp, PropertiesService, LockService, CacheService or Session.
+- Eight `node:test` cases are authored, including the pinned vector, property-order stability, Request_Key exclusion, Unicode NFC, forbidden IDs, unknown/derived fields, invalid inputs and SHA-256 format. **The checked-in Node suite has not been executed by a native Node runner.** The six harness checks are not a substitute for the suite.
+- No source API/UI integration, CENTRAL reservation, journal/outbox persistence, Drive/Sheets access, live data/schema changes, migration, deployment, merge or cutover occurred.
+
+**Next permitted action:** run `node --test tests/project_provisioning_request.test.js` in a repository checkout and review the exact E1 source/test diff. Resolve any test failures and record exact evidence. Do not begin MDB07-06E2 reservation/journal writes or any Drive creation until E1 evidence is reviewed. Keep the Project Register API/UI unchanged in E1.
