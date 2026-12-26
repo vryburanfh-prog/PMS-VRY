@@ -721,3 +721,21 @@ The endpoint now passes the PROJECT-local Progress_Updates snapshot explicitly i
 - Checked-in Node test file and native Node runner: NOT RUN. No Actions run was returned. No live Apps Script, browser, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 **Next bounded action:** audit the Executive Dashboard and Team Workload cross-Project aggregations, especially source coverage and employee identity. Do not merge employees by name or assume Employee_ID is globally unique.
+
+
+## Latest continuation checkpoint — MDB07-07J typed context reader Date compatibility (2026-12-26)
+
+`getPmsContextTableRecords_()` in `SOURCE_CODE/MultiDatabaseAuthorization.gs` now formats Date-valued cells to the legacy `yyyy-MM-dd` representation using the Apps Script project time zone. This preserves the serialization behavior of the legacy generic reader for all typed-context endpoints. Non-Date values, blank-row omission, physical row indexes, role ownership and exact header validation remain unchanged.
+
+- Source commit: `cc227ca390180067e64ae645d273aceb95169347`.
+- Test commit / source-test checkpoint: `89580fee41b4a98983ee3edecc6727eabc313771`.
+- New test file: `tests/multi_database_context_reader_date_serialization.test.js` (eight Node test cases).
+- Eight deterministic behavior checks passed against committed reader source in an isolated V8 compatibility harness.
+- Checked-in Node test file and native Node runner: NOT RUN. No Actions run was returned.
+- No Apps Script runtime, browser, live Google resources, migration, merge, deployment or cutover operation occurred.
+
+### Deferred cross-Project dashboards
+
+`WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` records the blockers for `apiGetTeamWorkloadData()` and `apiGetExecutiveDashboardData()`: multi-Project Team_Workload aggregation, unresolved global employee identity, and (for Executive Dashboard) legacy Phase 10/11 active-workbook helper dependencies. Do not merge by Employee_Name or assume Employee_ID is globally unique.
+
+**Next bounded action:** statically audit one remaining read-only service (e.g. Schedule Risk or Cross-Module Work) and trace UI, authorization, source coverage, project contexts and response compatibility before conversion.
