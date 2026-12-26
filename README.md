@@ -25,7 +25,7 @@ Professional Project Management System — repository workspace.
 - **Branch:** `pms-multidb/project-isolated-databases`.
 - **Active package:** WP-MDB07 — Controlled Implementation & Regression.
 - **Latest completed increment:** MDB07-06E1 — request normalization/fingerprint (native Node 8/8 PASS).
-- **Current increment:** MDB07-06E2 — typed CENTRAL reservation and operation-journal primitives (native Node 12/12 PASS; final review pending).
+- **Current increment:** MDB07-06E2 — typed CENTRAL reservation and operation-journal primitives (native Node 14/14 PASS; final review pending).
 - **Tracking authority:** `DOCUMENTATION/MULTI_DATABASE_DEVELOPMENT_STATUS.md`.
 - **Programme controls:** `DOCUMENTATION/MULTI_DATABASE_ROADMAP.md`, `DOCUMENTATION/MULTI_DATABASE_ARCHITECTURE_CHARTER.md`, `DOCUMENTATION/MULTI_DATABASE_SESSION_HANDOFF.md` and `DOCUMENTATION/MULTI_DATABASE_NEXT_SESSION_CONTINUATION_PROMPT.md`.
 
