@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07J 8/8 isolated V8 behavior checks; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07K 13/13 isolated V8 behavior checks; 07J 8/8; 07I 14/14; 07H 12/12; 07G 12/12; 07F 6/6; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -1605,3 +1605,15 @@ Next: audit a remaining multi-Project aggregation and its person identity/source
 ### Deferred cross-Project dashboard audits
 
 `WP-MDB07_CROSS_PROJECT_WORKLOAD_EXECUTIVE_DASHBOARD_AUDIT.md` records why `apiGetTeamWorkloadData()` and `apiGetExecutiveDashboardData()` are not mechanically converted. Both aggregate project-local Team_Workload across visible projects and merge people by `Employee_ID || Employee_Name`; global Employee_ID uniqueness is unproven and Employee_Name is not a safe cross-project identity. Executive Dashboard also uses legacy Phase 11/Phase 10 active-workbook helpers. Keep these deferred until person identity and portfolio source coverage/provenance are resolved.
+
+
+## 150. MDB07-07K — Schedule Risk multi-Project context read — 2026-12-26
+
+- Converted `apiGetScheduleRiskData(activeProjectId, options)` to typed CENTRAL Projects plus per-visible-Project PROJECT reads of Activity, Task, Milestones, Deliverables and Permits.
+- Preserved privileged management, Projects.view and composite source-view gates, assigned/global visibility, activeProjectId focus behavior, lookahead, date-event rules, sorting, counts, digest and response shape.
+- Duplicate CENTRAL Project_ID fails closed; required source resolution/read failures propagate rather than silently omitting risk records.
+- Added thirteen Node test cases; 13/13 deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `38dffc1c0caca8730c9175a4316ce5310d245bac` (source commit `2d6e6d52239567afffde0bdaa3fbc7434077fc10`).
+- Native Node runner was not executed; checkout failed on DNS resolution for `github.com`. No Actions run was returned. The earlier selected 129/129 MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+Next: audit Cross-Module Work separately and preserve its source/response semantics; do not batch-convert related endpoints.
