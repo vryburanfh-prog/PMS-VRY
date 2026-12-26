@@ -169,3 +169,14 @@ Converted the existing `apiGetProjectEmployeeDirectory(projectId)` in `SOURCE_CO
 Six focused tests pass in the compatibility harness. Coverage includes a collision of local Assignment_ID and Employee_ID values across two project contexts, no read on auth/permission failure, rejection of missing Project_ID, ignoring extra client-supplied storage arguments, and no legacy active-workbook/generic table access in the endpoint itself.
 
 The endpoint remains behind the existing legacy RPC authentication pre-check in `apiDispatch` / direct-call wrappers. This is documented as a transitional dependency, not proof that the entire dashboard authentication gateway has moved to the new central context layer. MDB07-05 is a single-service pilot only; no other endpoint or CRUD helper was converted.
+
+
+## 15. MDB07-05B Gantt and baseline read-only pilot — 2026-12-26
+
+Converted `apiGetGanttAndBaselines(projectId)` to the CENTRAL auth + `Gantt_Chart.view` PROJECT context path. CENTRAL `Projects` is the only central table read by the service. PROJECT `Module`, `Activity`, `Task`, `Progress_Updates`, `Schedule_Dependencies` and `Project_Baselines` are read through the verified PROJECT context. Its response keys, progress/dependency projections, baseline ordering and edit/approve display flags are preserved.
+
+A hidden context leak was found and corrected before conversion: `getEffectiveTaskActualProgress_()` calls `hasApprovedProgressEvidenceForTask_()`, which previously called the generic global `getTableRecords_()`. The evidence-row argument is now injected through the helper chain and the WBS projection. Explicit evidence arrays are authoritative; invalid explicit input fails closed; omitted arguments retain legacy behavior for existing unconverted single-workbook callers.
+
+Verification on the active branch: Gantt service 6/6 and progress-evidence context 6/6 pass. The existing focused Gantt assertion in `project_progress_integrity.test.js` was updated and passes 1/1. The complete seven-suite multi-database set passes 58/58 in the isolated compatibility harness.
+
+This remains mocked compatibility evidence only. Native Node, Apps Script runtime, browser, live Sheets/Drive/Script Properties, Actions and deployment were not used. The global `apiDispatch` and direct-call wrappers retain the legacy auth pre-check. No additional endpoint or generic CRUD helper was converted in this increment.
