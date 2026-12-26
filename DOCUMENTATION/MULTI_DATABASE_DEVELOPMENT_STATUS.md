@@ -36,7 +36,7 @@
 | MDB04 — Provisioning Design | Closed / Accepted — Design Complete | Five design artifacts; exact manifests, hashes, verifier, activation and recovery design; owner acceptance 2026-12-25 | Accepted | Do not reopen absent new evidence/change approval |
 | MDB05 — Migration Design | Closed / Accepted — Design Complete (2026-12-25) | Full migration design package, V9/V2 supersession, row-level reconciliation/rollback plan, PPC_HEALTH_V1 policy and formal exit audit; explicit whole-package owner acceptance recorded 2026-12-25 | Accepted | No further MDB05 design work; any execution requires separate explicit authorization |
 | MDB06 — Aggregation & Security | In Progress — Design Only (opened 2026-12-25) | Initial portfolio metric/source matrix, central-first access baseline, fan-out/partial/freshness design controls and initial risk register | Not started | Complete current endpoint/surface reconciliation and close design/exit criteria; no implementation or live tuning |
-| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07E 7/7 isolated V8 behavior checks; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
+| MDB07 — Implementation & Regression | In Progress — Controlled Source/Mock Implementation | MDB07-01–07C bounded source increments; latest 07F 6/6 isolated V8 behavior checks; 07E 7/7; 07D 10/10; 07C 8/8; selected prior baseline 129/129 | Not started | Continue one audited service increment at a time; native Node/runtime gates remain open |
 | MDB08 — Runtime & Acceptance | Not Started | Depends on implementation and test plan | Not started | Requires explicit user authorization |
 
 ## 3. Evidence-based progress rule
@@ -81,6 +81,7 @@ This workstream now has source/mock compatibility evidence. Do not describe it a
 | 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | MDB07-07C Client Project Options behavior checks | 8/8 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `cb1bf6c2a230052bdc0d57f2123cb415bdd46272` | MDB07-07D Progress / Weekly Reports behavior checks | 10/10 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `9fa7a119de42e6500c33d96a21193b6a91d73e75` | MDB07-07E User Administration CENTRAL read behavior checks | 7/7 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
+| 2026-12-26 | `bb698f483a6defddeab5887cefca3ce63dfa5c44` | MDB07-07F Role Access Administration CENTRAL read behavior checks | 6/6 | Isolated V8 compatibility harness against committed endpoint source; checked-in Node test file not run by Node |
 | 2026-12-26 | `7e3e3763bf35af6d1e5b9e033d54ded531f4ac20` | GitHub Actions push runs | No runs returned | Not executed / not evidenced |
 
 Native Node checkout/test execution was blocked because the environment could not resolve `github.com`. No Apps Script runtime, browser, live Sheets/Drive/Script Properties, permission, migration, trigger, email, merge, deployment or cutover operation was performed.
@@ -89,10 +90,10 @@ Native Node checkout/test execution was blocked because the environment could no
 
 - WP-MDB01–WP-MDB06 are Closed / Accepted design packages.
 - WP-MDB07 remains In Progress — Controlled Source/Mock Implementation. MDB07-01–MDB07-04 foundational increments, MDB07-06 gateway/auth increments, MDB07-07A bootstrap CENTRAL reads, MDB07-07B project reference names and MDB07-07C Client project options are recorded in the implementation matrix.
-- MDB07-07C is limited to one CENTRAL-owned `Projects` read for the Client project selector. MDB07-07D is a single-Project Progress/Weekly Reports read using CENTRAL `Projects` plus PROJECT-owned progress/WBS tables. MDB07-07E is a CENTRAL-only User Administration read of `Auth_Credentials`, `Project_Assignments` and `Users`. All use typed contexts; 07D passes PROJECT-local progress evidence explicitly into the calculation helpers.
+- MDB07-07C is limited to one CENTRAL-owned `Projects` read for the Client project selector. MDB07-07D is a single-Project Progress/Weekly Reports read using CENTRAL `Projects` plus PROJECT-owned progress/WBS tables. MDB07-07E is a CENTRAL-only User Administration read of `Auth_Credentials`, `Project_Assignments` and `Users`; MDB07-07F is a CENTRAL-only Role Access read of `Role_Permissions` and `Users`. All use typed contexts; 07D passes PROJECT-local progress evidence explicitly into the calculation helpers.
 - The public non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` alias remains unchanged pending external compatibility confirmation.
 - Cross-project Team Workload remains blocked because global Employee_ID uniqueness/stability is NOT PROVEN; never merge by Employee_Name.
-- The remaining domain endpoint set is not bulk-converted. Each next service requires a separate static source/helper/UI/permission/storage audit before selection.
+- The remaining domain endpoint set is not bulk-converted. Each next service requires a separate static source/helper/UI/permission/storage audit before selection. `apiGetAlertThresholdsData()` is specifically deferred: it is multi-project, reads project-local Team_Workload through legacy active-workbook helpers and merges people by Employee_ID or Employee_Name; the global identity contract remains unproven.
 - Native Node test execution, deployed Apps Script runtime, browser, live Sheets/Drive/Script Properties, Actions, migration, merge, deployment and cutover remain unperformed or separately gated.
 
 ## 8. Next action
@@ -1537,3 +1538,18 @@ Next: statically audit one bounded read-only service before selecting another co
 - No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
 
 Next: statically audit one bounded read-only service before another conversion; do not batch-convert endpoints or redirect generic readers globally.
+
+
+## 145. MDB07-07F — Role Access Administration CENTRAL reads — 2026-12-26
+
+- Converted `apiGetRoleAccessAdminData(projectId)` to read `Role_Permissions` and `Users` through the request-scoped CENTRAL context. The existing Projects.view gate remains first.
+- Preserved Administrator/global-viewer behavior, non-Administrator empty privileged arrays, sensitive-field redaction, current-user/role metadata, response contract and UI caller.
+- Added six checked-in Node test cases. Six deterministic behavior checks passed against committed endpoint source in an isolated V8 compatibility harness at `bb698f483a6defddeab5887cefca3ce63dfa5c44`.
+- Native Node test runner was not executed; checkout failed on DNS resolution for `github.com`. No Actions run was returned. The prior 129/129 selected MDB07 baseline was not rerun cumulatively.
+- No live Apps Script, browser, Script Properties, Sheets/Drive, migration, merge, deployment or cutover operation occurred.
+
+### Deferred Alert Thresholds candidate
+
+`apiGetAlertThresholdsData()` was audited but not converted. It aggregates multiple visible projects; reads PROJECT-owned Team_Workload via the legacy active workbook; groups employees by `Employee_ID || Employee_Name`; and uses mutation-lock-wrapped legacy reads for Financial_Monitoring / Procurement_Logistics. The accepted global identity contract remains unresolved. See `WP-MDB07_ALERT_THRESHOLDS_PORTFOLIO_READ_AUDIT.md`. No source change was made.
+
+Next: select another bounded CENTRAL-only or single-Project read after a full dependency audit. Do not treat Alert Thresholds as a single-project endpoint or merge by name.
