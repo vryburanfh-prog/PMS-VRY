@@ -150,13 +150,13 @@ const EXPECTED_GROUPS = {
     'apiGenerateClientPresentation', 'apiGetAlertThresholdsData', 'apiGetCrossModuleWorkData',
     'apiGetEscalationsData', 'apiGetExecutiveDashboardData', 'apiGetPortfolioData',
     'apiGetPresentationScopeOptions', 'apiGetProgressAndWeeklyReports',
-    'apiGetProjectOverviewData', 'apiGetProjectReferenceNames', 'apiGetScheduleRiskData',
+    'apiGetProjectOverviewData', 'apiGetScheduleRiskData',
     'apiGetSnapshotsAndTemplatesData', 'apiUpsertEscalationItem'
   ],
   'auth-only': ['apiGetBootstrapData', 'apiGetSessionContext'],
   'PROJECT resolver': [
     'apiGetGanttAndBaselines', 'apiGetProjectEmployeeDirectory',
-    'apiGetProjectRegisterData', 'apiGetProjectWbsAndSchedule'
+    'apiGetProjectRegisterData', 'apiGetProjectReferenceNames', 'apiGetProjectWbsAndSchedule'
   ],
   'login exception': ['apiLoginWithGoogleCredential']
 };
