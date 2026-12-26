@@ -1174,3 +1174,14 @@ The bootstrap API now reads CENTRAL `System_Settings`, `Users`, `Project_Assignm
 Focused verification: bootstrap 5/5; User Admin path 4/4; authorization 21/21; allowlist audit 8/8. Changed source/test syntax checks pass. The cumulative selected MDB07 baseline is 123/123 across 16 compatibility suites. Native Node, Apps Script runtime, browser, live Google resources and Actions remain untested.
 
 Open item: the public non-allowlisted `apiPreviewDatabaseImportFromGoogleSheet` alias has no UI caller but delegates to the Administrator-gated allowlisted restore-preview method. Keep it unchanged until compatibility with any external callers is confirmed. Next work should be a source-only dependency audit of another read-only project service; do not remove the alias or redirect generic table readers.
+
+
+## 54. MDB07-07B Project Reference Names read-only pilot — 2026-12-26
+
+Read `WP-MDB07_REFERENCE_NAMES_READ_ONLY_ENDPOINT_PILOT_DECISION.md`.
+
+`apiGetProjectReferenceNames(projectId)` now uses the CENTRAL request context, requires `Team_Workload.view`, then resolves a server-selected PROJECT context through `WBS_Schedule.view`. It reads CENTRAL Projects and PROJECT Module/Activity/Task/Team_Workload. The existing details-modal caller and response contract are unchanged. The employee map is project-local, with no cross-project name/ID aggregation.
+
+Focused tests pass 6/6; the allowlist regression passes 8/8 with the endpoint reclassified as a PROJECT resolver. Cumulative selected MDB07 suite total: 129/129 across 17 suites. Mock-only; native Node, deployed Apps Script, browser, live Google resources and Actions remain untested.
+
+Next candidate should be statically audited before conversion. Keep Team Workload aggregation blocked by the global person-identity decision and keep the public import-preview alias unchanged pending external compatibility confirmation.
