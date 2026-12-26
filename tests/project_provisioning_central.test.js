@@ -201,6 +201,11 @@ test('Project write failure preserves prior journal evidence and stops subsequen
   assert.equal(h.rows('Project_Assignments').length, 0);
   assert.equal(h.rows('Project_Database_Registry').length, 0);
   assert.equal(h.isLocked(), false);
+  const retry = h.sandbox.reservePmsProjectProvisioningCentral_(h.centralContext, USER, BASE);
+  assert.equal(retry.outcome, 'EXISTING');
+  assert.equal(retry.lastCompletedStep, 'CENTRAL_RESERVATION_STARTED');
+  assert.equal(retry.lifecycleState, 'UNKNOWN');
+  assert.equal(h.rows('Database_Operation_Journal').length, 2);
 });
 
 test('registry write failure leaves a visible partial reservation and does not activate', () => {
@@ -246,6 +251,25 @@ test('derived summary fields remain unavailable before a verified PROJECT projec
   assert.equal(project.Summary_As_Of, '');
   assert.equal(project.Summary_Source_Watermark, '');
   assert.equal(project.Summary_Calculation_Version, '');
+});
+
+test('existing journal sequence gaps or identity conflicts fail closed', () => {
+  const h = loadHarness();
+  h.sandbox.reservePmsProjectProvisioningCentral_(h.centralContext, USER, BASE);
+  const journal = h.sheets.get('Database_Operation_Journal')._rows;
+  journal.splice(3, 1);
+  assert.throws(() => h.sandbox.reservePmsProjectProvisioningCentral_(h.centralContext, USER, BASE),
+    /PROJECT_PROVISIONING_JOURNAL_SEQUENCE_GAP/);
+});
+
+test('non-string or malformed Request_Key is rejected before any write', () => {
+  const h = loadHarness();
+  for (const key of [123, null, 'short', 'request key with spaces']) {
+    assert.throws(() => h.sandbox.reservePmsProjectProvisioningCentral_(
+      h.centralContext, USER, Object.assign({}, BASE, { Request_Key: key })),
+    /PROJECT_PROVISIONING_REQUEST_KEY_INVALID/);
+  }
+  assert.equal(h.rows('Database_Operation_Journal').length, 0);
 });
 
 test('module does not call Drive, open PROJECT files or use active-spreadsheet fallback', () => {
