@@ -1,0 +1,62 @@
+# WP-MDB07 — Controlled Implementation Matrix
+
+**Status:** In Progress — Controlled Source/Mock Implementation  
+**Opened:** 2026-12-26  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-multidb/project-isolated-databases`  
+**Authority:** Accepted MDB02–MDB06 designs and `WP-MDB07_SCOPE_AND_EXIT_AUDIT.md`
+
+## 1. Implementation rules
+
+- One bounded increment at a time; each change must map to an accepted design decision and have focused regression assertions.
+- Use the accepted V9 role contracts, not the historical MDB04 V1 manifest.
+- Preserve legacy V8 source schema until the role-specific path is fully adopted and compatibility impact is addressed.
+- Authorize centrally before any PROJECT registry-detail lookup or database open; no active-spreadsheet fallback and no client-selected storage ID.
+- No global mutable current-database context. Context is server-created, immutable per operation and passed explicitly.
+- No cross-project employee merge by Employee_Name. No presentation-specific active target tables/routes. No per-project digest triggers.
+- Zero-cost only. No live Sheets/Drive operations, actual trigger/email/snapshot/ledger side effects, deployment, merge, migration or cutover.
+
+## 2. Increment register
+
+| Increment | Scope | Planned source/test artifacts | Status | Evidence / limitations |
+|---|---|---|---|---|
+| MDB07-01 | Pure V9 CENTRAL/PROJECT role manifests, V2 SHA-256 and fail-closed validation | `SOURCE_CODE/MultiDatabaseManifest.gs`; `tests/multi_database_manifest.test.js` | In Progress | Canonical V2 totals/hashes reconstructed from accepted V8/V9 contracts; tests authored, not yet executed. |
+| MDB07-02 | Define deterministic immutable Event_Hash serialization and SHA-256 writer/reader test vectors | Event/outbox helper + dedicated test | Not Started | Must align mutation event envelope and OUTBOX_WM_V1; no claim of hash verification until writer and reader use same versioned canonicalizer. |
+| MDB07-03 | Trusted central config and immutable typed context primitives | New narrowly scoped infrastructure module + tests | Not Started | No storage access in the manifest increment. |
+| MDB07-04 | Central authentication/assignment/registry/journal/metadata gate and exact project resolver | Security/context layer + negative tests | Not Started | Must assert no PROJECT open on denied, stale, duplicate, incomplete or incompatible bindings. |
+| MDB07-05 | First read-only service conversion | Selected source service + two-project collision/isolation tests | Not Started | No write path until access and source snapshot contract passes. |
+| MDB07-06 | Idempotent provisioning/outbox/journal foundation | Provisioning and mutation infrastructure + failure-injection tests | Not Started | Drive/Sheets mocks only; no live resource creation. |
+| MDB07-07+ | Remaining endpoint conversion and aggregation/service graph | Mapped source groups + regression coverage | Not Started | Track each MDB03 finding to concrete implementation/test evidence. |
+
+## 3. First increment — MDB07-01 role-manifest contract
+
+### 3.1 Accepted target
+
+| Role | Contract | Tabs | Headers | Expected SHA-256 |
+|---|---|---:|---:|---|
+| CENTRAL | `PMS_CENTRAL_V2` / V9 | 15 | 222 | `e9dc0ad81c35d6c17e650172b5788f05bc5690e06e4d789207429b258e5832f7` |
+| PROJECT | `PMS_PROJECT_V2` / V9 | 21 | 373 | `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51` |
+
+Canonical hash input is ordered UTF-8 JSON with property order `schemaFamily`, `databaseRole`, `contractVersion`, `tabs`; each tab property order is `name`, `headers`, `required`. Every target role tab is required. SHA-256 bytes are rendered as lowercase hexadecimal. No IDs, timestamps, row data or actor values enter the hash.
+
+### 3.2 Explicit role boundaries
+
+- CENTRAL owns portfolio identity, authentication/permissions/assignments, registry, operation journal, central audit, PORTFOLIO-scope escalations/snapshots, dispatches and digest configuration.
+- PROJECT owns project execution and project-scope operational rows plus local metadata/outbox.
+- `Projects`, `Audit_Logs` and CENTRAL `PMO_Snapshots` receive only the accepted CENTRAL V2 extensions.
+- PROJECT `PMO_Snapshots` retains the exact V8 14-field local record structure.
+- `Client_Presentations` and `Client_Presentation_Publications` are absent from both active V2 manifests. The Client role itself remains unchanged.
+- Roles and `Import_Export_History` are not placed in either active role manifest.
+
+## 4. Known test baseline drift
+
+The current V8 source reports 30 tabs / 469 header positions. Existing `tests/database_schema.test.js` and `tests/api_dispatch_contract.test.js` contain V7/462 assertions. They are not evidence of the V9 role contracts and are not modified in MDB07-01. Reconcile them in a separate targeted test-contract change before using them as release evidence.
+
+## 5. Evidence status and next actions
+
+- Static source inventory: reviewed.
+- V2 manifest counts/hashes: independently reconstructed and matched to accepted MDB05 values.
+- New regression test source: authored; execution NOT RUN.
+- GitHub Actions: not triggered.
+- Apps Script runtime, browser, live Sheets/Drive and quota behavior: NOT TESTED.
+- Next: review exact source/test diff, commit MDB07-01, then move only to the next bounded increment after the manifest test can be executed at an identified repository head.
