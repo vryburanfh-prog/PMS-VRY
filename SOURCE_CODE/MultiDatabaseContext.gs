@@ -10,6 +10,7 @@
 var PMS_CENTRAL_SPREADSHEET_ID_PROPERTY_ = 'PMS_CENTRAL_SPREADSHEET_ID';
 var PMS_CENTRAL_CONFIGURATION_VERSION_ = 'PMS_CENTRAL_CONFIG_V1';
 var PMS_DATABASE_CONTEXT_BRAND_ = {};
+var PMS_PROJECT_AUTHORIZATION_BRAND_ = {};
 
 function readConfiguredPmsCentralSpreadsheetId_() {
   var properties;
@@ -150,13 +151,7 @@ function createPmsProjectDatabaseContext_(descriptor) {
     throw new Error('PROJECT_RESOLUTION_DESCRIPTOR_REQUIRED');
   }
   var centralContext = assertPmsDatabaseContext_(descriptor.centralContext, 'CENTRAL');
-  var authorization = descriptor.authorizationEvidence || {};
-  if (authorization.authenticated !== true ||
-      authorization.permissionGranted !== true ||
-      String(authorization.projectId || '') !== String(descriptor.projectId || '') ||
-      !String(authorization.action || '').trim()) {
-    throw new Error('PROJECT_AUTHORIZATION_EVIDENCE_REQUIRED');
-  }
+  var authorization = assertPmsProjectAuthorizationEvidence_(descriptor.authorizationEvidence, descriptor.projectId);
 
   var registry = descriptor.registryRecord || {};
   var metadata = descriptor.metadataRecord || {};
