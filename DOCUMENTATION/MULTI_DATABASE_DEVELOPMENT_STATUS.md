@@ -4,7 +4,7 @@
 > **Source baseline synchronization — 2026-12-24:** At the owner's explicit direction, the application source snapshot from `pms-modernization/workspace-actions-and-compact-forms` was copied into this branch before the WP-MDB01 audit. Source sync commit: `d6ca91ceec4d8d233280eeb6ecc57335628c3cf9`. It added 11 source files and updated 6 existing files under `SOURCE_CODE/`; the three other shared source files were already identical. No tests were run as part of the copy. This is a baseline synchronization only, not multi-database implementation, and does not authorize live Sheets changes, migration, merge or deployment. The charter's earlier prohibition on source edits is superseded only for this owner-directed baseline sync. From this synchronized baseline onward, WP-MDB01 remains read-only: do not edit application source, tests, schemas or live spreadsheets during the audit. Record and investigate any findings without implementing fixes.
 
 
-**Last updated:** 2026-12-26  
+**Last updated:** 2026-12-27  
 **Branch:** `pms-multidb/project-isolated-databases`  
 **Programme:** One portfolio / independent project databases  
 **Current overall status:** WP-MDB01–WP-MDB06 CLOSED / ACCEPTED (DESIGN); WP-MDB07 IN PROGRESS — CONTROLLED SOURCE/MOCK IMPLEMENTATION
@@ -100,7 +100,7 @@ Native Node checkout/test execution was blocked because the environment could no
 
 ## 8. Next action
 
-Perform a static dependency audit of one narrowly bounded read-only service, including its UI caller, page/module/action gates, all direct and hidden helper reads, and exact table ownership. Select a conversion only if its full storage and permission boundary is demonstrably bounded. Do not batch-convert endpoints, change generic readers globally, remove the public import-preview alias, or weaken the Team Workload identity blocker. Keep all work on `pms-multidb/project-isolated-databases`; zero-cost only; no live operations, migration, merge or deployment.
+Continue MDB07-06E3 only: implement the exact PROJECT V2 initializer and independent read-only verifier under `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`. Keep the factory-authentic descriptor boundary, blank-workbook-only precondition, 21-tab/373-header contract, one metadata row, append-only journal steps 9–11, and no-repair/no-activation verifier rule. Keep Drive creation/placement orchestration in E4 and public API/UI/reload integration in E5. Run native Node failure-injection tests against exact committed source/test blobs before closing E3. Do not perform live Drive/Sheets operations, migration, merge, deployment or cutover.
 
 ## 9. Mandatory final programme validation gate
 
@@ -1860,3 +1860,18 @@ This correction supersedes the earlier E2 note's source/test blob hashes. E2 rem
 Created `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`. It freezes the E3 implementation boundary against PROJECT V2 (V9 / PMS_PROJECT_V2 / 21 tabs / 373 headers / accepted hash), the 10-field metadata provenance row, MDB03 DR-02/DR-06 factory-authentic descriptor rules, blank-workbook preconditions, exact ordered initializer/read-back, independent read-only verifier, journal steps 9–11 and minimum Node failure-injection coverage.
 
 The older V1/V8/22-tab initializer wording is historical for active target implementation; E3 must follow the accepted V2 role manifest. E3 is design/source audit only at this checkpoint. No E3 source, Drive, Spreadsheet, deployment or live resource change has occurred.
+
+
+## 40. Branch-wide documentation and monitoring reconciliation — 2026-12-27
+
+**Review scope:** active isolated branch root README, documentation index, Multi-Database development status, roadmap, architecture charter, session handoff, continuation prompt, WP-MDB07 E3 audit, PROJECT V2 role manifest, MDB03 context/authorization source and MDB07 E1/E2 provisioning source/test records.
+
+- Confirmed active branch: `pms-multidb/project-isolated-databases`; the branch README identifies MDB07-06E3 as the current increment. No alternate branch was created or used.
+- Confirmed the active target is PROJECT V2: V9 / `PMS_PROJECT_V2` / 21 tabs / 373 ordered headers / manifest hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. Earlier V1/V8/22-tab/386-header initializer text in historical MDB04 records is superseded for active MDB07 implementation; do not copy it into E3 source.
+- Confirmed E1 and E2 source/test blobs and recorded native Node evidence: E1 8/8; E2 14/14; combined E1/E2 22/22 on Node v22.16.0. The 139 MDB07-07C–07O checks are isolated V8/mock behavior checks, not a cumulative native Node run.
+- Confirmed E3 source and test files do not yet exist on the branch. The E3 audit is a contract/source-boundary audit only; implementation and E3 test execution have not occurred.
+- Found session handoff and continuation prompt still stopped at E2; they are now synchronized to the E3 audit checkpoint and bounded next action. Roadmap/status now point to E3 implementation as the next increment. Root README and documentation index already identified E3 and were not needlessly rewritten.
+- A native checkout attempt in this session failed because the execution environment could not resolve `github.com`. No Node suite was run in this session, and no new test result is claimed. This does not invalidate the previously recorded E1/E2 runs; exact-head E3 testing remains mandatory after implementation.
+- No source, test, schema, live Sheets/Drive, Script Properties, permissions, migration, deployment, merge or cutover changes were made in this reconciliation.
+
+**Disposition:** documentation and monitoring checkpoint reconciled. MDB07 remains In Progress; E3 is the next bounded source/mock increment, not complete. MDB08 and PG-01 remain separately gated.
