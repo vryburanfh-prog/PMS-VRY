@@ -1576,7 +1576,7 @@ E1 native Node: 8/8; E2 native Node: 14/14; combined E1/E2: 22/22 on Node v22.16
 
 E3 source/mock implementation now exists:
 - `SOURCE_CODE/ProjectProvisioningProject.gs` — blob `c4c3e0fea663a1f83feed8a1e237be400811476a`.
-- `tests/project_provisioning_project.test.js` — blob `72ba20239cb780a8d7f31d8215f60934cb770344`.
+- `tests/project_provisioning_project.test.js` — blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`.
 - Local Node.js v22.16.0 result: 10/10 pass, 0 failed, 0 skipped using mocked Apps Script/Drive/CENTRAL services and a synthetic PROJECT V2 manifest fixture.
 
 The E3 code is private and not integrated into `apiCreateProject`. It requires CENTRAL registry `INITIALIZING`, `Verification_Status=PENDING`, `Last_Operation_Status=IN_PROGRESS`, and completed journal steps 1–8. It verifies the Drive file name `PMS-VRY-PROJECT-DB__<Project_ID>__<Project_Database_ID>__<Operation_ID>`, Google Sheets MIME type, configured folder and a JSON description marker with `markerVersion:1`, Project_ID, Project_Database_ID, Operation_ID, Schema_Family=V9, Schema_Contract_Version=PMS_PROJECT_V2 and the accepted manifest hash. E4 must write that exact marker and must not call E3 before step 8.
