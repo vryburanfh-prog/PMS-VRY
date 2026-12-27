@@ -1884,3 +1884,8 @@ Added `SOURCE_CODE/ProjectProvisioningProject.gs` (blob `c4c3e0fea663a1f83feed8a
 **Local Node evidence:** Node.js v22.16.0, `node --test tests/project_provisioning_project.test.js`: 13 passed, 0 failed, 0 skipped. This is a local isolated mock harness with Apps Script/Drive/CENTRAL service stubs and a synthetic 21-tab/373-header manifest fixture. It verifies descriptor authenticity, initializer shape, nonblank refusal, folder/MIME/marker failures, stale CENTRAL state, repeat-call blocking, verifier read-only behavior and no Drive create/active-spreadsheet fallback. It does **not** yet execute the real `MultiDatabaseManifest.gs` loader or the full repository E1/E2 suite. A branch checkout remains blocked by DNS resolution for github.com; exact-branch-head rerun and integration remain pending.
 
 **E3 remains In Progress.** It is not wired into `apiCreateProject`; E4 must own Drive creation/placement/reconciliation and invoke the private descriptor/initializer only after steps 6–8 are complete. E5 owns public API/UI/reload integration. No live Sheets/Drive/Script Properties, migration, merge, deployment or cutover was performed.
+
+
+## API/push-boundary review — 2026-12-27
+
+Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initializer/verifier functions are added to `PMS_API_ALLOWLIST_`; all E3 entry points remain underscore-private. `SOURCE_CODE/README.md` confirms the Apps Script push workflow copies all `.gs` and `.html` source files, so the new module is included in the source transfer set. No endpoint was added or wired to `apiCreateProject`. GitHub returned no push workflow runs for the latest documentation checkpoint. This is a static allowlist/source-push review only; no deployment or runtime test occurred.
