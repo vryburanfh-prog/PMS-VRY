@@ -118,6 +118,9 @@ function assertPmsProjectProvisioningProjectDriveEvidence_(registry, operation, 
 function createPmsProjectProvisioningProjectDescriptor_(centralContext, authenticatedUserContext, operationId) {
   var central = assertPmsDatabaseContext_(centralContext, 'CENTRAL');
   var actor = assertPmsAuthenticatedUserContext_(authenticatedUserContext);
+  if (!actor.isAdmin && !(actor.permissions && actor.permissions.Projects && actor.permissions.Projects.create === true)) {
+    throw new Error('PROJECT_PROVISIONING_CREATE_PERMISSION_DENIED');
+  }
   var opId = String(operationId || '').trim();
   if (!opId) throw new Error('PROJECT_PROVISIONING_OPERATION_REQUIRED');
   var manifest = getPmsDatabaseRoleManifest_('PROJECT');
