@@ -1570,3 +1570,17 @@ The isolated branch-wide documentation review confirmed the active branch and cu
 E1 native Node: 8/8; E2 native Node: 14/14; combined E1/E2: 22/22 on Node v22.16.0. The 139 MDB07-07C–07O checks remain isolated V8/mock checks, not a cumulative native Node suite. No E3 tests have run. This session's repository checkout attempt was blocked by DNS resolution failure for github.com; no new test evidence is claimed.
 
 **Next:** implement only MDB07-06E3 per `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`: trusted server-created descriptor, blank-workbook precondition, exact PROJECT V2 tab/header initialization, one metadata row, flush/read-back, journal steps 9–11 and independent read-only verifier. Keep E4 Drive create/place/recovery and E5 API/UI/reload integration separate. Run native Node failure-injection tests against exact source/test blobs before E3 closure. No live Sheets/Drive operations, migration, merge, deployment or cutover.
+
+
+## 2026-12-27 — MDB07-06E3 implementation handoff
+
+E3 source/mock implementation now exists:
+- `SOURCE_CODE/ProjectProvisioningProject.gs` — blob `c4c3e0fea663a1f83feed8a1e237be400811476a`.
+- `tests/project_provisioning_project.test.js` — blob `72ba20239cb780a8d7f31d8215f60934cb770344`.
+- Local Node.js v22.16.0 result: 10/10 pass, 0 failed, 0 skipped using mocked Apps Script/Drive/CENTRAL services and a synthetic PROJECT V2 manifest fixture.
+
+The E3 code is private and not integrated into `apiCreateProject`. It requires CENTRAL registry `INITIALIZING`, `Verification_Status=PENDING`, `Last_Operation_Status=IN_PROGRESS`, and completed journal steps 1–8. It verifies the Drive file name `PMS-VRY-PROJECT-DB__<Project_ID>__<Project_Database_ID>__<Operation_ID>`, Google Sheets MIME type, configured folder and a JSON description marker with `markerVersion:1`, Project_ID, Project_Database_ID, Operation_ID, Schema_Family=V9, Schema_Contract_Version=PMS_PROJECT_V2 and the accepted manifest hash. E4 must write that exact marker and must not call E3 before step 8.
+
+E3 writes the exact live PROJECT manifest supplied by `getPmsDatabaseRoleManifest_('PROJECT')`; the current local Node test uses a synthetic manifest fixture and does not yet exercise the real manifest loader or all E1/E2 dependencies. The branch checkout still fails due github.com DNS resolution, so exact-head integrated rerun is outstanding. Do not claim E3 closed. No live resource operation occurred.
+
+**Next:** exact branch-head checkout/test rerun; integrate real manifest/context modules in tests; add write/flush/read-back failure injection; review API allowlist and source-push inclusion. Keep E4 Drive orchestration and E5 API/UI separate.
