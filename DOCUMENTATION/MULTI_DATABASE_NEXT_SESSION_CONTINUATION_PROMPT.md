@@ -1011,3 +1011,18 @@ This correction supersedes the earlier E2 note's source/test blob hashes. E2 rem
 - Source is not integrated into `apiCreateProject`. No live CENTRAL workbook, Drive resource or PROJECT workbook was opened or modified.
 
 **Next active increment: MDB07-06E3 — PROJECT initializer and read-only verifier.** First audit the exact PROJECT V2 manifest, metadata row contract, trusted server-created descriptor boundary, safe blank-template handling, ordered header creation/read-back, and verifier no-repair rule. Keep Drive creation and orchestration in E4, not E3. No live resource creation or deployment.
+
+
+## 2026-12-27 — exact continuation checkpoint
+
+Repository: `vryburanfh-prog/PMS-VRY`  
+Branch: `pms-multidb/project-isolated-databases`  
+Active WP: MDB07 — Controlled Implementation & Regression  
+Current increment: MDB07-06E3 — PROJECT initializer and read-only verifier  
+Audit: `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`
+
+Before coding, preserve the accepted PROJECT V2 contract: V9, `PMS_PROJECT_V2`, 21 required tabs, 373 ordered headers, hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`; one 10-field `Project_Database_Metadata` row; header-only business tabs and outbox; journal steps 9–11. The descriptor must be factory-authentic and bound to fresh CENTRAL Project/assignment/registry/journal evidence plus the exact server-created Spreadsheet/Drive identity. The initializer may operate only on the exact verified blank workbook and must fail closed without deleting, clearing, repairing, replacing or overwriting unexpected content. The verifier is independent and read-only; it cannot activate the registry.
+
+E1/E2 native Node evidence remains 8/8 and 14/14 (combined 22/22) on Node v22.16.0. The 139 07C–07O behavior checks are isolated V8/mock checks. E3 source/tests do not yet exist and have no test evidence. A checkout attempt in the 2026-12-27 session failed because github.com DNS resolution was unavailable; retry checkout when the environment permits before native Node execution.
+
+**Execution order:** (1) implement E3 source in a dedicated provisioning module; (2) add focused Node tests for descriptor forgery, wrong identity/role/manifest, nonblank/extra sheet, exact headers/order, metadata cardinality, flush/read-back failure, journal ordering, verifier read-only behavior and repeated invocation; (3) run native Node tests and exact-head regressions; (4) review source/test diffs and update status, handoff, continuation and audit; (5) only then close E3. Keep E4 Drive orchestration and E5 public API/UI integration separate. No live resource operations, migration, merge, deployment or cutover.
