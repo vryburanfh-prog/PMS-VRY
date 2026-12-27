@@ -273,6 +273,29 @@ function assertPmsProjectProvisioningProjectDescriptor_(descriptor) {
       throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_JOURNAL_STATE_INVALID');
     }
   });
+  var project = getPmsProjectProvisioningProjectUniqueRow_(
+    getPmsContextTableRecords_(central, 'Projects'),
+    function(row) { return String(row.Project_ID || '').trim() === descriptor.operation.projectId; },
+    'PROJECT_PROVISIONING_PROJECT_RECORD_MISSING_OR_DUPLICATE'
+  );
+  var assignment = getPmsProjectProvisioningProjectUniqueRow_(
+    getPmsContextTableRecords_(central, 'Project_Assignments'),
+    function(row) {
+      return String(row.Project_ID || '').trim() === descriptor.operation.projectId &&
+        String(row.User_ID || '').trim() === descriptor.operation.actorUserId &&
+        String(row.Assignment_Status || '').trim().toLowerCase() === 'active' &&
+        String(row.Is_Active || '').trim().toUpperCase() === 'TRUE';
+    }, 'PROJECT_PROVISIONING_CREATOR_ASSIGNMENT_MISSING_OR_DUPLICATE'
+  );
+  if (String(project.Created_At || '') !== String(descriptor.project.Created_At || '') ||
+      String(assignment.User_Email || '').trim().toLowerCase() !== descriptor.operation.actorEmail) {
+    throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_ACTOR_OR_PROJECT_CHANGED');
+  }
+  var driveEvidence = assertPmsProjectProvisioningProjectDriveEvidence_(registry, descriptor.operation, descriptor.manifest);
+  if (driveEvidence.folderConfigVersion !== descriptor.folderConfigVersion ||
+      driveEvidence.effectiveEmail !== descriptor.effectiveEmail) {
+    throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_DRIVE_CONFIGURATION_CHANGED');
+  }
   if (!descriptor.spreadsheet || descriptor.spreadsheet.getId() !== descriptor.registry.Spreadsheet_ID ||
       descriptor.driveFile.getId() !== descriptor.registry.Spreadsheet_ID) {
     throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_RESOURCE_MISMATCH');
