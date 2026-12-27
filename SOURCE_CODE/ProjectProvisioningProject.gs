@@ -324,49 +324,54 @@ function getPmsProjectProvisioningProjectSheetDataState_(sheet) {
 }
 
 function appendPmsProjectProvisioningProjectJournalStep_(descriptor, stepName, sequence, evidenceReference) {
-  var central = descriptor.centralContext;
-  var operation = descriptor.operation;
-  var rows = getPmsContextTableRecords_(central, 'Database_Operation_Journal');
-  if (rows.some(function(row) {
-    return String(row.Operation_ID || '').trim() === operation.operationId &&
-      Number(row.Step_Sequence) === sequence;
-  })) throw new Error('PROJECT_PROVISIONING_JOURNAL_SEQUENCE_DUPLICATE');
-  var previous = rows.filter(function(row) {
-    return String(row.Operation_ID || '').trim() === operation.operationId;
-  }).sort(function(a, b) { return Number(b.Step_Sequence) - Number(a.Step_Sequence); })[0];
-  if (!previous || Number(previous.Step_Sequence) !== sequence - 1) {
-    throw new Error('PROJECT_PROVISIONING_JOURNAL_SEQUENCE_GAP');
+  if (typeof withPmsProjectProvisioningCentralLock_ !== 'function') {
+    throw new Error('PROJECT_PROVISIONING_CENTRAL_LOCK_UNAVAILABLE');
   }
-  var timestamp = new Date().toISOString();
-  var record = {
-    Journal_Entry_ID: 'JRN-' + Utilities.getUuid(), Operation_ID: operation.operationId,
-    Step_Sequence: sequence, Request_Key: operation.requestKey,
-    Request_Fingerprint: operation.fingerprint,
-    Operation_Type: PMS_PROJECT_PROVISIONING_PROJECT_OPERATION_TYPE_,
-    Project_ID: operation.projectId, Project_Database_ID: operation.projectDatabaseId,
-    Spreadsheet_ID: String(descriptor.registry.Spreadsheet_ID), Step_Name: stepName,
-    Step_Status: 'COMPLETED', Attempt_Number: 1, Actor_User_ID: operation.actorUserId,
-    Actor_Email: operation.actorEmail, Started_At: timestamp, Completed_At: timestamp,
-    Correlation_ID: operation.operationId, Result_Code: 'OK', Error_Code: '',
-    Error_Message_Redacted: '', Evidence_Reference: String(evidenceReference || ''),
-    Reconciliation_Status: 'NOT_REQUIRED', Reconciled_By: '', Reconciled_At: ''
-  };
-  var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
-  var tab = manifest.tabs.filter(function(item) { return item.name === 'Database_Operation_Journal'; })[0];
-  var sheet = central.spreadsheet.getSheetByName('Database_Operation_Journal');
-  if (!sheet || !tab) throw new Error('PROJECT_PROVISIONING_JOURNAL_UNAVAILABLE');
-  var values = tab.headers.map(function(header) { return record[header] == null ? '' : record[header]; });
-  sheet.getRange(sheet.getLastRow() + 1, 1, 1, values.length).setValues([values]);
-  SpreadsheetApp.flush();
-  var readBack = getPmsContextTableRecords_(central, 'Database_Operation_Journal').filter(function(row) {
-    return String(row.Journal_Entry_ID || '') === record.Journal_Entry_ID;
+  return withPmsProjectProvisioningCentralLock_(function() {
+    var central = descriptor.centralContext;
+    var operation = descriptor.operation;
+    var rows = getPmsContextTableRecords_(central, 'Database_Operation_Journal');
+    if (rows.some(function(row) {
+      return String(row.Operation_ID || '').trim() === operation.operationId &&
+        Number(row.Step_Sequence) === sequence;
+    })) throw new Error('PROJECT_PROVISIONING_JOURNAL_SEQUENCE_DUPLICATE');
+    var previous = rows.filter(function(row) {
+      return String(row.Operation_ID || '').trim() === operation.operationId;
+    }).sort(function(a, b) { return Number(b.Step_Sequence) - Number(a.Step_Sequence); })[0];
+    if (!previous || Number(previous.Step_Sequence) !== sequence - 1) {
+      throw new Error('PROJECT_PROVISIONING_JOURNAL_SEQUENCE_GAP');
+    }
+    var timestamp = new Date().toISOString();
+    var record = {
+      Journal_Entry_ID: 'JRN-' + Utilities.getUuid(), Operation_ID: operation.operationId,
+      Step_Sequence: sequence, Request_Key: operation.requestKey,
+      Request_Fingerprint: operation.fingerprint,
+      Operation_Type: PMS_PROJECT_PROVISIONING_PROJECT_OPERATION_TYPE_,
+      Project_ID: operation.projectId, Project_Database_ID: operation.projectDatabaseId,
+      Spreadsheet_ID: String(descriptor.registry.Spreadsheet_ID), Step_Name: stepName,
+      Step_Status: 'COMPLETED', Attempt_Number: 1, Actor_User_ID: operation.actorUserId,
+      Actor_Email: operation.actorEmail, Started_At: timestamp, Completed_At: timestamp,
+      Correlation_ID: operation.operationId, Result_Code: 'OK', Error_Code: '',
+      Error_Message_Redacted: '', Evidence_Reference: String(evidenceReference || ''),
+      Reconciliation_Status: 'NOT_REQUIRED', Reconciled_By: '', Reconciled_At: ''
+    };
+    var manifest = getPmsDatabaseRoleManifest_('CENTRAL');
+    var tab = manifest.tabs.filter(function(item) { return item.name === 'Database_Operation_Journal'; })[0];
+    var sheet = central.spreadsheet.getSheetByName('Database_Operation_Journal');
+    if (!sheet || !tab) throw new Error('PROJECT_PROVISIONING_JOURNAL_UNAVAILABLE');
+    var values = tab.headers.map(function(header) { return record[header] == null ? '' : record[header]; });
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, values.length).setValues([values]);
+    SpreadsheetApp.flush();
+    var readBack = getPmsContextTableRecords_(central, 'Database_Operation_Journal').filter(function(row) {
+      return String(row.Journal_Entry_ID || '') === record.Journal_Entry_ID;
+    });
+    if (readBack.length !== 1 || String(readBack[0].Step_Name || '') !== stepName ||
+        String(readBack[0].Spreadsheet_ID || '') !== String(descriptor.registry.Spreadsheet_ID) ||
+        Number(readBack[0].Step_Sequence) !== sequence) {
+      throw new Error('PROJECT_PROVISIONING_JOURNAL_READBACK_MISMATCH');
+    }
+    return readBack[0];
   });
-  if (readBack.length !== 1 || String(readBack[0].Step_Name || '') !== stepName ||
-      String(readBack[0].Spreadsheet_ID || '') !== String(descriptor.registry.Spreadsheet_ID) ||
-      Number(readBack[0].Step_Sequence) !== sequence) {
-    throw new Error('PROJECT_PROVISIONING_JOURNAL_READBACK_MISMATCH');
-  }
-  return readBack[0];
 }
 
 function initializePmsProjectProvisioningProjectDatabase_(descriptor) {
