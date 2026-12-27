@@ -1035,7 +1035,7 @@ Branch: `pms-multidb/project-isolated-databases`
 Active WP: MDB07 — Controlled Implementation & Regression  
 Current increment: MDB07-06E3 — PROJECT V2 initializer and read-only verifier  
 Source: `SOURCE_CODE/ProjectProvisioningProject.gs` (blob `c4c3e0fea663a1f83feed8a1e237be400811476a`)  
-Test: `tests/project_provisioning_project.test.js` (blob `72ba20239cb780a8d7f31d8215f60934cb770344`)  
+Test: `tests/project_provisioning_project.test.js` (blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`)  
 Audit: `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`
 
 Local Node v22.16.0: 10/10 E3 mock tests passed. The test fixture uses Apps Script/Drive/CENTRAL stubs and a synthetic 21-tab/373-header manifest. It does not yet load the real role-manifest source or run the full E1/E2 suites. Checkout is currently blocked by DNS resolution for github.com; retry exact branch checkout and integrated Node testing before E3 closure.
