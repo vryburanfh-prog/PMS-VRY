@@ -57,6 +57,7 @@ function harness(opts={}) {
     DriveApp:{getFileById:()=>file,getFolderById:()=>({getId:()=> 'FOLDER-1'})},
     SpreadsheetApp:{openById:()=>spreadsheet,flush(){},ProtectionType:{SHEET:'SHEET',RANGE:'RANGE'}},
     Session:{getEffectiveUser:()=>({getEmail:()=>email})},Utilities:{getUuid:()=>`UUID-${++uuid}`},
+    withPmsProjectProvisioningCentralLock_:fn=>fn(),
     assertPmsDatabaseContext_:(c,role)=>{if(c!==centralContext||c.kind!==role)throw Error('DATABASE_CONTEXT_UNTRUSTED');return c;},
     assertPmsAuthenticatedUserContext_:u=>{if(!u||!u.__trusted)throw Error('CENTRAL_AUTH_CONTEXT_UNTRUSTED');return u;},
     getPmsDatabaseRoleManifest_:role=>role==='PROJECT'?projectManifest:centralManifest,
