@@ -1045,3 +1045,6 @@ E3 source/mock implementation is now present in `SOURCE_CODE/ProjectProvisioning
 
 
 **Latest E3 test evidence — 2026-12-27:** local Node v22.16.0 suite expanded to 13/13 PASS, including header-write, flush and metadata read-back failure injection. This is isolated mock evidence using a synthetic PROJECT manifest fixture, not full repository integration or Apps Script runtime validation.
+
+
+**Exact-blob test limitation:** The 13/13 Node result was produced from the local working-copy source/test files. A subsequent Git blob-hash comparison showed those local files are not byte-identical to the latest committed GitHub blobs (`SOURCE_CODE/ProjectProvisioningProject.gs` blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The committed GitHub source and test contents were fetched and syntax-parsed successfully, but the exact committed bytes have **not** been run under Node. Do not treat 13/13 as exact-commit test evidence. Exact-blob checkout/reconciliation and rerun are mandatory before E3 closure; the environment still cannot resolve github.com.
