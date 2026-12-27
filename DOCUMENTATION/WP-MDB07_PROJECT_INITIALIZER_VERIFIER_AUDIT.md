@@ -106,12 +106,12 @@ Node mock evidence must remain separate from Apps Script runtime, browser, live 
 
 Close only after source review against MDB03 DR-02/DR-06 and MDB04 V2 contracts, native Node/failure-injection pass, exact-head source/test review, and synchronized status/handoff/roadmap. E4 and E5 remain separate.
 
-**Current disposition:** E3 contract/source audit only. No E3 source implementation or live resource operation.
+**Historical disposition at initial audit:** contract/source-boundary audit only. This was superseded by the implementation recorded in Section 11; E3 remains In Progress pending exact-head integration evidence. No live resource operation.
 
 
 ## 10. Cross-source contract reconciliation — 2026-12-27
 
-**Review disposition:** E3 contract/source-boundary audit reviewed; implementation remains not started.
+**Review disposition at the 2026-12-27 audit checkpoint:** E3 contract/source-boundary audit reviewed; implementation had not yet started at that point. Section 11 records the later implementation.
 
 The active `SOURCE_CODE/MultiDatabaseManifest.gs` confirms the accepted PROJECT V2 role manifest is generated from the V8 source header definitions plus the explicit role-owned infrastructure tabs. Its active target constants are 21 tabs, 373 headers and hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. `SOURCE_CODE/MultiDatabaseContext.gs` already supplies typed CENTRAL contexts and the existing project-context constructor; E3 must not weaken or bypass those boundaries. `SOURCE_CODE/MultiDatabaseAuthorization.gs` provides the branded authenticated-user assertion and CENTRAL table reader used for fresh operation evidence.
 
