@@ -1048,3 +1048,8 @@ E3 is not integrated into `apiCreateProject`. E4 must implement Drive create/ide
 ## LATEST E3 TEST CHECKPOINT — 2026-12-27
 
 Test file blob: `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`. Local Node.js v22.16.0: **13/13 passed, 0 failed, 0 skipped**. The added tests inject header-write failure, flush failure after metadata write, and metadata read-back corruption. They verify the initializer stops at step 9, does not append steps 10/11, and refuses blind retry. This supersedes earlier continuation notes that E3 source/tests had not yet been created or that the local E3 suite had 10 cases. The harness still uses synthetic manifest and service stubs; exact branch-head and real-manifest integration remain pending.
+
+
+## API/push-boundary review — 2026-12-27
+
+Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initializer/verifier functions are added to `PMS_API_ALLOWLIST_`; all E3 entry points remain underscore-private. `SOURCE_CODE/README.md` confirms the Apps Script push workflow copies all `.gs` and `.html` source files, so the new module is included in the source transfer set. No endpoint was added or wired to `apiCreateProject`. GitHub returned no push workflow runs for the latest documentation checkpoint. This is a static allowlist/source-push review only; no deployment or runtime test occurred.
