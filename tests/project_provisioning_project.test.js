@@ -63,7 +63,7 @@ function harness(opts={}) {
     validatePmsDatabaseRoleManifest_:m=>({valid:true,manifestHash:m.manifestHash}),
     getPmsContextTableRecords_:(c,name)=>tables[name]||[]
   };
-  const actor={__trusted:true,email,user:{userId:actorId}};
+  const actor={__trusted:true,email,isAdmin:false,permissions:{Projects:{create:true}},user:{userId:actorId}};
   vm.createContext(sandbox);new vm.Script(source).runInContext(sandbox);
   const descriptor=opts.deferDescriptor?null:sandbox.createPmsProjectProvisioningProjectDescriptor_(centralContext,actor,operation);
   return {sandbox,descriptor,spreadsheet,tables,centralContext,actor,projectManifest};
