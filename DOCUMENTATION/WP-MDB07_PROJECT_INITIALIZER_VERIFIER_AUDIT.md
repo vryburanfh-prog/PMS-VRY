@@ -106,3 +106,27 @@ Node mock evidence must remain separate from Apps Script runtime, browser, live 
 Close only after source review against MDB03 DR-02/DR-06 and MDB04 V2 contracts, native Node/failure-injection pass, exact-head source/test review, and synchronized status/handoff/roadmap. E4 and E5 remain separate.
 
 **Current disposition:** E3 contract/source audit only. No E3 source implementation or live resource operation.
+
+
+## 10. Cross-source contract reconciliation — 2026-12-27
+
+**Review disposition:** E3 contract/source-boundary audit reviewed; implementation remains not started.
+
+The active `SOURCE_CODE/MultiDatabaseManifest.gs` confirms the accepted PROJECT V2 role manifest is generated from the V8 source header definitions plus the explicit role-owned infrastructure tabs. Its active target constants are 21 tabs, 373 headers and hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. `SOURCE_CODE/MultiDatabaseContext.gs` already supplies typed CENTRAL contexts and the existing project-context constructor; E3 must not weaken or bypass those boundaries. `SOURCE_CODE/MultiDatabaseAuthorization.gs` provides the branded authenticated-user assertion and CENTRAL table reader used for fresh operation evidence.
+
+The accepted MDB04 state-machine evidence confirms the Drive marker naming convention `PMS-VRY-PROJECT-DB__<Project_ID>__<Project_Database_ID>__<Operation_ID>`, the description marker's identity/schema fields, and the journal step 8 name `DRIVE_FILE_PLACED_AND_MARKED`. E3 may validate this existing resource evidence but must not create/move/reconcile Drive files; those side effects remain E4. The exact folder properties remain `PMS_PROJECT_DATABASE_FOLDER_ID` and `PMS_PROJECT_DATABASE_FOLDER_CONFIG_VERSION`.
+
+The active MDB07-06E2 source is deliberately limited to CENTRAL reservation/journal steps 1–5 and does not open a PROJECT workbook. E3 must append steps 9–11 with the same operation/request/fingerprint/project/database/spreadsheet identity, preserving steps 6–8 and all prior entries. It must not call the older V8 full-template builder, legacy schema repair, Start Fresh, or active-spreadsheet helpers.
+
+**Repository evidence check:** no E3 initializer source module or E3 Node test file exists on this branch at this checkpoint. This review does not claim implementation, test execution or E3 completion. A repository checkout attempt on 2026-12-27 failed because the execution environment could not resolve `github.com`; no new Node test was run. The existing E1/E2 native Node evidence remains unchanged.
+
+**Next implementation controls:**
+1. Add one dedicated E3 provisioning module and one focused Node test file; do not modify generic database readers or the accepted role manifest.
+2. Make the descriptor factory non-client-callable by the API allowlist and authenticate it with the existing branded CENTRAL/user contexts plus fresh unique central records and contiguous journal steps 1–8.
+3. Verify the exact Spreadsheet ID, Google Sheets MIME type, configured folder membership, deterministic name and description marker before minting the descriptor.
+4. Initialize only the exact single blank default sheet; fail closed on any content, formula, protection, hidden state or unexpected sheet. Never clear/delete/overwrite.
+5. Write the 21 PROJECT V2 tabs in manifest order, exact headers and frozen row 1; write exactly one 10-field metadata row and no business/outbox rows.
+6. Append steps 9–11 only after their respective read-back predicates; use a fresh independent read-only verifier that cannot repair or activate.
+7. Run native Node tests including descriptor forgery, identity mismatch, unsafe blank template, write/read-back failure, journal ordering, verifier no-write and repeated-call safety. Record exact source/test blobs and tested commit before E3 closure.
+
+No live Sheets/Drive/Script Properties access, resource creation, migration, deployment, merge or cutover occurred in this audit.
