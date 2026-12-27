@@ -1587,3 +1587,8 @@ E3 writes the exact live PROJECT manifest supplied by `getPmsDatabaseRoleManifes
 
 
 **Latest E3 test update — 2026-12-27:** test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`; local Node v22.16.0 result **13/13 PASS**. Added failure injection for first header write, flush after metadata write, and metadata read-back mismatch. Each failure stops before journal steps 10/11 and blocks blind retry. Exact branch checkout and real manifest/E1/E2 integration remain pending because github.com DNS resolution is unavailable.
+
+
+## API/push-boundary review — 2026-12-27
+
+Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initializer/verifier functions are added to `PMS_API_ALLOWLIST_`; all E3 entry points remain underscore-private. `SOURCE_CODE/README.md` confirms the Apps Script push workflow copies all `.gs` and `.html` source files, so the new module is included in the source transfer set. No endpoint was added or wired to `apiCreateProject`. GitHub returned no push workflow runs for the latest documentation checkpoint. This is a static allowlist/source-push review only; no deployment or runtime test occurred.
