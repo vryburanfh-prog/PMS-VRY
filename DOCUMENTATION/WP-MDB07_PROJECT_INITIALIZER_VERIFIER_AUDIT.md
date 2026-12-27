@@ -152,3 +152,8 @@ No live Sheets/Drive/Script Properties access, resource creation, migration, dep
 **Current disposition:** E3 implementation is present but remains In Progress. It is not wired into `apiCreateProject`; E4 Drive create/place/reconciliation and E5 public API/UI/reload integration remain separate. No live Sheets/Drive/Script Properties, resource creation, migration, deployment, merge or cutover occurred.
 
 **Next gates:** exact-head checkout and blob comparison; real manifest/context integration tests; write/flush/read-back failure injection; API allowlist and source-push workflow review; then E3 source/test exit audit. Do not begin E4 orchestration until these E3 gates are accepted.
+
+
+## API/push-boundary review — 2026-12-27
+
+Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initializer/verifier functions are added to `PMS_API_ALLOWLIST_`; all E3 entry points remain underscore-private. `SOURCE_CODE/README.md` confirms the Apps Script push workflow copies all `.gs` and `.html` source files, so the new module is included in the source transfer set. No endpoint was added or wired to `apiCreateProject`. GitHub returned no push workflow runs for the latest documentation checkpoint. This is a static allowlist/source-push review only; no deployment or runtime test occurred.
