@@ -1561,3 +1561,12 @@ This correction supersedes the earlier E2 note's source/test blob hashes. E2 rem
 Created `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`. It freezes the E3 implementation boundary against PROJECT V2 (V9 / PMS_PROJECT_V2 / 21 tabs / 373 headers / accepted hash), the 10-field metadata provenance row, MDB03 DR-02/DR-06 factory-authentic descriptor rules, blank-workbook preconditions, exact ordered initializer/read-back, independent read-only verifier, journal steps 9–11 and minimum Node failure-injection coverage.
 
 The older V1/V8/22-tab initializer wording is historical for active target implementation; E3 must follow the accepted V2 role manifest. E3 is design/source audit only at this checkpoint. No E3 source, Drive, Spreadsheet, deployment or live resource change has occurred.
+
+
+## 2026-12-27 — branch-wide review and MDB07-06E3 handoff
+
+The isolated branch-wide documentation review confirmed the active branch and current increment. The E3 audit is complete as a contract/source-boundary audit only; implementation has not started. Use the accepted PROJECT V2 manifest (V9 / PMS_PROJECT_V2 / 21 tabs / 373 ordered headers / hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`). Do not use historical V1/V8/22-tab initializer wording.
+
+E1 native Node: 8/8; E2 native Node: 14/14; combined E1/E2: 22/22 on Node v22.16.0. The 139 MDB07-07C–07O checks remain isolated V8/mock checks, not a cumulative native Node suite. No E3 tests have run. This session's repository checkout attempt was blocked by DNS resolution failure for github.com; no new test evidence is claimed.
+
+**Next:** implement only MDB07-06E3 per `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`: trusted server-created descriptor, blank-workbook precondition, exact PROJECT V2 tab/header initialization, one metadata row, flush/read-back, journal steps 9–11 and independent read-only verifier. Keep E4 Drive create/place/recovery and E5 API/UI/reload integration separate. Run native Node failure-injection tests against exact source/test blobs before E3 closure. No live Sheets/Drive operations, migration, merge, deployment or cutover.
