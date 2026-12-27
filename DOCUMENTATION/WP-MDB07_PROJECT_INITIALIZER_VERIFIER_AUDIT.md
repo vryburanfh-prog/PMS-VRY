@@ -2,7 +2,8 @@
 
 **Increment:** MDB07-06E3  
 **Status:** In Progress — contract/source-boundary audit; implementation not started.  
-**Date:** 2026-12-26  
+**Date opened:** 2026-12-26  
+**Last reviewed:** 2026-12-27  
 **Branch:** `pms-multidb/project-isolated-databases`
 
 ## 1. Authoritative target
