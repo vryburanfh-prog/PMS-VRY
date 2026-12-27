@@ -15,12 +15,12 @@ function buildManifest() {
   return {schemaFamily:'V9',databaseRole:'PROJECT',contractVersion:'PMS_PROJECT_V2',tabs,tabCount:21,headerCount:373,manifestHash:EXPECTED_HASH};
 }
 class Sheet {
-  constructor(name) { this.name=name; this.rows=[['']]; this.frozen=0; this.hidden=false; this.protections=[]; }
+  constructor(name,onWrite) { this.name=name; this.onWrite=onWrite; this.rows=[['']]; this.frozen=0; this.hidden=false; this.protections=[]; }
   getName(){return this.name;} setName(n){this.name=n;}
   getLastRow(){let last=0;this.rows.forEach((r,i)=>{if(r.some(v=>v!==''&&v!==null&&v!==undefined))last=i+1;});return last;}
   getLastColumn(){let max=0;this.rows.forEach(r=>r.forEach((v,i)=>{if(v!==''&&v!==null&&v!==undefined)max=Math.max(max,i+1);}));return max;}
   getRange(row,col,nr,nc){const s=this;return {
-    setValues(values){values.forEach((r,ri)=>{const target=row-1+ri;s.rows[target]=s.rows[target]||[];for(let ci=0;ci<nc;ci++)s.rows[target][col-1+ci]=r[ci];});},
+    setValues(values){if(s.onWrite)s.onWrite(s,row,col,values);values.forEach((r,ri)=>{const target=row-1+ri;s.rows[target]=s.rows[target]||[];for(let ci=0;ci<nc;ci++)s.rows[target][col-1+ci]=r[ci];});},
     getValues(){return Array.from({length:nr},(_,ri)=>Array.from({length:nc},(_,ci)=>(s.rows[row-1+ri]||[])[col-1+ci]??''));},
     getDisplayValues(){return this.getValues().map(r=>r.map(v=>v instanceof Date?v.toISOString():String(v??'')));},
     getFormulas(){return Array.from({length:nr},()=>Array(nc).fill(''));}
@@ -29,10 +29,10 @@ class Sheet {
   isSheetHidden(){return this.hidden;} getProtections(){return this.protections.slice();}
 }
 class Spreadsheet {
-  constructor(id){this.id=id;this.sheets=[new Sheet('Sheet1')];}
+  constructor(id,onWrite){this.id=id;this.onWrite=onWrite;this.sheets=[new Sheet('Sheet1',onWrite)];}
   getId(){return this.id;} getSheets(){return this.sheets.slice();}
   getSheetByName(n){return this.sheets.find(s=>s.name===n)||null;}
-  insertSheet(n){if(this.getSheetByName(n))throw Error('duplicate sheet');const s=new Sheet(n);this.sheets.push(s);return s;}
+  insertSheet(n){if(this.getSheetByName(n))throw Error('duplicate sheet');const s=new Sheet(n,this.onWrite);this.sheets.push(s);return s;}
 }
 function harness(opts={}) {
   const projectManifest=buildManifest();
@@ -47,7 +47,9 @@ function harness(opts={}) {
   const tables={Database_Operation_Journal:journal,Project_Database_Registry:[registry],Projects:[project],Project_Assignments:[assignment]};
   const centralSheet={getLastRow:()=>tables.Database_Operation_Journal.length+1,getRange(row,col,nr,nc){return {setValues(values){values.forEach(v=>{const rec={};centralHeaders.forEach((h,i)=>rec[h]=v[i]??'');tables.Database_Operation_Journal.push(rec);});}};}};
   const centralContext={kind:'CENTRAL',spreadsheet:{getSheetByName:n=>n==='Database_Operation_Journal'?centralSheet:null},spreadsheetId:'CENTRAL'};
-  const spreadsheet=new Spreadsheet(fileId);
+  let sheetWriteCount=0, flushCount=0;
+  const onSheetWrite=(sheet,row,col,values)=>{sheetWriteCount++;if(opts.failSheetWriteAt===sheetWriteCount)throw Error('SIMULATED_SHEET_WRITE_FAILURE');if(opts.corruptMetadata&&sheet.name==='Project_Database_Metadata'&&row===2)values[0][0]='CORRUPTED';};
+  const spreadsheet=new Spreadsheet(fileId,onSheetWrite);
   const marker={markerVersion:1,Project_ID:projectId,Project_Database_ID:dbId,Operation_ID:operation,Schema_Family:'V9',Schema_Contract_Version:'PMS_PROJECT_V2',Schema_Manifest_Hash:EXPECTED_HASH};
   const file={getId:()=>fileId,getMimeType:()=>opts.wrongMime?'application/pdf':'application/vnd.google-apps.spreadsheet',getName:()=>`PMS-VRY-PROJECT-DB__${projectId}__${dbId}__${operation}`,getDescription:()=>JSON.stringify(opts.badMarker?{...marker,Project_ID:'PRJ-OTHER'}:marker),getParents:()=>{let used=false;return {hasNext:()=>!used,next:()=>{used=true;return {getId:()=>opts.wrongFolder?'OTHER':'FOLDER-1'};}};}};
   let uuid=0;
@@ -55,7 +57,7 @@ function harness(opts={}) {
     WeakSet,Object,Array,String,Number,Date,JSON,Math,RegExp,Error,
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>k==='PMS_PROJECT_DATABASE_FOLDER_ID'?'FOLDER-1':'FOLDER-V1'})},
     DriveApp:{getFileById:()=>file,getFolderById:()=>({getId:()=> 'FOLDER-1'})},
-    SpreadsheetApp:{openById:()=>spreadsheet,flush(){},ProtectionType:{SHEET:'SHEET',RANGE:'RANGE'}},
+    SpreadsheetApp:{openById:()=>spreadsheet,flush(){flushCount++;if(opts.failFlushAt===flushCount)throw Error('SIMULATED_FLUSH_FAILURE');},ProtectionType:{SHEET:'SHEET',RANGE:'RANGE'}},
     Session:{getEffectiveUser:()=>({getEmail:()=>email})},Utilities:{getUuid:()=>`UUID-${++uuid}`},
     withPmsProjectProvisioningCentralLock_:fn=>fn(),
     assertPmsDatabaseContext_:(c,role)=>{if(c!==centralContext||c.kind!==role)throw Error('DATABASE_CONTEXT_UNTRUSTED');return c;},
@@ -126,4 +128,27 @@ test('descriptor fails closed for incorrect Drive MIME type and marker identity'
 test('source does not create Drive files or use active spreadsheet fallback',()=>{
  assert.doesNotMatch(source,/DriveApp\.createFile|SpreadsheetApp\.getActiveSpreadsheet|getActiveSpreadsheet\s*\(/);
  assert.match(source,/SpreadsheetApp\.openById\(spreadsheetId\)/);
+});
+
+test('header write failure stops at step 9 and does not attempt automatic retry',()=>{
+ const h=harness({failSheetWriteAt:1});
+ assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/SIMULATED_SHEET_WRITE_FAILURE/);
+ assert.equal(h.tables.Database_Operation_Journal.length,9);assert.equal(h.spreadsheet.getSheets().length,1);
+ assert.equal(h.spreadsheet.getSheets()[0].getName(),'Escalations');
+ assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/INITIALIZATION_ALREADY_ATTEMPTED/);
+ assert.equal(h.tables.Database_Operation_Journal.length,9);
+});
+test('flush failure after metadata write does not append completion journal steps or retry',()=>{
+ const h=harness({failFlushAt:2});
+ assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/SIMULATED_FLUSH_FAILURE/);
+ assert.equal(h.tables.Database_Operation_Journal.length,9);
+ assert.equal(h.tables.Database_Operation_Journal.at(-1).Step_Name,'PROJECT_MANIFEST_INITIALIZATION_STARTED');
+ assert.equal(h.spreadsheet.getSheetByName('Project_Database_Metadata').getLastRow(),2);
+ assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/INITIALIZATION_ALREADY_ATTEMPTED/);
+});
+test('metadata read-back mismatch stops before journal step 10',()=>{
+ const h=harness({corruptMetadata:true});
+ assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/METADATA_READBACK_MISMATCH:Project_ID/);
+ assert.equal(h.tables.Database_Operation_Journal.length,9);
+ assert.equal(h.tables.Database_Operation_Journal.at(-1).Step_Name,'PROJECT_MANIFEST_INITIALIZATION_STARTED');
 });
