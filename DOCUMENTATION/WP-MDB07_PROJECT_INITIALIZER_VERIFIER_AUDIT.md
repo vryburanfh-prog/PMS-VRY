@@ -131,3 +131,24 @@ The active MDB07-06E2 source is deliberately limited to CENTRAL reservation/jour
 7. Run native Node tests including descriptor forgery, identity mismatch, unsafe blank template, write/read-back failure, journal ordering, verifier no-write and repeated-call safety. Record exact source/test blobs and tested commit before E3 closure.
 
 No live Sheets/Drive/Script Properties access, resource creation, migration, deployment, merge or cutover occurred in this audit.
+
+
+## 11. E3 source/mock implementation — 2026-12-27
+
+**Implementation artifacts added:**
+- `SOURCE_CODE/ProjectProvisioningProject.gs` — committed blob `c4c3e0fea663a1f83feed8a1e237be400811476a` (private E3 descriptor factory, initializer, verifier and journal helpers).
+- `tests/project_provisioning_project.test.js` — committed blob `72ba20239cb780a8d7f31d8215f60934cb770344` (focused native Node harness).
+
+**Implementation controls:**
+1. The descriptor factory is underscore-private and accepts no client-supplied resource handles. It requires branded CENTRAL/auth contexts, Projects.create authority (unless trusted admin), fresh unique Project/creator assignment/registry evidence, exactly completed journal steps 1–8 with consistent identity, and a PROJECT V2 manifest match.
+2. Drive evidence is read-only: exact registry Spreadsheet_ID, Google Sheets MIME type, deterministic operation-specific file name, configured folder membership, JSON description marker and a non-empty effective execution identity. The verifier re-reads this evidence and CENTRAL state.
+3. Required Drive description marker contract for E4 is JSON with these exact fields: `markerVersion: 1`, `Project_ID`, `Project_Database_ID`, `Operation_ID`, `Schema_Family: "V9"`, `Schema_Contract_Version: "PMS_PROJECT_V2"`, `Schema_Manifest_Hash: "984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51"`. This is reconciliation evidence only, never authority.
+4. Initializer accepts only one visible, unprotected, formula-free, empty default `Sheet1`; it never clears/deletes/repairs/replaces. It writes exact tabs/headers from `getPmsDatabaseRoleManifest_('PROJECT')`, freezes row 1, writes exactly one metadata row and flushes/read-backs before journal steps 10/11.
+5. Verifier is read-only, rechecks central/Drive identity and verifies tabs/order/headers/frozen rows/metadata cardinality and bindings, header-only business tabs and empty outbox. It cannot repair, append journal, or activate.
+6. E3 journal appends use the E2 short CENTRAL script lock only around each append/read-back. No global lock is held while creating/writing project tabs. The initializer fails closed after step 9 exists; concurrent/repeated calls cannot proceed to a second initialization attempt through the same sequence guard.
+
+**Test evidence:** Node.js v22.16.0, `node --test tests/project_provisioning_project.test.js`: **10 passed, 0 failed, 0 skipped** in the local working environment. The harness uses mocked Apps Script/Drive/CENTRAL services and a synthetic 21-tab/373-header manifest fixture. It covers descriptor authenticity, initialization shape, nonblank refusal, folder/MIME/marker rejection, stale registry refusal, repeated-call blocking, metadata mismatch detection and verifier no-write behavior. It does not yet load the real `MultiDatabaseManifest.gs` source or run the full E1/E2 regression suite. The exact repository checkout remained blocked by DNS resolution for github.com; therefore the committed exact-head source/test blobs still require integrated checkout and rerun before E3 closure.
+
+**Current disposition:** E3 implementation is present but remains In Progress. It is not wired into `apiCreateProject`; E4 Drive create/place/reconciliation and E5 public API/UI/reload integration remain separate. No live Sheets/Drive/Script Properties, resource creation, migration, deployment, merge or cutover occurred.
+
+**Next gates:** exact-head checkout and blob comparison; real manifest/context integration tests; write/flush/read-back failure injection; API allowlist and source-push workflow review; then E3 source/test exit audit. Do not begin E4 orchestration until these E3 gates are accepted.
