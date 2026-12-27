@@ -1038,8 +1038,13 @@ Source: `SOURCE_CODE/ProjectProvisioningProject.gs` (blob `c4c3e0fea663a1f83feed
 Test: `tests/project_provisioning_project.test.js` (blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`)  
 Audit: `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`
 
-Local Node v22.16.0: 10/10 E3 mock tests passed. The test fixture uses Apps Script/Drive/CENTRAL stubs and a synthetic 21-tab/373-header manifest. It does not yet load the real role-manifest source or run the full E1/E2 suites. Checkout is currently blocked by DNS resolution for github.com; retry exact branch checkout and integrated Node testing before E3 closure.
+Local Node v22.16.0: 13/13 E3 mock tests passed. The test fixture uses Apps Script/Drive/CENTRAL stubs and a synthetic 21-tab/373-header manifest. It does not yet load the real role-manifest source or run the full E1/E2 suites. Checkout is currently blocked by DNS resolution for github.com; retry exact branch checkout and integrated Node testing before E3 closure.
 
 E3 is not integrated into `apiCreateProject`. E4 must implement Drive create/identify/place/marker/reconciliation, then call the private E3 factory/initializer only after completed journal steps 1–8. The required file description marker is JSON: `markerVersion:1`, `Project_ID`, `Project_Database_ID`, `Operation_ID`, `Schema_Family=V9`, `Schema_Contract_Version=PMS_PROJECT_V2`, `Schema_Manifest_Hash=984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. E3's short journal append reuses the E2 CENTRAL lock; it does not hold that global lock while writing project tabs.
 
 **Next execution order:** (1) retry checkout and compare exact committed blobs; (2) load real `MultiDatabaseManifest.gs`, E1/E2 source and test the actual manifest/context contracts; (3) add failure injection for tab/header/metadata/flush/read-back and verify no repair/retry; (4) source/API allowlist and workflow source-push review; (5) update E3 audit and only close after exact-head evidence. E4 and E5 remain separate. No live Sheets/Drive, migration, merge, deployment or cutover.
+
+
+## LATEST E3 TEST CHECKPOINT — 2026-12-27
+
+Test file blob: `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`. Local Node.js v22.16.0: **13/13 passed, 0 failed, 0 skipped**. The added tests inject header-write failure, flush failure after metadata write, and metadata read-back corruption. They verify the initializer stops at step 9, does not append steps 10/11, and refuses blind retry. This supersedes earlier continuation notes that E3 source/tests had not yet been created or that the local E3 suite had 10 cases. The harness still uses synthetic manifest and service stubs; exact branch-head and real-manifest integration remain pending.
