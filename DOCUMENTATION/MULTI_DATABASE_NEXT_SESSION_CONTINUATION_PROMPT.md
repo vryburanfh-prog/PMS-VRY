@@ -1026,3 +1026,20 @@ Before coding, preserve the accepted PROJECT V2 contract: V9, `PMS_PROJECT_V2`, 
 E1/E2 native Node evidence remains 8/8 and 14/14 (combined 22/22) on Node v22.16.0. The 139 07C–07O behavior checks are isolated V8/mock checks. E3 source/tests do not yet exist and have no test evidence. A checkout attempt in the 2026-12-27 session failed because github.com DNS resolution was unavailable; retry checkout when the environment permits before native Node execution.
 
 **Execution order:** (1) implement E3 source in a dedicated provisioning module; (2) add focused Node tests for descriptor forgery, wrong identity/role/manifest, nonblank/extra sheet, exact headers/order, metadata cardinality, flush/read-back failure, journal ordering, verifier read-only behavior and repeated invocation; (3) run native Node tests and exact-head regressions; (4) review source/test diffs and update status, handoff, continuation and audit; (5) only then close E3. Keep E4 Drive orchestration and E5 public API/UI integration separate. No live resource operations, migration, merge, deployment or cutover.
+
+
+## CURRENT CHECKPOINT — 2026-12-27 — MDB07-06E3 source/mock implementation
+
+Repository: `vryburanfh-prog/PMS-VRY`  
+Branch: `pms-multidb/project-isolated-databases`  
+Active WP: MDB07 — Controlled Implementation & Regression  
+Current increment: MDB07-06E3 — PROJECT V2 initializer and read-only verifier  
+Source: `SOURCE_CODE/ProjectProvisioningProject.gs` (blob `c4c3e0fea663a1f83feed8a1e237be400811476a`)  
+Test: `tests/project_provisioning_project.test.js` (blob `72ba20239cb780a8d7f31d8215f60934cb770344`)  
+Audit: `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`
+
+Local Node v22.16.0: 10/10 E3 mock tests passed. The test fixture uses Apps Script/Drive/CENTRAL stubs and a synthetic 21-tab/373-header manifest. It does not yet load the real role-manifest source or run the full E1/E2 suites. Checkout is currently blocked by DNS resolution for github.com; retry exact branch checkout and integrated Node testing before E3 closure.
+
+E3 is not integrated into `apiCreateProject`. E4 must implement Drive create/identify/place/marker/reconciliation, then call the private E3 factory/initializer only after completed journal steps 1–8. The required file description marker is JSON: `markerVersion:1`, `Project_ID`, `Project_Database_ID`, `Operation_ID`, `Schema_Family=V9`, `Schema_Contract_Version=PMS_PROJECT_V2`, `Schema_Manifest_Hash=984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. E3's short journal append reuses the E2 CENTRAL lock; it does not hold that global lock while writing project tabs.
+
+**Next execution order:** (1) retry checkout and compare exact committed blobs; (2) load real `MultiDatabaseManifest.gs`, E1/E2 source and test the actual manifest/context contracts; (3) add failure injection for tab/header/metadata/flush/read-back and verify no repair/retry; (4) source/API allowlist and workflow source-push review; (5) update E3 audit and only close after exact-head evidence. E4 and E5 remain separate. No live Sheets/Drive, migration, merge, deployment or cutover.
