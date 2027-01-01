@@ -1892,3 +1892,20 @@ Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initi
 
 
 **Exact-blob test limitation:** The 13/13 Node result was produced from the local working-copy source/test files. A subsequent Git blob-hash comparison showed those local files are not byte-identical to the latest committed GitHub blobs (`SOURCE_CODE/ProjectProvisioningProject.gs` blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The committed GitHub source and test contents were fetched and syntax-parsed successfully, but the exact committed bytes have **not** been run under Node. Do not treat 13/13 as exact-commit test evidence. Exact-blob checkout/reconciliation and rerun are mandatory before E3 closure; the environment still cannot resolve github.com.
+
+
+## 42. Branch-wide continuation review — 2027-01-01
+
+**Verified branch:** `pms-multidb/project-isolated-databases` in `vryburanfh-prog/PMS-VRY`. The latest branch commit observed during this review is `6f4681ace284cb97f64a4a95f5b313a02973d28d` (2026-12-27). No other branch was modified.
+
+**Active work:** WP-MDB07 Controlled Implementation & Regression; MDB07-06E3 PROJECT V2 initializer/verifier remains In Progress. MDB05 and MDB06 remain accepted at their respective design/architecture gates. MDB07 is not closed.
+
+**Verified committed E3 artifacts:** source blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`; active PROJECT role-manifest source blob `38f24ff2603ca7b8c0c6a40ce4677583181784b5`. Target contract remains V9 / `PMS_PROJECT_V2` / 21 tabs / 373 ordered headers / hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`.
+
+**New open E3 review findings:** (1) journal append read-back validates only a subset of the written record instead of every field; (2) descriptor revalidation does not consistently recheck the full operation/request/project/database/actor identity tuple across all journal steps and registry last-operation binding. Full details and required bounded correction are recorded in `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`, Section 12.
+
+**Evidence qualification:** E3's previously recorded 13/13 local mock tests are not exact committed-blob evidence and use a synthetic manifest fixture. The current environment cannot resolve `github.com`; exact-blob Node execution and integrated tests loading the real manifest/context/authorization/E1/E2 modules remain outstanding. No new tests were run in this review. Do not claim E3 source/test closure.
+
+**Next bounded work:** correct only the two E3 journal-integrity findings, add focused corruption/identity-mutation tests, then run native Node against exact committed source/test bytes and the integrated real PROJECT V2 manifest dependencies. Update the E3 audit and branch tracking with exact commands, runtime version, blob hashes and results before closure.
+
+**Boundary reaffirmation:** no production workbook or Drive operation, live Sheets/Apps Script/browser test, migration, deployment, merge, cutover, paid service or scope expansion. MDB08 and PG-01 remain separately gated.
