@@ -1074,3 +1074,8 @@ The earlier E3 13/13 result is local mock evidence only, not exact committed-blo
 Preserve PROJECT V2: V9 / `PMS_PROJECT_V2` / 21 tabs / 373 ordered headers / hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. E4 owns Drive orchestration/recovery; E5 owns Project Register API/UI/reload integration. Do not combine these increments.
 
 Zero-cost only. No live Sheets/Drive/Apps Script/browser operations, production data changes, migration, deployment, merge, cutover or paid services. Update audit, development status, roadmap, handoff and continuation documents after each material result. Complete a bounded exit audit before package closure.
+
+
+## 2027-01-01 continuation checkpoint
+
+E3 source-level journal-integrity hardening is committed; exact native Node and integrated regression remain NOT RUN. Retrieve exact blobs `0ca3cae258958c8e518351382bfb7246e24ad612` and `28064bd620af2cd3ea8463d8e770d1893f0314ad` into a Node-capable environment, run the focused E3 test file, then add/run integrated tests with the real V9 role manifest and E1/E2/context/authorization dependencies. Do not infer pass status from authored tests. E3 stays open; E4/E5 gated.
