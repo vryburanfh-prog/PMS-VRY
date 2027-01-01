@@ -1614,3 +1614,8 @@ The current committed E3 source/test are `SOURCE_CODE/ProjectProvisioningProject
 **Next steps:** (1) implement full-record journal read-back and full identity/registry revalidation; (2) add corrupted-read-back and post-factory mutation tests; (3) run exact-blob native Node tests plus integrated real-manifest regression; (4) review exact diffs and source/API allowlist; (5) update exit audit, status, roadmap, handoff and continuation prompt; (6) close E3 only when all gates pass and owner acceptance is recorded.
 
 No E4 Drive orchestration or E5 API/UI integration until E3 is closed. No live Sheets/Drive, production data, migration, deployment, merge or cutover. Zero-cost only.
+
+
+## Current continuation handoff — 2027-01-01
+
+Continue WP-MDB07-06E3 only. Source commit `b21a862eb6b1c2d0f96baba32da18c7a391296b5`, blob `0ca3cae258958c8e518351382bfb7246e24ad612`; test commit `fd223af8055318d3c5ee8b7e00d73d433d5cb3d1`, blob `28064bd620af2cd3ea8463d8e770d1893f0314ad`. Next retrieve exact committed bytes in a Node-capable runtime and run `node --test tests/project_provisioning_project.test.js`; then integrate the real manifest/context/authorization/E1/E2 dependencies into regression coverage. Record exact commit/blob hashes and results. Do not start E4/E5 before E3 exit audit. No live resource, migration, deployment, merge or cutover.
