@@ -1048,3 +1048,10 @@ E3 source/mock implementation is now present in `SOURCE_CODE/ProjectProvisioning
 
 
 **Exact-blob test limitation:** The 13/13 Node result was produced from the local working-copy source/test files. A subsequent Git blob-hash comparison showed those local files are not byte-identical to the latest committed GitHub blobs (`SOURCE_CODE/ProjectProvisioningProject.gs` blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The committed GitHub source and test contents were fetched and syntax-parsed successfully, but the exact committed bytes have **not** been run under Node. Do not treat 13/13 as exact-commit test evidence. Exact-blob checkout/reconciliation and rerun are mandatory before E3 closure; the environment still cannot resolve github.com.
+
+
+## 2027-01-01 checkpoint — MDB07-06E3 integrity review
+
+MDB07-06E3 remains In Progress. The committed initializer/verifier exists, but exact-blob native Node and integrated real-manifest regression evidence remain outstanding. The current audit identified two bounded corrections before E3 closure: (1) compare every field on journal append read-back; (2) revalidate the full operation/request/project/database/actor identity tuple across all journal steps and confirm registry last-operation binding on each descriptor assertion. Details: `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`, Section 12.
+
+Next increment is E3 integrity hardening and exact-head test reconciliation only. Do not start E4 Drive orchestration or E5 API/UI integration until E3's source review, native Node tests, integrated real-manifest tests and exit audit pass. No live resource operations, migration, deployment, merge or cutover.
