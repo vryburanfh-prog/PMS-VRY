@@ -148,3 +148,8 @@ The programme is not operationally complete when WP-MDB08 closes. It is complete
 - Exit audit: Not started.
 - Owner acceptance: Pending.
 - Production go/no-go: Not requested or authorized.
+
+
+## 10. Monitoring correction — 2027-01-01
+
+The earlier monitoring statement that all eight WPs remain pending is a historical/template baseline and is superseded here. Current programme state: WP-MDB01–WP-MDB06 Closed / Accepted at their documented design/architecture gates; WP-MDB07 In Progress; WP-MDB08 Not Started. PG-01 entry criteria are not met. No integrated live validation has started or been authorized. This correction does not authorize Apps Script, Google Sheets or browser access; no production or test database mutation, deployment, migration, merge or cutover is authorized. PG-01 remains separately gated on completion and acceptance of all eight WP exit gates and an explicit validation-environment/scope approval.
