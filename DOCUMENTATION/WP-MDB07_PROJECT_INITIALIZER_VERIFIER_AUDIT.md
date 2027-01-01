@@ -181,3 +181,15 @@ Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initi
 **Test evidence limitation:** the recorded 13/13 E3 Node result came from a local mock harness using a synthetic PROJECT manifest. The committed source/test blobs have not been rerun byte-for-byte under native Node, and the test harness does not yet load the real role-manifest/context/authorization/E1/E2 modules as one integrated suite. A fresh checkout attempt on 2027-01-01 failed because the execution environment could not resolve `github.com`. No new Node test result is claimed.
 
 **Disposition:** E3 remains In Progress. Do not close E3 or start E4/E5 on the strength of the earlier 13/13 result. Next action is the bounded E3 journal-integrity hardening and corresponding tests, followed by exact-blob native Node execution and integrated real-manifest regression. No live Sheets/Drive, production data, migration, deployment, merge or cutover occurred.
+
+
+## 13. E3 journal-integrity hardening — 2027-01-01
+
+**Source correction:** `SOURCE_CODE/ProjectProvisioningProject.gs` now compares every header-owned field in the appended CENTRAL journal row against the intended record after flush/read-back. Descriptor revalidation checks the full immutable operation identity tuple (Operation_ID, Request_Key, Request_Fingerprint, Operation_Type, Project_ID, Project_Database_ID, Actor_User_ID and Actor_Email) on every present step, checks Spreadsheet_ID binding for Drive/E3 steps, rejects duplicate/noncontiguous sequences, and requires registry `Last_Operation_ID` to agree with `Provisioning_Operation_ID` and the descriptor operation.
+
+- Source commit: `b21a862eb6b1c2d0f96baba32da18c7a391296b5`; blob: `0ca3cae258958c8e518351382bfb7246e24ad612`.
+- Test commit: `fd223af8055318d3c5ee8b7e00d73d433d5cb3d1`; blob: `28064bd620af2cd3ea8463d8e770d1893f0314ad`.
+- Four targeted cases added: corrupted Request_Fingerprint read-back; post-factory Actor_User_ID mutation; registry Last_Operation_ID drift; identity mutation in a newly appended E3 step.
+- Exact-blob native Node execution has NOT been run. GitHub Actions returned no push workflow runs for the test commit. The harness still uses a synthetic PROJECT manifest and does not load real manifest/context/authorization/E1/E2 modules together.
+
+**Disposition:** E3 remains In Progress. Source corrections and tests are authored, but execution and integrated evidence gates remain open. No live Sheets/Drive, migration, deployment, merge or cutover occurred.
