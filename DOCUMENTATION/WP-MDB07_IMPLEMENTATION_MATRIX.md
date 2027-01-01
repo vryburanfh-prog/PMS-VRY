@@ -693,3 +693,10 @@ E1 and E2 are completed source/mock increments under the E3 onward implementatio
 **Open E3 blockers:** full-field journal append read-back; full immutable operation/request/project/database/actor identity revalidation across all journal steps and registry last-operation binding; targeted corruption and mutation tests; exact-blob native Node execution; integrated real-manifest/context/authorization/E1/E2 regression. The earlier 13/13 local mock result is not exact-blob or integrated evidence. See `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md` Section 12.
 
 **Next:** harden only these E3 integrity boundaries, then test and exit-audit. E4 and E5 remain gated. No live resource or production operation.
+
+
+## MDB07-06E3 — journal-integrity hardening checkpoint (2027-01-01)
+
+E3 source now compares every manifest-owned field on journal append read-back. Descriptor revalidation checks the full operation/request/project/database/actor identity tuple across each present journal step, contiguous unique sequences, Drive/E3 Spreadsheet_ID binding, and registry Last_Operation_ID / Provisioning_Operation_ID agreement. Four targeted failure-injection tests cover corrupted read-back, post-factory journal mutation, registry operation-pointer drift and mutation in a newly appended E3 step.
+
+Source blob `0ca3cae258958c8e518351382bfb7246e24ad612` (commit `b21a862eb6b1c2d0f96baba32da18c7a391296b5`); test blob `28064bd620af2cd3ea8463d8e770d1893f0314ad` (commit `fd223af8055318d3c5ee8b7e00d73d433d5cb3d1`). Exact-blob native Node and integrated real-manifest regression are NOT RUN. E3 remains In Progress; E4/E5 remain gated. No live operations.
