@@ -248,6 +248,7 @@ function assertPmsProjectProvisioningProjectDescriptor_(descriptor) {
   if (String(registry.Project_Database_ID || '') !== descriptor.operation.projectDatabaseId ||
       String(registry.Spreadsheet_ID || '') !== String(descriptor.registry.Spreadsheet_ID || '') ||
       String(registry.Provisioning_Operation_ID || '') !== descriptor.operation.operationId ||
+      String(registry.Last_Operation_ID || '') !== descriptor.operation.operationId ||
       String(registry.Lifecycle_State || '') !== 'INITIALIZING' ||
       String(registry.Verification_Status || '') !== 'PENDING' ||
       String(registry.Last_Operation_Status || '') !== 'IN_PROGRESS' ||
@@ -269,11 +270,35 @@ function assertPmsProjectProvisioningProjectDescriptor_(descriptor) {
   if (journal.length < 8 || journal.length > 11 || journal.length !== Number(journal[journal.length - 1].Step_Sequence)) {
     throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_JOURNAL_STATE_INVALID');
   }
+  var operationIdentityFields = {
+    Operation_ID: descriptor.operation.operationId,
+    Request_Key: descriptor.operation.requestKey,
+    Request_Fingerprint: descriptor.operation.fingerprint,
+    Operation_Type: PMS_PROJECT_PROVISIONING_PROJECT_OPERATION_TYPE_,
+    Project_ID: descriptor.operation.projectId,
+    Project_Database_ID: descriptor.operation.projectDatabaseId,
+    Actor_User_ID: descriptor.operation.actorUserId,
+    Actor_Email: descriptor.operation.actorEmail
+  };
+  var seenSequences = Object.create(null);
   journal.forEach(function(row, index) {
-    if (Number(row.Step_Sequence) !== index + 1 || row.Step_Name !== expectedSteps[index] ||
-        row.Step_Status !== 'COMPLETED' ||
-        (index >= 6 && String(row.Spreadsheet_ID || '') !== String(registry.Spreadsheet_ID || ''))) {
+    var sequence = Number(row.Step_Sequence);
+    if (sequence !== index + 1 || seenSequences[sequence] ||
+        row.Step_Name !== expectedSteps[index] || row.Step_Status !== 'COMPLETED') {
       throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_JOURNAL_STATE_INVALID');
+    }
+    seenSequences[sequence] = true;
+    Object.keys(operationIdentityFields).forEach(function(field) {
+      var actual = String(row[field] == null ? '' : row[field]).trim();
+      var expected = String(operationIdentityFields[field] == null ? '' : operationIdentityFields[field]).trim();
+      if ((field === 'Actor_Email' ? actual.toLowerCase() : actual) !==
+          (field === 'Actor_Email' ? expected.toLowerCase() : expected)) {
+        throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_JOURNAL_IDENTITY_MISMATCH:' + field);
+      }
+    });
+    var expectedSpreadsheetId = index >= 6 ? String(registry.Spreadsheet_ID || '') : '';
+    if (String(row.Spreadsheet_ID || '') !== expectedSpreadsheetId) {
+      throw new Error('PROJECT_PROVISIONING_DESCRIPTOR_JOURNAL_SPREADSHEET_MISMATCH');
     }
   });
   var project = getPmsProjectProvisioningProjectUniqueRow_(
@@ -365,11 +390,16 @@ function appendPmsProjectProvisioningProjectJournalStep_(descriptor, stepName, s
     var readBack = getPmsContextTableRecords_(central, 'Database_Operation_Journal').filter(function(row) {
       return String(row.Journal_Entry_ID || '') === record.Journal_Entry_ID;
     });
-    if (readBack.length !== 1 || String(readBack[0].Step_Name || '') !== stepName ||
-        String(readBack[0].Spreadsheet_ID || '') !== String(descriptor.registry.Spreadsheet_ID) ||
-        Number(readBack[0].Step_Sequence) !== sequence) {
+    if (readBack.length !== 1) {
       throw new Error('PROJECT_PROVISIONING_JOURNAL_READBACK_MISMATCH');
     }
+    tab.headers.forEach(function(header) {
+      var expected = record[header] == null ? '' : record[header];
+      var actual = readBack[0][header] == null ? '' : readBack[0][header];
+      if (String(actual) !== String(expected)) {
+        throw new Error('PROJECT_PROVISIONING_JOURNAL_READBACK_MISMATCH:' + header);
+      }
+    });
     return readBack[0];
   });
 }
