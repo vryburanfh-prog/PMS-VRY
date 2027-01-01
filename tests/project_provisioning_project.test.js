@@ -45,7 +45,7 @@ function harness(opts={}) {
   const assignment={Project_ID:projectId,User_ID:actorId,User_Email:email,Assignment_Status:'Active',Is_Active:'TRUE'};
   const registry={Project_ID:projectId,Project_Database_ID:dbId,Spreadsheet_ID:fileId,Lifecycle_State:'INITIALIZING',Verification_Status:'PENDING',Provisioning_Operation_ID:operation,Last_Operation_ID:operation,Last_Operation_Status:'IN_PROGRESS',Schema_Family:'V9',Schema_Contract_Version:'PMS_PROJECT_V2',Schema_Manifest_Hash:EXPECTED_HASH};
   const tables={Database_Operation_Journal:journal,Project_Database_Registry:[registry],Projects:[project],Project_Assignments:[assignment]};
-  const centralSheet={getLastRow:()=>tables.Database_Operation_Journal.length+1,getRange(row,col,nr,nc){return {setValues(values){values.forEach(v=>{const rec={};centralHeaders.forEach((h,i)=>rec[h]=v[i]??'');tables.Database_Operation_Journal.push(rec);});}};}};
+  const centralSheet={getLastRow:()=>tables.Database_Operation_Journal.length+1,getRange(row,col,nr,nc){return {setValues(values){values.forEach(v=>{const rec={};centralHeaders.forEach((h,i)=>rec[h]=v[i]??'');tables.Database_Operation_Journal.push(rec);if(opts.corruptJournalReadbackField)rec[opts.corruptJournalReadbackField]='CORRUPTED';});}};}};
   const centralContext={kind:'CENTRAL',spreadsheet:{getSheetByName:n=>n==='Database_Operation_Journal'?centralSheet:null},spreadsheetId:'CENTRAL'};
   let sheetWriteCount=0, flushCount=0;
   const onSheetWrite=(sheet,row,col,values)=>{sheetWriteCount++;if(opts.failSheetWriteAt===sheetWriteCount)throw Error('SIMULATED_SHEET_WRITE_FAILURE');if(opts.corruptMetadata&&sheet.name==='Project_Database_Metadata'&&row===2)values[0][0]='CORRUPTED';};
@@ -151,4 +151,24 @@ test('metadata read-back mismatch stops before journal step 10',()=>{
  assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/METADATA_READBACK_MISMATCH:Project_ID/);
  assert.equal(h.tables.Database_Operation_Journal.length,9);
  assert.equal(h.tables.Database_Operation_Journal.at(-1).Step_Name,'PROJECT_MANIFEST_INITIALIZATION_STARTED');
+});
+
+test('journal append read-back rejects corruption in any manifest-owned field',()=>{
+ const h=harness({corruptJournalReadbackField:'Request_Fingerprint'});
+ assert.throws(()=>h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor),/JOURNAL_READBACK_MISMATCH:Request_Fingerprint/);
+ assert.equal(h.tables.Database_Operation_Journal.length,9);
+ assert.equal(h.tables.Database_Operation_Journal.at(-1).Step_Name,'PROJECT_MANIFEST_INITIALIZATION_STARTED');
+});
+test('descriptor revalidation rejects post-factory journal identity mutation',()=>{
+ const h=harness();h.tables.Database_Operation_Journal[1].Actor_User_ID='USR-TAMPERED';
+ assert.throws(()=>h.sandbox.assertPmsProjectProvisioningProjectDescriptor_(h.descriptor),/JOURNAL_IDENTITY_MISMATCH:Actor_User_ID/);
+});
+test('descriptor revalidation rejects registry Last_Operation_ID drift',()=>{
+ const h=harness();h.tables.Project_Database_Registry[0].Last_Operation_ID='OP-OTHER';
+ assert.throws(()=>h.sandbox.assertPmsProjectProvisioningProjectDescriptor_(h.descriptor),/CENTRAL_STATE_CHANGED/);
+});
+test('descriptor revalidation checks identity across newly appended E3 steps',()=>{
+ const h=harness();h.sandbox.initializePmsProjectProvisioningProjectDatabase_(h.descriptor);
+ h.tables.Database_Operation_Journal[9].Request_Key='request-other';
+ assert.throws(()=>h.sandbox.verifyPmsProjectProvisioningProjectDatabase_(h.descriptor),/JOURNAL_IDENTITY_MISMATCH:Request_Key/);
 });
