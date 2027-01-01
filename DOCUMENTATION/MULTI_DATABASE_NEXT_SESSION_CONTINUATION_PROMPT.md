@@ -1056,3 +1056,21 @@ Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initi
 
 
 **Exact-blob test limitation:** The 13/13 Node result was produced from the local working-copy source/test files. A subsequent Git blob-hash comparison showed those local files are not byte-identical to the latest committed GitHub blobs (`SOURCE_CODE/ProjectProvisioningProject.gs` blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The committed GitHub source and test contents were fetched and syntax-parsed successfully, but the exact committed bytes have **not** been run under Node. Do not treat 13/13 as exact-commit test evidence. Exact-blob checkout/reconciliation and rerun are mandatory before E3 closure; the environment still cannot resolve github.com.
+
+
+## LATEST CONTINUATION — 2027-01-01 — MDB07-06E3 journal-integrity hardening
+
+Continue only on `vryburanfh-prog/PMS-VRY`, branch `pms-multidb/project-isolated-databases`. The latest branch commit observed during the 2027-01-01 review was `6f4681ace284cb97f64a4a95f5b313a02973d28d` before this tracking update.
+
+Read first:
+1. `DOCUMENTATION/MULTI_DATABASE_DEVELOPMENT_STATUS.md` Section 42.
+2. `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md` Section 12.
+3. `DOCUMENTATION/MULTI_DATABASE_SESSION_HANDOFF.md` latest handoff.
+
+Active work remains MDB07-06E3. Do not close it. The two open integrity findings are: complete-field journal append read-back; and complete operation/request/project/database/actor identity plus registry last-operation revalidation on every descriptor assertion. Implement only those bounded corrections and add targeted failure-injection tests.
+
+The earlier E3 13/13 result is local mock evidence only, not exact committed-blob evidence, and uses a synthetic manifest. Exact source/test blob native Node execution and integrated tests loading the real PROJECT V2 manifest/context/authorization/E1/E2 dependencies remain mandatory. Retry checkout when network resolution is available. If the environment still cannot resolve github.com, do not invent test results or claim exact-head verification; continue static review only and record the blocker.
+
+Preserve PROJECT V2: V9 / `PMS_PROJECT_V2` / 21 tabs / 373 ordered headers / hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`. E4 owns Drive orchestration/recovery; E5 owns Project Register API/UI/reload integration. Do not combine these increments.
+
+Zero-cost only. No live Sheets/Drive/Apps Script/browser operations, production data changes, migration, deployment, merge, cutover or paid services. Update audit, development status, roadmap, handoff and continuation documents after each material result. Complete a bounded exit audit before package closure.
