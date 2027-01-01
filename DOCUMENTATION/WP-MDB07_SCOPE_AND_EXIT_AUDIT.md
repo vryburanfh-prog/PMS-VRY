@@ -634,3 +634,8 @@ The older V1/V8/22-tab initializer wording is historical for active target imple
 WP-MDB07 remains **In Progress — Controlled Implementation & Regression**. E1 and E2 are completed source/mock increments. E3 is implemented but **not eligible for closure**. Two review findings remain open: incomplete full-record journal append read-back and incomplete revalidation of operation/request/project/database/actor identity plus registry last-operation binding. Exact-blob and integrated real-manifest test evidence is also outstanding. The previous local 13/13 synthetic-manifest mock run is not sufficient exit evidence.
 
 The authoritative E3 finding, scope, test gates and disposition are in `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md` Section 12. E4 Drive orchestration/recovery and E5 public API/UI/reload integration remain gated on E3 closure. This audit is not a WP-MDB07 exit decision. No live Sheets/Drive, migration, deployment, merge or cutover occurred.
+
+
+## 2027-01-01 E3 integrity-hardening checkpoint
+
+The two E3 review findings have source-level corrections and four targeted regression cases. Full-field journal read-back is enforced; descriptor revalidation binds every present journal step to the immutable operation/request/project/database/actor tuple, checks sequence continuity and Spreadsheet_ID where applicable, and rechecks registry operation pointers. Exact-blob Node and integrated real-manifest/context/E1/E2 regression have not been performed. E3 exit criteria remain OPEN; E4/E5 are not authorized to start.
