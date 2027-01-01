@@ -627,3 +627,10 @@ This correction supersedes the earlier E2 note's source/test blob hashes. E2 rem
 Created `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`. It freezes the E3 implementation boundary against PROJECT V2 (V9 / PMS_PROJECT_V2 / 21 tabs / 373 headers / accepted hash), the 10-field metadata provenance row, MDB03 DR-02/DR-06 factory-authentic descriptor rules, blank-workbook preconditions, exact ordered initializer/read-back, independent read-only verifier, journal steps 9–11 and minimum Node failure-injection coverage.
 
 The older V1/V8/22-tab initializer wording is historical for active target implementation; E3 must follow the accepted V2 role manifest. E3 is design/source audit only at this checkpoint. No E3 source, Drive, Spreadsheet, deployment or live resource change has occurred.
+
+
+## 2027-01-01 — current WP-MDB07 exit monitoring
+
+WP-MDB07 remains **In Progress — Controlled Implementation & Regression**. E1 and E2 are completed source/mock increments. E3 is implemented but **not eligible for closure**. Two review findings remain open: incomplete full-record journal append read-back and incomplete revalidation of operation/request/project/database/actor identity plus registry last-operation binding. Exact-blob and integrated real-manifest test evidence is also outstanding. The previous local 13/13 synthetic-manifest mock run is not sufficient exit evidence.
+
+The authoritative E3 finding, scope, test gates and disposition are in `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md` Section 12. E4 Drive orchestration/recovery and E5 public API/UI/reload integration remain gated on E3 closure. This audit is not a WP-MDB07 exit decision. No live Sheets/Drive, migration, deployment, merge or cutover occurred.
