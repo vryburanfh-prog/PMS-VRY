@@ -1595,3 +1595,22 @@ Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initi
 
 
 **Exact-blob test limitation:** The 13/13 Node result was produced from the local working-copy source/test files. A subsequent Git blob-hash comparison showed those local files are not byte-identical to the latest committed GitHub blobs (`SOURCE_CODE/ProjectProvisioningProject.gs` blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The committed GitHub source and test contents were fetched and syntax-parsed successfully, but the exact committed bytes have **not** been run under Node. Do not treat 13/13 as exact-commit test evidence. Exact-blob checkout/reconciliation and rerun are mandatory before E3 closure; the environment still cannot resolve github.com.
+
+
+## 2027-01-01 handoff — MDB07-06E3 integrity hardening
+
+Active branch: `pms-multidb/project-isolated-databases`  
+Repository: `vryburanfh-prog/PMS-VRY`  
+Active package: WP-MDB07 — Controlled Implementation & Regression  
+Active increment: MDB07-06E3 — PROJECT V2 initializer and read-only verifier  
+Audit: `DOCUMENTATION/WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md`
+
+The current committed E3 source/test are `SOURCE_CODE/ProjectProvisioningProject.gs` (blob `c4c3e0fea663a1f83feed8a1e237be400811476a`) and `tests/project_provisioning_project.test.js` (blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The active PROJECT V2 manifest source is `SOURCE_CODE/MultiDatabaseManifest.gs` (blob `38f24ff2603ca7b8c0c6a40ce4677583181784b5`): V9, 21 tabs, 373 ordered headers, hash `984a0da1b4d7df2fe466ffdc59c7b32b30c0bf9835ccbccc54b616309e0dac51`.
+
+**Open review findings:** E3 journal append read-back checks only three fields rather than the complete intended journal record. Descriptor revalidation also does not consistently enforce the full immutable operation identity tuple across all journal steps and the registry's last-operation binding. See E3 audit Section 12. Fix only these integrity issues within E3; preserve fail-closed/no-blind-retry behavior.
+
+**Testing gate:** the historical 13/13 E3 local mock result is not exact committed-blob evidence and uses a synthetic manifest. Native Node execution against exact source/test blobs and integrated tests using the real manifest/context/authorization/E1/E2 dependencies are still required. A checkout attempt on 2027-01-01 failed because github.com DNS resolution was unavailable. Do not report a new test pass or close E3 until this gate is met.
+
+**Next steps:** (1) implement full-record journal read-back and full identity/registry revalidation; (2) add corrupted-read-back and post-factory mutation tests; (3) run exact-blob native Node tests plus integrated real-manifest regression; (4) review exact diffs and source/API allowlist; (5) update exit audit, status, roadmap, handoff and continuation prompt; (6) close E3 only when all gates pass and owner acceptance is recorded.
+
+No E4 Drive orchestration or E5 API/UI integration until E3 is closed. No live Sheets/Drive, production data, migration, deployment, merge or cutover. Zero-cost only.
