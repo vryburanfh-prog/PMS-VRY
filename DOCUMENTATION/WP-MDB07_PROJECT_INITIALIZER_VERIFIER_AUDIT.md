@@ -160,3 +160,24 @@ Reviewed `SOURCE_CODE/Security.gs` after adding E3. None of the E3 factory/initi
 
 
 **Exact-blob test limitation:** The 13/13 Node result was produced from the local working-copy source/test files. A subsequent Git blob-hash comparison showed those local files are not byte-identical to the latest committed GitHub blobs (`SOURCE_CODE/ProjectProvisioningProject.gs` blob `c4c3e0fea663a1f83feed8a1e237be400811476a`; test blob `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`). The committed GitHub source and test contents were fetched and syntax-parsed successfully, but the exact committed bytes have **not** been run under Node. Do not treat 13/13 as exact-commit test evidence. Exact-blob checkout/reconciliation and rerun are mandatory before E3 closure; the environment still cannot resolve github.com.
+
+
+## 12. Exact-source review — 2027-01-01
+
+**Review scope:** committed E3 source and test blobs on `pms-multidb/project-isolated-databases`; PROJECT V2 manifest; descriptor factory/assertion; initializer; journal append/read-back; independent verifier; existing E3 mock test coverage.
+
+**Confirmed committed artifacts**
+- `SOURCE_CODE/ProjectProvisioningProject.gs` blob: `c4c3e0fea663a1f83feed8a1e237be400811476a`.
+- `tests/project_provisioning_project.test.js` blob: `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`.
+- `SOURCE_CODE/MultiDatabaseManifest.gs` blob: `38f24ff2603ca7b8c0c6a40ce4677583181784b5`.
+- E3 remains private and is not integrated into `apiCreateProject`; E4 Drive orchestration and E5 API/UI integration remain separate.
+
+**Review finding E3-RV-01 — journal append read-back is incomplete (OPEN).** `appendPmsProjectProvisioningProjectJournalStep_` flushes and reads the new journal row, but validates only `Step_Name`, `Spreadsheet_ID`, and `Step_Sequence`. It does not compare the complete appended record, including `Journal_Entry_ID`, `Operation_ID`, `Request_Key`, `Request_Fingerprint`, `Operation_Type`, `Project_ID`, `Project_Database_ID`, `Step_Status`, actor identity, and timestamps/result fields. This is weaker than the accepted E2 full-record read-back invariant. A row with matching three checked fields but corrupted or mismatched remaining identity fields could be accepted.
+
+**Review finding E3-RV-02 — descriptor journal revalidation is incomplete (OPEN).** `assertPmsProjectProvisioningProjectDescriptor_` verifies sequence, step name, completed status and Spreadsheet_ID for steps 7 onward, but does not revalidate the complete operation/request/project/database/actor identity tuple across every journal step, nor does it recheck `Last_Operation_ID` against the descriptor operation. The factory validates more fields for steps 1–8, but the later assertion must preserve those identity guarantees after descriptor creation and through steps 9–11.
+
+**Required bounded correction:** strengthen E3 journal append read-back to compare every manifest-owned journal field against the intended record; strengthen descriptor revalidation to require the full immutable operation identity tuple and operation type across every step, contiguous unique sequences 1–11 as applicable, and registry `Last_Operation_ID` / `Provisioning_Operation_ID` agreement. Add failure-injection tests for corrupted read-back fields and post-factory journal/registry identity mutation. Keep failure behavior fail-closed; do not retry or overwrite uncertain rows.
+
+**Test evidence limitation:** the recorded 13/13 E3 Node result came from a local mock harness using a synthetic PROJECT manifest. The committed source/test blobs have not been rerun byte-for-byte under native Node, and the test harness does not yet load the real role-manifest/context/authorization/E1/E2 modules as one integrated suite. A fresh checkout attempt on 2027-01-01 failed because the execution environment could not resolve `github.com`. No new Node test result is claimed.
+
+**Disposition:** E3 remains In Progress. Do not close E3 or start E4/E5 on the strength of the earlier 13/13 result. Next action is the bounded E3 journal-integrity hardening and corresponding tests, followed by exact-blob native Node execution and integrated real-manifest regression. No live Sheets/Drive, production data, migration, deployment, merge or cutover occurred.
