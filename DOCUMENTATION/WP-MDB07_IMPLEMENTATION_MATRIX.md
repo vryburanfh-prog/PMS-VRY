@@ -684,3 +684,12 @@ Latest test commit: `6b48ad80827392f3e89d51ddf7c9f87e99c91d21`; test blob: `cdfb
 Re-executed on Node.js v22.16.0: E2 14/14 PASS; combined E1 + E2 22/22 PASS, 0 failed, 0 skipped.
 
 This correction supersedes the earlier E2 note's source/test blob hashes. E2 remains In Progress pending final review. No live CENTRAL workbook or Drive/PROJECT resource was accessed.
+
+
+## 2027-01-01 monitoring checkpoint — MDB07-06E3
+
+E1 and E2 are completed source/mock increments under the E3 onward implementation gate. E3 source and focused mock tests are present, but E3 is not closed. The exact committed source/test blobs are `c4c3e0fea663a1f83feed8a1e237be400811476a` and `6a004f3ffd057992c1ce69176fe1b612f1c8fb9c`; the active PROJECT manifest blob is `38f24ff2603ca7b8c0c6a40ce4677583181784b5`.
+
+**Open E3 blockers:** full-field journal append read-back; full immutable operation/request/project/database/actor identity revalidation across all journal steps and registry last-operation binding; targeted corruption and mutation tests; exact-blob native Node execution; integrated real-manifest/context/authorization/E1/E2 regression. The earlier 13/13 local mock result is not exact-blob or integrated evidence. See `WP-MDB07_PROJECT_INITIALIZER_VERIFIER_AUDIT.md` Section 12.
+
+**Next:** harden only these E3 integrity boundaries, then test and exit-audit. E4 and E5 remain gated. No live resource or production operation.
