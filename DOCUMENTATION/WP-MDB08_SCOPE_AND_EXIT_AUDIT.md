@@ -67,3 +67,8 @@ WP-MDB08 is not the final live operational acceptance stage. Its runtime checks 
 PG-01 validates the integrated solution using actual Apps Script, Google Sheets and browser workflows. It covers real runtime/deployment behavior, database routing and persistence, schema/data integrity, project isolation and authorization, provisioning/lifecycle, portfolio reporting and reconciliation, role-based end-to-end browser acceptance, and recovery. See `DOCUMENTATION/POST_WORK_PACKAGE_INTEGRATED_LIVE_VALIDATION.md` for entry criteria, evidence and exit requirements.
 
 WP-MDB08 closure only establishes that the controlled rehearsal and readiness criteria are met. It does not declare the overall programme operationally complete. PG-01 requires explicit user authorization for the validation environment and scope. Production migration, deployment, live data/schema/permission changes, source DB retirement and merge remain separate actions requiring separate explicit authorization.
+
+
+## 2027-01-01 monitoring correction
+
+The earlier monitoring block above is a template/start-state record and is superseded by this checkpoint. WP-MDB08 remains **Not Started** because WP-MDB07 is still In Progress and its E3 initializer/verifier gate is open. WP-MDB01–WP-MDB06 are Closed / Accepted at their respective design/architecture gates; WP-MDB07 is In Progress; WP-MDB08 has produced no execution evidence. No MDB08 runtime, test-copy, migration-rehearsal, rollback or cutover-readiness tests have been run or authorized. Its entry gate, target test environment, bounded execution plan and owner authorization remain pending.
